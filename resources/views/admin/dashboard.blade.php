@@ -142,7 +142,7 @@
         <div class="mt-5 flex items-center justify-between gap-3">
             <h2 class="text-sm font-semibold text-slate-500">Articles</h2>
             @can('articles.create')
-                <a href="{{ route('admin.articles.create') }}" class="text-xs font-medium text-brand-600 hover:underline">New article with Claude</a>
+                <a href="{{ route('admin.articles.create') }}" class="text-xs font-medium text-brand-600 hover:underline">Add article</a>
             @endcan
         </div>
         <div class="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">

@@ -107,14 +107,14 @@ class ArticleTest extends TestCase
     {
         $article = $this->article();
 
-        foreach (['/admin/articles', '/admin/articles/create', '/admin/articles/calendar', '/admin/articles/categories', '/admin/articles/tags',
+        foreach (['/admin/articles', '/admin/articles/create', '/admin/articles/claude', '/admin/articles/calendar', '/admin/articles/categories', '/admin/articles/tags',
             "/admin/articles/{$article->id}/edit", "/admin/articles/{$article->id}/revisions", '/dashboard'] as $page) {
             $this->actingAs($this->admin)->get($page)->assertOk();
         }
-        $this->get('/admin/articles')->assertSee('How to serve')->assertSee('New article');
+        $this->get('/admin/articles')->assertSee('How to serve')->assertSee('Add article')->assertSee('Write with Claude');
 
         $viewer = User::factory()->create()->assignRole('Viewer');
-        $this->actingAs($viewer)->get('/admin/articles')->assertOk()->assertDontSee('New article');
+        $this->actingAs($viewer)->get('/admin/articles')->assertOk()->assertDontSee('Add article');
         $this->get('/admin/articles/create')->assertForbidden();
         $this->get("/admin/articles/{$article->id}/edit")->assertForbidden();
     }
@@ -124,7 +124,7 @@ class ArticleTest extends TestCase
         $category = ArticleCategory::create(['name' => 'Rules and scoring']);
         ArticleTag::create(['name' => 'Rules']);
 
-        $this->actingAs($this->admin)->post('/admin/articles', [
+        $this->actingAs($this->admin)->post('/admin/articles/claude', [
             'topic' => 'pickleball rules for beginners',
             'sources' => ['https://example.com/rules', '', 'https://broken.example.com/page'],
             'instructions' => 'For people who have never played.',
@@ -175,7 +175,7 @@ class ArticleTest extends TestCase
     public function test_a_failed_draft_says_why_and_can_be_tried_again(): void
     {
         $this->fakeClaude(self::DRAFT, configured: false);
-        $this->actingAs($this->admin)->post('/admin/articles', ['topic' => 'Dinking drills'])->assertRedirect();
+        $this->actingAs($this->admin)->post('/admin/articles/claude', ['topic' => 'Dinking drills'])->assertRedirect();
         $article = Article::sole();
 
         $stream = $this->post("/admin/articles/{$article->id}/write")->streamedContent();
@@ -192,14 +192,57 @@ class ArticleTest extends TestCase
         $this->assertSame('done', $article->refresh()->writing_status);
     }
 
-    public function test_an_article_can_be_written_by_hand_without_claude(): void
+    public function test_add_article_opens_the_editor_and_saves_everything_in_one_go(): void
     {
-        $this->actingAs($this->admin)->post('/admin/articles', ['topic' => 'Club news for March', 'mode' => 'blank'])->assertRedirect();
+        $category = ArticleCategory::create(['name' => 'Club news']);
+        $tag = ArticleTag::create(['name' => 'Events']);
+
+        // The plain editor, with no Claude involved: title, body, meta, category, tags and shortcodes.
+        $this->actingAs($this->admin)->get('/admin/articles/create')->assertOk()
+            ->assertSee('Add article')->assertSee('Search and sharing')->assertSee('Club news')->assertSee('Events')
+            ->assertSee('Shortcodes')->assertSee('Save draft')->assertSee('Publish now')->assertDontSee('Delete article');
+
+        $this->post('/admin/articles', ['intent' => 'save'])->assertSessionHasErrors('title');
+        $this->assertSame(0, Article::count());
+
+        $this->post('/admin/articles', [
+            'title' => 'Club news for March',
+            'body' => '<p>Three new clubs joined this month.</p><p>[clubs state="VIC" limit="3"]</p>',
+            'excerpt' => 'What happened in March.',
+            'meta_title' => 'March club news',
+            'meta_description' => 'New clubs and events in March.',
+            'article_category_id' => $category->id,
+            'tags' => [$tag->id],
+            'intent' => 'save',
+        ])->assertSessionHas('status', 'Article added as a draft.');
 
         $article = Article::sole();
-        $this->assertNull($article->writing_status);
+        $this->assertSame('club-news-for-march', $article->slug);
+        $this->assertSame('draft', $article->status);
+        $this->assertSame($this->admin->id, $article->author_id);
+        $this->assertSame('March club news', $article->meta_title);
+        $this->assertSame($category->id, $article->article_category_id);
+        $this->assertTrue($article->tags->contains($tag));
         $this->assertNull($article->brief);
-        $this->get("/admin/articles/{$article->id}/edit")->assertOk()->assertSee('Review and publish');
+        $this->assertSame('Created', $article->revisions()->sole()->note);
+
+        // Read, update and delete: the rest of the CRUD.
+        $this->get('/admin/articles')->assertSee('Club news for March');
+        $this->get("/admin/articles/{$article->id}/edit")->assertOk()->assertSee('Edit article')->assertSee('Three new clubs joined this month.')->assertSee('Delete article');
+        $this->put("/admin/articles/{$article->id}", $this->form($article, ['title' => 'Club news for April']))->assertSessionHas('status', 'Draft saved.');
+        $this->assertSame('Club news for April', $article->refresh()->title);
+        $this->delete("/admin/articles/{$article->id}")->assertRedirect('/admin/articles');
+        $this->assertSoftDeleted($article);
+        $this->get('/admin/articles')->assertDontSee('Club news for April');
+    }
+
+    public function test_a_new_article_can_be_published_straight_away(): void
+    {
+        $this->actingAs($this->admin)->post('/admin/articles', ['title' => 'Court etiquette', 'body' => '<p>Call the score.</p>', 'intent' => 'publish'])
+            ->assertSessionHas('status', 'Published. It’s live on the site.');
+
+        auth()->logout();
+        $this->get('/learn/court-etiquette')->assertOk()->assertSee('Call the score.');
     }
 
     public function test_saving_cleans_the_body_and_publishing_puts_it_on_the_site(): void
@@ -402,16 +445,17 @@ class ArticleTest extends TestCase
         $plan = EditorialPlan::sole();
 
         $this->get('/admin/articles/calendar?month='.$date->format('Y-m'))->assertOk()
-            ->assertSee('Winter indoor courts')->assertSee('Create article')->assertSee('/admin/articles/create?plan='.$plan->id, false);
+            ->assertSee('Winter indoor courts')->assertSee('Create article')->assertSee('/admin/articles/claude?plan='.$plan->id, false);
 
         // The row's topic and notes arrive on the "New article" form.
+        $this->get('/admin/articles/claude?plan='.$plan->id)->assertOk()->assertSee('Winter indoor courts')->assertSee('Focus on Melbourne.');
         $this->get('/admin/articles/create?plan='.$plan->id)->assertOk()->assertSee('Winter indoor courts')->assertSee('Focus on Melbourne.');
 
-        $this->post('/admin/articles', ['topic' => 'Winter indoor courts', 'instructions' => 'Focus on Melbourne.', 'plan_id' => $plan->id]);
+        $this->post('/admin/articles/claude', ['topic' => 'Winter indoor courts', 'instructions' => 'Focus on Melbourne.', 'plan_id' => $plan->id]);
         $article = Article::sole();
         $this->assertSame($article->id, $plan->refresh()->article_id);
 
-        $this->get('/admin/articles/calendar?month='.$date->format('Y-m'))->assertSee('Open article')->assertDontSee('create?plan=', false);
+        $this->get('/admin/articles/calendar?month='.$date->format('Y-m'))->assertSee('Open article')->assertDontSee('claude?plan=', false);
 
         // Removing the row leaves the article alone.
         $this->delete("/admin/articles/calendar/{$plan->id}");

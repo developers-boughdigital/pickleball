@@ -13,9 +13,13 @@
             Calendar
         </a>
         @can('articles.create')
+            <a href="{{ route('admin.articles.claude') }}" class="btn-outline">
+                <x-icon name="bot" class="size-4" />
+                Write with Claude
+            </a>
             <a href="{{ route('admin.articles.create') }}" class="btn-gold">
                 <x-icon name="plus" class="size-4" />
-                New article
+                Add article
             </a>
         @endcan
     </x-admin.page-header>
@@ -117,7 +121,7 @@
                                 @if (array_filter($filters))
                                     No articles match.
                                 @else
-                                    No articles yet. Choose “New article”, give Claude a topic and a few sources, and edit the draft it writes.
+                                    No articles yet. Choose “Add article” to write one, or “Write with Claude” to have a first draft written for you.
                                 @endif
                             </td>
                         </tr>

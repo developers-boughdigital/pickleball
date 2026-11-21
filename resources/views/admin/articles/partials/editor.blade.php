@@ -1,13 +1,21 @@
-{{-- Review and publish: the editor on the left; publishing, category, tags, image and shortcodes on the right. --}}
+{{-- Add or edit an article: the editor on the left; publishing, category, tags, image and shortcodes on the right. --}}
 @php
     use App\Models\Article;
 
+    $adding = ! $article->exists;
+    $revisionCount ??= 0;
     $canPublish = auth()->user()->can('articles.publish');
     $live = $article->isLive();
     $slugLocked = $article->status === 'published';
     $chosenTags = collect(old('tags', $article->tags->pluck('id')->all()))->map(fn ($id) => (int) $id);
     $publishAt = old('publish_at', ($article->status === 'scheduled' ? $article->published_at : now()->addDay()->setTime(9, 0))->format('Y-m-d\TH:i'));
     $saveLabel = $live ? 'Save changes' : 'Save draft';
+    $heading = match (true) {
+        $adding => 'Add article',
+        $live => 'Edit published article',
+        filled($article->brief) && $revisionCount <= 1 => 'Review and publish',
+        default => 'Edit article',
+    };
     $tools = [
         ['h2', 'Heading', 'H2'], ['h3', 'Smaller heading', 'H3'], null,
         ['bold', 'Bold', 'B', 'font-bold'], ['italic', 'Italic', 'I', 'italic'], ['underline', 'Underline', 'U', 'underline'], null,
@@ -15,31 +23,48 @@
     ];
 @endphp
 
-<form id="article-form" method="POST" action="{{ route('admin.articles.update', $article) }}" enctype="multipart/form-data"
+<form id="article-form" method="POST" action="{{ $adding ? route('admin.articles.store') : route('admin.articles.update', $article) }}" enctype="multipart/form-data"
     x-data="articleEditor(@js(['title' => old('title', $article->title), 'metaTitle' => (string) old('meta_title', $article->meta_title), 'metaText' => (string) old('meta_description', $article->meta_description), 'image' => $article->imageUrl()]))"
     @input="dirty = true" @change="dirty = true">
     @csrf
-    @method('PUT')
+    @if ($adding)
+        @if ($plan) <input type="hidden" name="plan_id" value="{{ $plan->id }}"> @endif
+    @else
+        @method('PUT')
+    @endif
     {{-- First submit button in the form, so Enter in a text field saves and never publishes. --}}
     <button name="intent" value="save" class="hidden" tabindex="-1" aria-hidden="true"></button>
     <input type="hidden" name="remove_image" :value="removeImage ? 1 : 0" value="0">
 
     <div class="flex flex-wrap items-center justify-between gap-3">
         <x-admin.form-heading icon="align-left">
-            <h1 class="truncate text-xl font-bold tracking-tight">{{ $live ? 'Edit published article' : 'Review and publish' }}</h1>
+            <h1 class="truncate text-xl font-bold tracking-tight">{{ $heading }}</h1>
             <p class="flex flex-wrap items-center gap-x-2 text-sm text-slate-500">
                 <span class="{{ $article->statusBadge() }}">{{ Article::STATUSES[$article->status] }}</span>
                 @if ($article->status === 'scheduled')
                     Goes live {{ $article->published_at->format('j M Y, g:i A') }}
                 @elseif ($live)
                     Live since {{ $article->published_at->format('j M Y') }}
+                @elseif ($adding)
+                    Not saved yet
                 @else
                     Last saved {{ $article->updated_at->diffForHumans() }}
                 @endif
             </p>
         </x-admin.form-heading>
-        <a href="{{ route('admin.articles.index') }}" class="btn-outline"><x-icon name="chevron-left" class="size-4" /> Library</a>
+        <div class="flex flex-wrap gap-2">
+            @if ($adding)
+                <a href="{{ route('admin.articles.claude', $plan ? ['plan' => $plan->id] : []) }}" class="btn-outline"><x-icon name="bot" class="size-4" /> Have Claude write it</a>
+            @endif
+            <a href="{{ route('admin.articles.index') }}" class="btn-outline"><x-icon name="chevron-left" class="size-4" /> All articles</a>
+        </div>
     </div>
+
+    @if ($adding && $plan)
+        <p class="mt-3 rounded-lg border border-brand-200 bg-brand-50 px-3 py-2 text-sm text-brand-700">
+            From the calendar, planned for {{ $plan->planned_for->format('l j F') }}.@if ($plan->notes) Notes: {{ $plan->notes }} @endif
+        </p>
+    @endif
 
     @if ($article->writing_status === 'failed')
         <p class="mt-3 flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800">
@@ -65,7 +90,7 @@
 
                 <div class="mt-2 flex flex-wrap items-center gap-x-1 gap-y-1 text-xs text-slate-500">
                     <label for="slug" class="font-mono">{{ url('learn') }}/</label>
-                    <input id="slug" name="slug" value="{{ old('slug', $article->slug) }}" maxlength="120" @readonly($slugLocked)
+                    <input id="slug" name="slug" value="{{ old('slug', $article->slug) }}" maxlength="120" @readonly($slugLocked) placeholder="{{ $adding ? 'made-from-the-title' : '' }}"
                         class="field h-7 min-w-0 flex-1 font-mono text-xs read-only:bg-slate-50 read-only:text-slate-500 sm:max-w-md">
                     @if ($slugLocked) <span>Fixed once published, so links keep working.</span> @endif
                 </div>
@@ -125,7 +150,7 @@
                     </div>
                     <div class="rounded-lg border border-slate-200 bg-white p-3" aria-hidden="true">
                         <p class="text-xs text-slate-500">Preview</p>
-                        <p class="mt-1 truncate text-xs text-slate-600">{{ $article->url() }}</p>
+                        <p class="mt-1 truncate text-xs text-slate-600">{{ $adding ? url('learn') : $article->url() }}</p>
                         <p class="truncate text-lg leading-snug text-[#1a0dab]" x-text="(metaTitle || title) + ' · {{ config('app.name') }}'"></p>
                         <p class="line-clamp-2 text-sm text-slate-600" x-text="metaText || 'The summary, or the opening of the article, when left blank.'"></p>
                     </div>
@@ -138,10 +163,12 @@
             <section class="card space-y-3 p-4">
                 <div class="flex items-center justify-between gap-2">
                     <h2 class="text-sm font-semibold">Publish</h2>
-                    <a href="{{ $article->url() }}" target="_blank" rel="noopener" data-reload class="inline-flex items-center gap-1 text-xs font-medium text-brand-600 hover:underline"
-                        title="{{ $live ? 'Open the live article' : 'Shows the last saved version. Only signed-in editors can see it.' }}">
-                        {{ $live ? 'View on the site' : 'Preview' }} <x-icon name="external-link" class="size-3.5" />
-                    </a>
+                    @unless ($adding)
+                        <a href="{{ $article->url() }}" target="_blank" rel="noopener" data-reload class="inline-flex items-center gap-1 text-xs font-medium text-brand-600 hover:underline"
+                            title="{{ $live ? 'Open the live article' : 'Shows the last saved version. Only signed-in editors can see it.' }}">
+                            {{ $live ? 'View on the site' : 'Preview' }} <x-icon name="external-link" class="size-3.5" />
+                        </a>
+                    @endunless
                 </div>
 
                 <div class="flex flex-wrap gap-2">
@@ -253,6 +280,7 @@
                 </div>
             </section>
 
+            @unless ($adding)
             <section class="card space-y-2 p-4 text-sm">
                 <a href="{{ route('admin.articles.revisions', $article) }}" class="flex items-center justify-between gap-2 font-semibold hover:text-brand-600">
                     <span class="inline-flex items-center gap-2"><x-icon name="clock" class="size-4 text-slate-500" /> History</span>
@@ -268,6 +296,7 @@
                     </button>
                 @endcan
             </section>
+            @endunless
         </aside>
     </div>
 
@@ -278,6 +307,7 @@
     </div>
 </form>
 
+@unless ($adding)
 @can('articles.delete')
     <form id="delete-article" method="POST" action="{{ route('admin.articles.destroy', $article) }}">
         @csrf
@@ -305,3 +335,4 @@
         </div>
     </form>
 @endcan
+@endunless

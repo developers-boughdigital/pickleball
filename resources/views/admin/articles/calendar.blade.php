@@ -81,7 +81,7 @@
                         @if ($article)
                             <a href="{{ route('admin.articles.edit', $article) }}" class="btn-outline"><x-icon name="pencil" class="size-4" /> Open article</a>
                         @elseif ($canWrite)
-                            <a href="{{ route('admin.articles.create', ['plan' => $plan->id]) }}" class="btn-gold"><x-icon name="plus" class="size-4" /> Create article</a>
+                            <a href="{{ route('admin.articles.claude', ['plan' => $plan->id]) }}" class="btn-gold"><x-icon name="plus" class="size-4" /> Create article</a>
                         @endif
                         @if ($plan && $canEdit)
                             <button type="button" class="icon-btn-edit" title="Change this row" @click="editing = ! editing"><x-icon name="calendar" class="size-4" /><span class="sr-only">Change the date or topic</span></button>

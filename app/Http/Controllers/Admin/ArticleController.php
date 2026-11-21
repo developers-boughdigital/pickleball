@@ -35,7 +35,7 @@ class ArticleController extends Controller implements HasMiddleware
     {
         return [
             new Middleware('permission:articles.view', only: ['index', 'revisions']),
-            new Middleware('permission:articles.create', only: ['create', 'store']),
+            new Middleware('permission:articles.create', only: ['create', 'store', 'claude', 'storeBrief']),
             new Middleware('permission:articles.update', only: ['edit', 'update', 'brief', 'write', 'restore']),
             new Middleware('permission:articles.delete', only: ['destroy']),
         ];
@@ -70,21 +70,35 @@ class ArticleController extends Controller implements HasMiddleware
         ]);
     }
 
-    /** "New article with Claude": a topic, up to three sources and instructions. */
+    /** "Add article": the editor, empty. */
     public function create(Request $request): View
     {
-        $plan = $request->integer('plan') ? EditorialPlan::whereNull('article_id')->find($request->integer('plan')) : null;
+        $plan = $this->openPlan($request);
 
-        return view('admin.articles.create', [
+        return view('admin.articles.edit', [
+            'article' => new Article(['status' => 'draft', 'title' => $plan?->topic, 'article_category_id' => $plan?->article_category_id]),
             'plan' => $plan,
-            'categories' => ArticleCategory::orderBy('name')->get(),
-            'claudeReady' => filled(config('services.anthropic.key')),
+            ...$this->editorData(),
         ]);
     }
 
     public function store(Request $request): RedirectResponse
     {
-        $byHand = $request->input('mode') === 'blank';
+        return $this->save($request, new Article(['status' => 'draft', 'author_id' => $request->user()->id]));
+    }
+
+    /** "Write with Claude": a topic, up to three sources and instructions. */
+    public function claude(Request $request): View
+    {
+        return view('admin.articles.claude', [
+            'plan' => $this->openPlan($request),
+            'categories' => ArticleCategory::orderBy('name')->get(),
+            'claudeReady' => filled(config('services.anthropic.key')),
+        ]);
+    }
+
+    public function storeBrief(Request $request): RedirectResponse
+    {
         $data = $request->validate([
             ...$this->briefRules(),
             'article_category_id' => ['nullable', Rule::exists('article_categories', 'id')],
@@ -96,15 +110,15 @@ class ArticleController extends Controller implements HasMiddleware
             'status' => 'draft',
             'author_id' => $request->user()->id,
             'article_category_id' => $data['article_category_id'] ?? null,
-            'brief' => $byHand ? null : $this->briefFrom($data),
-            'writing_status' => $byHand ? null : 'pending',
+            'brief' => $this->briefFrom($data),
+            'writing_status' => 'pending',
         ]);
 
         if ($data['plan_id'] ?? null) {
             EditorialPlan::whereKey($data['plan_id'])->update(['article_id' => $article->id]);
         }
 
-        ActivityLog::record('article.created', ($byHand ? 'Started' : 'Asked Claude to draft')." the article “{$article->title}”", $article, $article->title);
+        ActivityLog::record('article.created', "Asked Claude to draft the article “{$article->title}”", $article, $article->title);
 
         // The editor page starts Claude writing as soon as it opens.
         return redirect()->route('admin.articles.edit', $article);
@@ -118,11 +132,9 @@ class ArticleController extends Controller implements HasMiddleware
 
         return view('admin.articles.edit', [
             'article' => $article->load(['tags', 'category', 'author']),
-            'categories' => ArticleCategory::orderBy('name')->get(),
-            'tags' => ArticleTag::tree(),
-            'shortcodes' => Shortcodes::HELP,
+            'plan' => null,
             'revisionCount' => $article->revisions()->count(),
-            'claudeReady' => filled(config('services.anthropic.key')),
+            ...$this->editorData(),
         ]);
     }
 
@@ -185,7 +197,16 @@ class ArticleController extends Controller implements HasMiddleware
 
     public function update(Request $request, Article $article): RedirectResponse
     {
+        return $this->save($request, $article);
+    }
+
+    /** Adding and editing are the same form, so they share the one save: validate, clean, then save, publish or schedule. */
+    private function save(Request $request, Article $article): RedirectResponse
+    {
+        $adding = ! $article->exists;
+
         $data = $request->validate([
+            'plan_id' => ['nullable', Rule::exists('editorial_plans', 'id')->whereNull('article_id')],
             'title' => ['required', 'string', 'max:255'],
             'slug' => ['nullable', 'string', 'max:120', 'regex:/^[a-z0-9]+(-[a-z0-9]+)*$/'],
             'excerpt' => ['nullable', 'string', 'max:500'],
@@ -230,7 +251,11 @@ class ArticleController extends Controller implements HasMiddleware
             'publish' => ['Published', 'Published. It’s live on the site.'],
             'schedule' => ['Scheduled', 'Scheduled.'],
             'unpublish' => ['Unpublished', 'Taken off the site and back to draft.'],
-            default => [$article->isLive() ? 'Saved while live' : 'Saved', $article->isLive() ? 'Saved. The changes are live.' : 'Draft saved.'],
+            default => match (true) {
+                $adding => ['Created', 'Article added as a draft.'],
+                $article->isLive() => ['Saved while live', 'Saved. The changes are live.'],
+                default => ['Saved', 'Draft saved.'],
+            },
         };
 
         match ($action) {
@@ -250,10 +275,15 @@ class ArticleController extends Controller implements HasMiddleware
         $article->tags()->sync($data['tags'] ?? []);
         $article->keepRevision($note, $request->user());
 
+        // Started from a calendar row: tie the two together.
+        if ($adding && ($data['plan_id'] ?? null)) {
+            EditorialPlan::whereKey($data['plan_id'])->update(['article_id' => $article->id]);
+        }
+
         if ($action === 'schedule') {
             $message = 'Scheduled for '.$article->published_at->format('j M Y, g:i A').'.';
         }
-        $logged = ['save' => 'updated', 'publish' => 'published', 'schedule' => 'scheduled', 'unpublish' => 'unpublished'][$action];
+        $logged = ['save' => $adding ? 'created' : 'updated', 'publish' => 'published', 'schedule' => 'scheduled', 'unpublish' => 'unpublished'][$action];
         ActivityLog::record("article.{$logged}", "{$note} the article “{$article->title}”", $article, $article->title);
 
         return redirect()->route('admin.articles.edit', $article)->with('status', $message);
@@ -291,6 +321,23 @@ class ArticleController extends Controller implements HasMiddleware
 
         return redirect()->route('admin.articles.edit', $article)
             ->with('status', 'Restored.'.($article->isLive() ? ' The article is live, so readers see this version now.' : ''));
+    }
+
+    /** A calendar row that hasn't been written yet, when the page was opened from its "Create article" button. */
+    private function openPlan(Request $request): ?EditorialPlan
+    {
+        return $request->integer('plan') ? EditorialPlan::whereNull('article_id')->find($request->integer('plan')) : null;
+    }
+
+    /** What the editor needs besides the article itself. */
+    private function editorData(): array
+    {
+        return [
+            'categories' => ArticleCategory::orderBy('name')->get(),
+            'tags' => ArticleTag::tree(),
+            'shortcodes' => Shortcodes::HELP,
+            'claudeReady' => filled(config('services.anthropic.key')),
+        ];
     }
 
     private function briefRules(): array

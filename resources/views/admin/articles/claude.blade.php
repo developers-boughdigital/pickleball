@@ -3,13 +3,13 @@
     $categoryId = old('article_category_id', $plan?->article_category_id);
 @endphp
 
-<x-admin.layout title="New article" :breadcrumb="['Articles', 'New article']">
-    <form method="POST" action="{{ route('admin.articles.store') }}" class="mx-auto max-w-3xl space-y-3">
+<x-admin.layout title="Write with Claude" :breadcrumb="['Articles', 'Write with Claude']">
+    <form method="POST" action="{{ route('admin.articles.claude.store') }}" class="mx-auto max-w-3xl space-y-3">
         @csrf
         @if ($plan) <input type="hidden" name="plan_id" value="{{ $plan->id }}"> @endif
 
         <x-admin.form-heading icon="bot">
-            <h1 class="truncate text-xl font-bold tracking-tight">New article with Claude</h1>
+            <h1 class="truncate text-xl font-bold tracking-tight">Write with Claude</h1>
             <p class="text-sm text-slate-500">Tell Claude what to write. It drafts the whole article in two to three minutes, then you edit it and publish.</p>
         </x-admin.form-heading>
 
@@ -51,16 +51,16 @@
         {{-- Claude first in the markup, so Enter in a field starts the draft. --}}
         <div class="flex flex-col gap-2 sm:flex-row-reverse sm:items-center sm:justify-between">
             <div class="flex flex-row-reverse gap-2">
-                <button name="mode" value="claude" class="btn-gold flex-1 sm:flex-none" @disabled(! $claudeReady)>
+                <button class="btn-gold flex-1 sm:flex-none" @disabled(! $claudeReady)>
                     <x-icon name="bot" class="size-4" />
                     Write the draft
                 </button>
                 <a href="{{ route('admin.articles.index') }}" class="btn-outline flex-1 sm:flex-none">Cancel</a>
             </div>
-            <button name="mode" value="blank" class="btn-outline" title="Open an empty article with this title">
+            <a href="{{ route('admin.articles.create', $plan ? ['plan' => $plan->id] : []) }}" class="btn-outline" title="Open the editor and write the article yourself">
                 <x-icon name="pencil" class="size-4" />
                 Write it myself
-            </button>
+            </a>
         </div>
     </form>
 </x-admin.layout>

@@ -129,6 +129,8 @@ Route::middleware('auth')->group(function () {
                 Route::delete('tags/{tag}', 'destroyTag')->name('tags.destroy');
             });
         });
+        Route::get('articles/claude', [ArticleController::class, 'claude'])->name('articles.claude');
+        Route::post('articles/claude', [ArticleController::class, 'storeBrief'])->name('articles.claude.store');
         Route::post('articles/{article}/write', [ArticleController::class, 'write'])->name('articles.write');
         Route::put('articles/{article}/brief', [ArticleController::class, 'brief'])->name('articles.brief');
         Route::get('articles/{article}/revisions', [ArticleController::class, 'revisions'])->name('articles.revisions');
