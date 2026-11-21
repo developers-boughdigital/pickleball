@@ -33,7 +33,9 @@ class RolePermissionTest extends TestCase
     {
         $this->seed(RolesAndPermissionsSeeder::class);
 
-        $this->assertSame([Role::SUPER_ADMIN, 'Viewer'], Role::orderBy('id')->pluck('name')->all());
+        $this->assertSame([Role::SUPER_ADMIN, 'Viewer', 'Editor', 'Writer'], Role::orderBy('id')->pluck('name')->all());
+        $this->assertTrue(Role::findByName('Editor')->hasPermissionTo('articles.publish'));
+        $this->assertFalse(Role::findByName('Writer')->hasPermissionTo('articles.publish'));
         $this->assertSame($this->catalogSize(), Permission::count());
         $this->assertEqualsCanonicalizing(
             ['Dashboard', 'Users', 'Roles', 'Permissions', 'Activity Log', 'Venues', 'Clubs', 'Claims', 'Articles', 'System Settings'],

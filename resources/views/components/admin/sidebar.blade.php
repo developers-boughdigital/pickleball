@@ -15,12 +15,13 @@
         // rescue: the sidebar is on every admin page, so a database that isn't migrated yet mustn't break it.
         ['label' => 'Claims', 'short' => 'Claims', 'icon' => 'key', 'rail' => 'key', 'route' => 'admin.claims.index', 'active' => ['admin.claims.*'], 'can' => 'claims.view',
             'badge' => auth()->user()?->can('claims.view') ? rescue(fn () => \App\Models\ListingClaim::pending()->count(), 0, report: false) : 0],
-        ['label' => 'Articles', 'short' => 'Articles', 'icon' => 'align-left', 'rail' => 'align-left', 'route' => 'admin.articles.index', 'active' => ['admin.articles.index', 'admin.articles.create', 'admin.articles.claude', 'admin.articles.edit', 'admin.articles.revisions'], 'can' => 'articles.view', 'children' => [
+        ['label' => 'Articles', 'short' => 'Articles', 'icon' => 'align-left', 'rail' => 'align-left', 'route' => 'admin.articles.index', 'active' => ['admin.articles.index', 'admin.articles.create', 'admin.articles.claude', 'admin.articles.edit', 'admin.articles.revisions', 'admin.articles.settings'], 'can' => 'articles.view', 'children' => [
             ['label' => 'All articles', 'route' => 'admin.articles.index', 'active' => ['admin.articles.index', 'admin.articles.edit', 'admin.articles.revisions']],
-            ['label' => 'Add new', 'route' => 'admin.articles.create', 'active' => ['admin.articles.create', 'admin.articles.claude']],
+            ['label' => 'New article', 'route' => 'admin.articles.claude', 'active' => ['admin.articles.create', 'admin.articles.claude']],
             ['label' => 'Calendar', 'route' => 'admin.articles.calendar', 'active' => ['admin.articles.calendar*']],
             ['label' => 'Categories', 'route' => 'admin.articles.categories', 'active' => ['admin.articles.categories*']],
             ['label' => 'Tags', 'route' => 'admin.articles.tags', 'active' => ['admin.articles.tags*']],
+            ['label' => 'Studio settings', 'route' => 'admin.articles.settings', 'active' => ['admin.articles.settings*']],
         ]],
         ['label' => 'Import', 'short' => 'Import', 'icon' => 'upload', 'rail' => 'upload', 'route' => 'admin.import', 'active' => ['admin.import*'], 'can' => ['venues.import', 'clubs.import']],
         ['label' => 'SEO', 'short' => 'SEO', 'icon' => 'search', 'rail' => 'search', 'route' => 'admin.seo', 'active' => ['admin.seo*'], 'can' => 'settings.view'],

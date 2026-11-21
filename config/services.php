@@ -40,6 +40,21 @@ return [
         'model' => env('ANTHROPIC_MODEL', 'claude-opus-5-5'),
     ],
 
+    // Which AI writes the drafts: anthropic, gemini, openrouter, groq, deepseek or custom. Changed in System Settings.
+    'ai' => [
+        'provider' => env('AI_PROVIDER', 'anthropic'),
+        'model' => env('AI_MODEL'),
+        'base_url' => env('AI_BASE_URL'),
+        'max_tokens' => env('AI_MAX_TOKENS', 8192),
+        'keys' => [
+            'gemini' => env('GEMINI_API_KEY'),
+            'openrouter' => env('OPENROUTER_API_KEY'),
+            'groq' => env('GROQ_API_KEY'),
+            'deepseek' => env('DEEPSEEK_API_KEY'),
+            'custom' => env('AI_API_KEY'),
+        ],
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

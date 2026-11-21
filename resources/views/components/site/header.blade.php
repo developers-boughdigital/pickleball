@@ -9,7 +9,7 @@
     ];
     // rescue: this header is on every public page, so a database that isn't migrated yet mustn't break it.
     if (rescue(fn () => \App\Models\Article::live()->exists(), false, report: false)) {
-        $nav['learn'] = ['Learn', request()->routeIs('learn', 'learn.*')];
+        $nav['university'] = ['Learn', request()->routeIs('university', 'university.*')];
     }
     preg_match('/^(.*\S)(\s+\S+|[A-Z][^A-Z\s]*)$/u', config('app.name'), $name);
 @endphp

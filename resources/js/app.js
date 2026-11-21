@@ -3,8 +3,8 @@ import Alpine from 'alpinejs';
 import { start as startRouter, visit } from './router';
 import installer from './installer';
 import venueMap from './map';
-import { permissionForm, permissionPicker, settingsForm, userForm } from './forms';
-import { articleEditor, draftWriter } from './articles';
+import { aiSettings, permissionForm, permissionPicker, settingsForm, userForm } from './forms';
+import { articleEditor, articleLibrary, categoryOrder, draftWriter } from './articles';
 
 Alpine.store('nav', { loading: false });
 Alpine.magic('visit', () => visit);
@@ -14,8 +14,11 @@ Alpine.data('userForm', userForm);
 Alpine.data('permissionForm', permissionForm);
 Alpine.data('permissionPicker', permissionPicker);
 Alpine.data('settingsForm', settingsForm);
+Alpine.data('aiSettings', aiSettings);
 Alpine.data('articleEditor', articleEditor);
 Alpine.data('draftWriter', draftWriter);
+Alpine.data('articleLibrary', articleLibrary);
+Alpine.data('categoryOrder', categoryOrder);
 
 // Ticked rows on the venue and club lists, for <x-admin.publish-bar>. "all" means
 // every row matching the filters, not just this page.

@@ -122,3 +122,50 @@ export const permissionPicker = () => ({
         this.$dispatch('input');
     },
 });
+
+// System Settings › AI for writing articles: switch provider, test a key, and pick from the models it lists.
+export const aiSettings = ({ provider, providers, model, testUrl, token }) => ({
+    provider,
+    providers,
+    model: model ?? '',
+    models: [],
+    testing: false,
+    result: '',
+    ok: false,
+
+    get info() {
+        return this.providers[this.provider] ?? {};
+    },
+
+    // A model name belongs to one provider; start the new one from its suggestion.
+    switched() {
+        this.model = this.info.model ?? '';
+        this.models = [];
+        this.result = '';
+    },
+
+    async test() {
+        this.testing = true;
+        this.result = '';
+        try {
+            const body = new FormData();
+            body.append('provider', this.provider);
+            body.append('key', this.$refs[`key_${this.provider}`]?.value ?? '');
+            body.append('base_url', this.$refs.base?.value ?? '');
+            const response = await fetch(testUrl, { method: 'POST', body, headers: { 'X-CSRF-TOKEN': token, Accept: 'application/json' } });
+            const data = await response.json();
+            this.ok = Boolean(data.ok);
+            this.result = data.message ?? Object.values(data.errors ?? {})[0]?.[0] ?? 'The test didn’t work.';
+            this.models = data.models ?? [];
+            // Nothing picked yet, or a name the key can't use: offer the first one listed.
+            if (this.ok && this.models.length && !this.models.includes(this.model)) {
+                this.result += ` “${this.model || 'No model'}” isn’t among them; pick one from the Model list.`;
+            }
+        } catch {
+            this.ok = false;
+            this.result = 'The test didn’t work. Check your connection and try again.';
+        } finally {
+            this.testing = false;
+        }
+    },
+});

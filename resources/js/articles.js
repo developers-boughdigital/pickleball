@@ -1,17 +1,29 @@
 import { visit } from './router';
 
 /**
- * The article editor form: the rich-text body, live counters, and the image preview.
- * The body's saved HTML lives in a <textarea x-ref="body">; if the editor can't
- * load, that textarea stays on screen and the article can still be edited.
+ * The article editor form: the rich-text body with its toolbar, the HTML
+ * view, the FAQ and sources lists, live counters, and the image preview.
+ * The body's saved HTML lives in a <textarea x-ref="body">; if the editor
+ * can't load, that textarea stays on screen and the article can still be edited.
  */
-export const articleEditor = ({ title, metaTitle, metaText, image }) => {
+export const articleEditor = ({ title, metaTitle, metaText, image, faq, sources, uploadUrl, token }) => {
     // Kept out of the component on purpose: Alpine would wrap the editor in proxies and break it.
     let editor = null;
+
+    const upload = async (file) => {
+        const body = new FormData();
+        body.append('image', file);
+        const response = await fetch(uploadUrl, { method: 'POST', body, headers: { 'X-CSRF-TOKEN': token, Accept: 'application/json' } });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.message || data.errors?.image?.[0] || 'That image couldn’t be uploaded.');
+        return data.url;
+    };
 
     return {
         dirty: false,
         ready: false,
+        mode: 'visual', // or 'html', the code view for embeds
+        html: '',
         title: title ?? '',
         metaTitle: metaTitle ?? '',
         metaText: metaText ?? '',
@@ -20,24 +32,28 @@ export const articleEditor = ({ title, metaTitle, metaText, image }) => {
         words: 0,
         active: {},
         tagFilter: '',
+        picker: false,
+        faq: faq?.length ? faq : [],
+        sources: sources?.length ? sources : [],
 
         async init() {
             try {
                 const { mountEditor } = await import('./editor');
                 const body = this.$refs.body;
 
-                editor = mountEditor(
-                    this.$refs.editor,
-                    body.value,
-                    (html, words) => {
+                editor = mountEditor(this.$refs.editor, body.value, {
+                    onChange: (html, words) => {
                         body.value = html;
                         this.words = words;
                         this.dirty = true;
                     },
-                    () => editor && (this.active = editor.active()),
-                );
-                this.words = body.value ? this.$refs.editor.innerText.trim().split(/\s+/).filter(Boolean).length : 0;
+                    onMove: () => editor && (this.active = editor.active()),
+                    upload,
+                });
+                this.words = editor.words();
                 this.ready = true;
+                // Loading the editor tidies the HTML, which counts as an edit; it isn't one.
+                this.$nextTick(() => (this.dirty = false));
             } catch {
                 // Leave the plain textarea in place.
             }
@@ -56,12 +72,74 @@ export const articleEditor = ({ title, metaTitle, metaText, image }) => {
             editor?.link();
         },
 
-        insert(lines) {
+        // Visual and HTML: the HTML view is for pasting embed code or checking the markup.
+        toggleMode() {
+            if (!editor) return;
+            if (this.mode === 'visual') {
+                this.html = editor.html().replace(/></g, '>\n<');
+                this.mode = 'html';
+                this.$nextTick(() => this.$refs.source.focus());
+            } else {
+                editor.setHtml(this.html);
+                this.$refs.body.value = editor.html();
+                this.words = editor.words();
+                this.mode = 'visual';
+            }
+            this.dirty = true;
+        },
+
+        // Saving from the HTML view keeps what's typed there.
+        syncSource() {
+            if (this.mode === 'html' && editor) {
+                editor.setHtml(this.html);
+                this.$refs.body.value = editor.html();
+            }
+        },
+
+        youtube() {
+            const text = window.prompt('Paste the YouTube link, or the video’s embed code (YouTube › Share › Embed).', '');
+            if (text === null || text.trim() === '') return;
+            if (!editor?.youtube(text)) window.alert('That doesn’t look like a YouTube video link.');
+        },
+
+        pickImages(event) {
+            editor?.uploadImages(event.target.files);
+            event.target.value = '';
+        },
+
+        insert(code) {
+            this.picker = false;
+            const lines = Array.isArray(code) ? code : [code];
             if (editor) {
                 editor.insertLines(lines);
             } else {
                 this.$refs.body.value += `\n${lines.map((line) => `<p>${line}</p>`).join('\n')}`;
             }
+            this.dirty = true;
+        },
+
+        addFaq() {
+            this.faq.push({ question: '', answer: '' });
+            this.dirty = true;
+            this.$nextTick(() => this.$root.querySelector(`[name="faq[${this.faq.length - 1}][question]"]`)?.focus());
+        },
+
+        addSource() {
+            this.sources.push({ title: '', url: '' });
+            this.dirty = true;
+            this.$nextTick(() => this.$root.querySelector(`[name="sources[${this.sources.length - 1}][title]"]`)?.focus());
+        },
+
+        move(list, index, step) {
+            const items = this[list];
+            const to = index + step;
+            if (to < 0 || to >= items.length) return;
+            [items[index], items[to]] = [items[to], items[index]];
+            this.dirty = true;
+        },
+
+        remove(list, index) {
+            this[list].splice(index, 1);
             this.dirty = true;
         },
 
@@ -87,6 +165,58 @@ export const articleEditor = ({ title, metaTitle, metaText, image }) => {
         },
     };
 };
+
+/** The library's tick boxes and bulk-action bar. */
+export const articleLibrary = (ids) => ({
+    selected: [],
+    ids: ids.map(String),
+    action: '',
+
+    togglePage(checked) {
+        this.selected = checked ? [...this.ids] : [];
+    },
+});
+
+/** Categories: drag a row up or down to change the menu order, then save it. */
+export const categoryOrder = () => ({
+    dragging: null,
+    changed: false,
+
+    start(event) {
+        this.dragging = event.currentTarget;
+        event.dataTransfer.effectAllowed = 'move';
+    },
+
+    over(event) {
+        const row = event.currentTarget;
+        if (!this.dragging || row === this.dragging || row.dataset.depth !== this.dragging.dataset.depth) return;
+        event.preventDefault();
+        const after = event.clientY > row.getBoundingClientRect().top + row.offsetHeight / 2;
+        row.parentNode.insertBefore(this.dragging, after ? row.nextSibling : row);
+        this.changed = true;
+    },
+
+    end() {
+        this.dragging = null;
+    },
+
+    // Keyboard and touch: the arrow buttons move a row past its neighbour at the same level.
+    step(button, direction) {
+        const row = button.closest('[data-id]');
+        let other = direction < 0 ? row.previousElementSibling : row.nextElementSibling;
+        while (other && other.dataset.depth !== row.dataset.depth) {
+            other = direction < 0 ? other.previousElementSibling : other.nextElementSibling;
+        }
+        if (!other) return;
+        other.parentNode.insertBefore(row, direction < 0 ? other : other.nextSibling);
+        this.changed = true;
+        button.focus();
+    },
+
+    ids() {
+        return [...this.$root.querySelectorAll('[data-id]')].map((row) => row.dataset.id);
+    },
+});
 
 /**
  * "Claude is writing": posts to the write URL and shows the draft arriving.

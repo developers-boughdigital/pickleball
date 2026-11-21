@@ -38,7 +38,7 @@
             <div class="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end">
                 <div class="min-w-0 flex-1">
                     <label for="plan-notes" class="mb-1 flex items-baseline justify-between text-sm font-medium">Notes for the writer <span class="text-xs font-normal text-slate-400">Optional</span></label>
-                    <input id="plan-notes" name="notes" value="{{ old('notes') }}" maxlength="3000" class="field w-full" placeholder="Angle, audience, things to cover. These become Claude’s instructions.">
+                    <input id="plan-notes" name="notes" value="{{ old('notes') }}" maxlength="3000" class="field w-full" placeholder="Angle, audience, things to cover. These become the AI’s instructions.">
                 </div>
                 <button class="btn-gold"><x-icon name="plus" class="size-4" /> Add to calendar</button>
             </div>
@@ -65,7 +65,7 @@
                         <p class="flex flex-wrap items-center gap-2">
                             <span class="font-semibold">{{ $row['topic'] }}</span>
                             @if ($article)
-                                <span class="{{ $article->statusBadge() }}">{{ $article->isBeingWritten() ? 'Claude is writing' : Article::STATUSES[$article->status] }}</span>
+                                <span class="{{ $article->statusBadge() }}">{{ $article->isBeingWritten() ? $ai.' is writing' : Article::STATUSES[$article->status] }}</span>
                             @else
                                 <span class="{{ $overdue ? 'badge-danger' : 'badge-muted' }}">{{ $overdue ? 'Overdue' : 'Planned' }}</span>
                             @endif

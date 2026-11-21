@@ -29,10 +29,19 @@ class Setting extends Model
         'google_client_secret' => 'services.google.client_secret',
         'google_redirect' => 'services.google.redirect',
         'anthropic_api_key' => 'services.anthropic.key',
+        'ai_provider' => 'services.ai.provider',
+        'ai_model' => 'services.ai.model',
+        'ai_base_url' => 'services.ai.base_url',
+        'ai_max_tokens' => 'services.ai.max_tokens',
+        'ai_key_gemini' => 'services.ai.keys.gemini',
+        'ai_key_openrouter' => 'services.ai.keys.openrouter',
+        'ai_key_groq' => 'services.ai.keys.groq',
+        'ai_key_deepseek' => 'services.ai.keys.deepseek',
+        'ai_key_custom' => 'services.ai.keys.custom',
     ];
 
     /** Stored encrypted with APP_KEY. */
-    public const SECRET = ['google_client_secret', 'anthropic_api_key'];
+    public const SECRET = ['google_client_secret', 'anthropic_api_key', 'ai_key_gemini', 'ai_key_openrouter', 'ai_key_groq', 'ai_key_deepseek', 'ai_key_custom'];
 
     /**
      * Saved settings, secrets decrypted.

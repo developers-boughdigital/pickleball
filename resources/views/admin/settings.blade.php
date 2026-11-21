@@ -2,7 +2,9 @@
     $canEdit = auth()->user()->can('settings.update');
     $logoUrl = $settings['logo'] ? asset($settings['logo']) : null;
     $googleOn = filled($settings['google_client_id']) && filled($settings['google_client_secret']);
-    $claudeOn = filled($settings['anthropic_api_key']);
+    $aiProvider = old('ai_provider', \App\Support\Articles\Ai::provider());
+    $aiSaved = collect(\App\Support\Articles\Ai::PROVIDERS)->keys()->mapWithKeys(fn ($provider) => [$provider => filled($settings[\App\Support\Articles\Ai::keySetting($provider)] ?? null)]);
+    $aiOn = \App\Support\Articles\Ai::ready();
 @endphp
 
 <x-admin.layout title="System Settings" :breadcrumb="['System', 'Settings']">
@@ -135,35 +137,75 @@
                 </div>
             </section>
 
-            {{-- Claude --}}
-            <section class="card p-4 sm:p-5">
+            {{-- The AI that writes article drafts. Each provider keeps its own key, so switching back and forth loses nothing. --}}
+            <section class="card p-4 sm:p-5" x-data="aiSettings(@js([
+                'provider' => $aiProvider,
+                'providers' => \App\Support\Articles\Ai::PROVIDERS,
+                'model' => old('ai_model', $settings['ai_model'] ?? '') ?: \App\Support\Articles\Ai::model(),
+                'testUrl' => route('admin.settings.ai-test'),
+                'token' => csrf_token(),
+            ]))">
                 <div class="mb-1 flex items-center justify-between gap-3">
-                    <h2 class="text-sm font-semibold">Claude, for writing articles</h2>
-                    <span class="{{ $claudeOn ? 'badge-success' : 'badge-muted' }}">{{ $claudeOn ? 'Connected' : 'Not connected' }}</span>
+                    <h2 class="text-sm font-semibold">AI for writing articles</h2>
+                    <span class="{{ $aiOn ? 'badge-success' : 'badge-muted' }}">{{ $aiOn ? 'Connected: '.\App\Support\Articles\Ai::name() : 'Not connected' }}</span>
                 </div>
-                <p class="mb-3 text-xs text-slate-500">
-                    Articles › New article asks Claude for a first draft. It needs an API key from
-                    <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener" class="font-medium text-brand-600 hover:underline">console.anthropic.com</a>.
-                    Each draft is billed to that Anthropic account.
-                </p>
+                <p class="mb-3 text-xs text-slate-500">Articles › New article asks this AI for a first draft. Pick a provider, paste its API key, press Test, then pick a model. Switch any time; each provider keeps its own key.</p>
 
                 <div class="grid gap-4 sm:grid-cols-2">
-                    <x-admin.input
-                        name="anthropic_api_key"
-                        label="Anthropic API key"
-                        type="password"
-                        icon="key"
-                        maxlength="255"
-                        autocomplete="new-password"
-                        :placeholder="$claudeOn ? 'Saved. Leave blank to keep it' : 'sk-ant-…'"
-                    />
-                    @if ($claudeOn)
-                        <label class="flex items-center gap-2 text-sm sm:mt-6">
-                            <input type="hidden" name="remove_anthropic_api_key" value="0">
-                            <input type="checkbox" name="remove_anthropic_api_key" value="1" class="size-4 accent-brand-500">
-                            Remove the saved key
-                        </label>
-                    @endif
+                    <div>
+                        <label for="ai_provider" class="mb-1 block text-sm font-medium">Provider</label>
+                        <select id="ai_provider" name="ai_provider" x-model="provider" @change="switched()" class="field w-full">
+                            @foreach (\App\Support\Articles\Ai::PROVIDERS as $key => $info)
+                                <option value="{{ $key }}" @selected($aiProvider === $key)>{{ $info['label'] }}</option>
+                            @endforeach
+                        </select>
+                        <p class="mt-1 text-xs text-slate-600" x-text="info.cost"></p>
+                        <a x-show="info.keys" :href="info.keys" target="_blank" rel="noopener" class="mt-1 inline-block text-xs font-medium text-brand-600 hover:underline">Get an API key <x-icon name="external-link" class="inline size-3" /></a>
+                    </div>
+
+                    {{-- One key field per provider; only the chosen provider's shows. --}}
+                    <div>
+                        @foreach (\App\Support\Articles\Ai::PROVIDERS as $key => $info)
+                            @php($field = \App\Support\Articles\Ai::keySetting($key))
+                            <div x-show="provider === @js($key)" @if ($aiProvider !== $key) x-cloak @endif>
+                                <x-admin.input :name="$field" :id="$field" :label="$info['name'] === 'the AI' ? 'API key' : $info['name'].' API key'" type="password" icon="key" maxlength="300" autocomplete="new-password"
+                                    :placeholder="$aiSaved[$key] ? 'Saved. Leave blank to keep it' : $info['key_hint']" x-ref="key_{{ $key }}" />
+                                @if ($aiSaved[$key])
+                                    <label class="mt-1 flex items-center gap-2 text-xs text-slate-600">
+                                        <input type="checkbox" name="remove_keys[]" value="{{ $field }}" class="size-3.5 accent-brand-500"> Remove the saved key
+                                    </label>
+                                @endif
+                            </div>
+                        @endforeach
+                    </div>
+
+                    <div x-show="provider === 'custom'" @if ($aiProvider !== 'custom') x-cloak @endif class="sm:col-span-2">
+                        <x-admin.input name="ai_base_url" label="API address" type="url" icon="globe" :value="old('ai_base_url', $settings['ai_base_url'] ?? '')" maxlength="255" x-ref="base"
+                            placeholder="https://example.com/v1" hint="The part before /chat/completions. For a model on your own computer with Ollama: http://localhost:11434/v1" />
+                    </div>
+
+                    <div>
+                        <label for="ai_model" class="mb-1 block text-sm font-medium">Model</label>
+                        <input id="ai_model" name="ai_model" x-model="model" list="ai-models" maxlength="150" class="field w-full font-mono text-xs" :placeholder="info.model || 'Press Test to list the models'">
+                        <datalist id="ai-models"><template x-for="name in models" :key="name"><option :value="name"></option></template></datalist>
+                        <p class="mt-1 text-xs text-slate-500" x-show="provider === 'openrouter'">Free models end in “:free”; they’re listed first after a test.</p>
+                        @error('ai_model') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                    </div>
+
+                    <div class="flex flex-wrap items-end gap-2">
+                        <button type="button" class="btn-outline" @click="test()" :disabled="testing">
+                            <x-icon name="check" class="size-4" /> <span x-text="testing ? 'Testing…' : 'Test connection'">Test connection</span>
+                        </button>
+                        <p class="w-full text-xs" x-show="result" x-cloak :class="ok ? 'text-emerald-700' : 'text-red-600'" x-text="result"></p>
+                    </div>
+
+                    <details class="sm:col-span-2" @if ($errors->has('ai_max_tokens')) open @endif>
+                        <summary class="cursor-pointer text-xs font-medium text-slate-600">Advanced</summary>
+                        <div class="mt-2 max-w-xs">
+                            <x-admin.input name="ai_max_tokens" label="Longest reply (tokens)" type="number" :value="old('ai_max_tokens', $settings['ai_max_tokens'] ?? '')" min="1000" max="128000" placeholder="8192"
+                                hint="For providers other than Claude. A 3,000-word article needs about 6,000. Some models allow less." />
+                        </div>
+                    </details>
                 </div>
             </section>
         </fieldset>

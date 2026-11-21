@@ -2,48 +2,85 @@
 
 namespace App\Support\Articles;
 
+use App\Models\Article;
+use App\Models\ArticleTag;
 use App\Models\Club;
+use App\Models\Setting;
 use App\Models\Venue;
 use Illuminate\Support\Str;
 
 /**
- * Shortcodes an editor can type into an article, the way WordPress does it:
- * [clubs state="VIC" limit="3"] becomes three club cards when the article is shown.
- * The saved body keeps the shortcode, so the cards always show today's listings.
+ * Shortcodes from the brief. A writer drops one into an article from the
+ * editor's picker, and it renders a branded card or a live block when the
+ * article is shown. The saved body keeps the shortcode, so live blocks always
+ * show today's data.
+ *
+ * Each has an on and off switch (Articles › Shortcodes). One that's off, or
+ * whose tool isn't built yet, shows a short waitlist card instead.
+ *
+ * Adding one: an entry here, a `case` in render(), and a template in
+ * resources/views/university/shortcodes.
  */
 class Shortcodes
 {
-    /** For the help box in the editor: what each shortcode does, and the lines its Insert button adds. */
-    public const HELP = [
-        ['label' => 'Key takeaways', 'about' => 'A highlighted box. One point per line between the two tags.',
-            'insert' => ['[takeaways]', 'First point', 'Second point', '[/takeaways]']],
-        ['label' => 'Clubs in a state', 'about' => 'Cards for published clubs. Add suburb="Brighton" to narrow it.',
-            'insert' => ['[clubs state="VIC" limit="3"]']],
-        ['label' => 'Venues in a state', 'about' => 'Cards for published venues. Add suburb="Manly" to narrow it.',
-            'insert' => ['[venues state="NSW" limit="3"]']],
-        ['label' => 'One club', 'about' => 'A card for one club. The slug is the last part of its page address.',
-            'insert' => ['[club slug="club-slug-here"]']],
-        ['label' => 'One venue', 'about' => 'A card for one venue. The slug is the last part of its page address.',
-            'insert' => ['[venue slug="venue-slug-here"]']],
-        ['label' => 'Button', 'about' => 'A big button to a page on this site or another site.',
-            'insert' => ['[button url="/explore/clubs" text="Find a club"]']],
+    /**
+     * name => what the picker shows, the code it inserts, whether it can be
+     * switched on yet (its tool exists), and whether it's on until changed.
+     */
+    public const ALL = [
+        'venue-finder' => ['label' => 'Venue finder', 'about' => 'Suburb or postcode search that opens the venue directory.', 'insert' => '[venue-finder]', 'built' => true, 'on' => true],
+        'coach-finder' => ['label' => 'Coach finder', 'about' => 'Coach search, optionally for one level.', 'insert' => '[coach-finder level="beginner"]', 'built' => true, 'on' => false],
+        'location-stats' => ['label' => 'Location stats', 'about' => 'Live counts of venues and clubs in a suburb, council, city or state.', 'insert' => '[location-stats suburb="briar-hill"]', 'built' => true, 'on' => true],
+        'venue-card' => ['label' => 'Venue card', 'about' => 'One venue from the directory. Use its address slug or V-number.', 'insert' => '[venue-card id="venue-slug"]', 'built' => true, 'on' => true],
+        'related' => ['label' => 'Related articles', 'about' => 'Three live articles that share a tag.', 'insert' => '[related tag="kitchen"]', 'built' => true, 'on' => true],
+        'paddle-selector' => ['label' => 'Paddle Selector', 'about' => 'Promo card for the Paddle Selector tool.', 'insert' => '[paddle-selector]', 'built' => false, 'on' => false],
+        'dupr-estimator' => ['label' => 'DUPR estimator', 'about' => 'Short quiz that gives a level band with its DUPR range.', 'insert' => '[dupr-estimator]', 'built' => false, 'on' => false],
+        'paddle-card' => ['label' => 'Paddle card', 'about' => 'A paddle with its price and where to buy it.', 'insert' => '[paddle-card id="paddle-slug"]', 'built' => false, 'on' => false],
+        'newsletter' => ['label' => 'Newsletter sign-up', 'about' => 'Email sign-up, for the end of an article.', 'insert' => '[newsletter]', 'built' => false, 'on' => false],
+        'button' => ['label' => 'Button', 'about' => 'A large button to a page on this site or another site.', 'insert' => '[button url="/explore/clubs" text="Find a club"]', 'built' => true, 'on' => true],
     ];
 
     // A value in straight quotes, quotes the editor turned into entities, or curly quotes pasted from Word.
     private const ATTRIBUTE = '([a-z_]+)\s*=\s*(?:"([^"]*)"|&quot;(.*?)&quot;|“([^”]*)”)';
 
-    public static function render(string $html): string
-    {
-        // The editor puts a shortcode typed on its own line inside <p>…</p>; a card can't sit in a paragraph, so take the wrapper too.
-        $html = preg_replace_callback(
-            '~(?:<p>\s*)?\[takeaways\](.*?)\[/takeaways\](?:\s*</p>)?~is',
-            fn (array $match) => static::takeaways($match[1]),
-            $html,
-        );
+    /** @var array<string, bool>|null */
+    private static ?array $switches = null;
 
+    /** Whether a shortcode shows its live block, after the admin's switches. */
+    public static function isOn(string $name): bool
+    {
+        $saved = static::$switches ??= (array) json_decode((string) rescue(fn () => Setting::values()['shortcodes'] ?? null, null, report: false), true);
+
+        return (self::ALL[$name]['built'] ?? false) && (bool) ($saved[$name] ?? self::ALL[$name]['on'] ?? false);
+    }
+
+    /** @param array<string, bool> $switches */
+    public static function save(array $switches): void
+    {
+        Setting::put(['shortcodes' => json_encode(collect(self::ALL)->mapWithKeys(fn ($code, $name) => [$name => (bool) ($switches[$name] ?? false)])->all())]);
+        static::$switches = null;
+    }
+
+    /** Forget the switches read so far (they're kept for the request; tests change them mid-way). */
+    public static function flush(): void
+    {
+        static::$switches = null;
+    }
+
+    /** The shortcodes that render live, for the picker and for Claude. */
+    public static function live(): array
+    {
+        return array_filter(self::ALL, fn ($code, $name) => static::isOn($name), ARRAY_FILTER_USE_BOTH);
+    }
+
+    public static function render(string $html, ?Article $article = null): string
+    {
+        $names = implode('|', array_map('preg_quote', array_keys(self::ALL)));
+
+        // The editor puts a shortcode typed on its own line inside <p>…</p>; a card can't sit in a paragraph, so take the wrapper too.
         return preg_replace_callback(
-            '~(?:<p>\s*)?\[(clubs|venues|club|venue|button)((?:\s+'.self::ATTRIBUTE.')*)\s*\](?:\s*</p>)?~iu',
-            fn (array $match) => static::one(strtolower($match[1]), static::attributes($match[2])) ?? '',
+            '~(?:<p>\s*)?\[('.$names.')((?:\s+'.self::ATTRIBUTE.')*)\s*\](?:\s*</p>)?~iu',
+            fn (array $match) => static::one(strtolower($match[1]), static::attributes($match[2]), $article) ?? '',
             $html,
         );
     }
@@ -60,33 +97,74 @@ class Shortcodes
         ])->all();
     }
 
-    private static function one(string $name, array $attributes): ?string
+    private static function one(string $name, array $attributes, ?Article $article): ?string
     {
+        if (! static::isOn($name)) {
+            // Plain content blocks just disappear; tool promos say the tool is on its way.
+            return in_array($name, ['button', 'venue-card', 'related', 'location-stats'])
+                ? null
+                : view('university.shortcodes.waitlist', ['code' => self::ALL[$name]])->render();
+        }
+
         return match ($name) {
-            'club', 'venue' => static::listings($name, $attributes, single: true),
-            'clubs', 'venues' => static::listings(Str::singular($name), $attributes),
+            'venue-finder' => view('university.shortcodes.venue-finder', ['level' => Club::LEVELS[$attributes['level'] ?? ''] ?? null])->render(),
+            'coach-finder' => view('university.shortcodes.coach-finder', ['level' => array_key_exists($attributes['level'] ?? '', Club::LEVELS) ? $attributes['level'] : null])->render(),
+            'location-stats' => static::locationStats($attributes),
+            'venue-card' => static::venueCard($attributes['id'] ?? ''),
+            'related' => static::related($attributes['tag'] ?? '', $article),
             'button' => static::button($attributes),
+            default => null,
         };
     }
 
-    private static function listings(string $kind, array $attributes, bool $single = false): ?string
+    private static function locationStats(array $attributes): ?string
     {
-        $query = ($kind === 'club' ? Club::query() : Venue::query())->where('status', 'published');
-
-        if ($single) {
-            $query->where('slug', $attributes['slug'] ?? '');
-        } else {
-            $query
-                ->when(filled($attributes['state'] ?? null), fn ($query) => $query->where('state', strtoupper($attributes['state'])))
-                ->when(filled($attributes['suburb'] ?? null), fn ($query) => $query->whereRaw('lower(suburb) = ?', [Str::lower($attributes['suburb'])]))
-                ->orderBy('name')
-                ->limit(min(12, max(1, (int) ($attributes['limit'] ?? 3))));
+        $level = collect(['suburb', 'council', 'city', 'state'])->first(fn (string $level) => filled($attributes[$level] ?? null));
+        if (! $level) {
+            return null;
         }
 
-        $listings = $query->get();
+        $slug = Str::slug($attributes[$level]);
+        $counts = [];
+        $name = null;
+        foreach ([Venue::class => 'venues', Club::class => 'clubs'] as $model => $key) {
+            $rows = $model::query()->where('status', 'published')
+                ->when($level === 'state', fn ($query) => $query->where('state', Str::upper($attributes[$level])), fn ($query) => $query->whereNotNull($level))
+                ->get([$level, 'state']);
+            $matching = $level === 'state' ? $rows : $rows->filter(fn ($row) => Str::slug($row->{$level}) === $slug);
+            $counts[$key] = $matching->count();
+            $name ??= $level === 'state' ? (Venue::STATE_NAMES[Str::upper($attributes[$level])] ?? null) : $matching->first()?->{$level};
+        }
 
-        // Nothing to show (a club was unpublished, a typo in the slug): leave no gap and no raw code.
-        return $listings->isEmpty() ? null : view('learn.shortcodes.listings', ['listings' => $listings, 'kind' => $kind])->render();
+        // A place we hold nothing for shows nothing, rather than "0 venues".
+        return $name && array_sum($counts)
+            ? view('university.shortcodes.location-stats', ['name' => $name, 'counts' => $counts])->render()
+            : null;
+    }
+
+    private static function venueCard(string $id): ?string
+    {
+        $venue = $id === '' ? null : Venue::where('status', 'published')
+            ->where(fn ($query) => $query->where('slug', $id)->orWhere('ref', Str::upper($id))->orWhere('id', Str::isUuid($id) ? $id : null))
+            ->first();
+
+        // Nothing to show (unpublished, or a typo in the id): leave no gap and no raw code.
+        return $venue ? view('university.shortcodes.venue-card', ['venue' => $venue])->render() : null;
+    }
+
+    private static function related(string $tagSlug, ?Article $article): ?string
+    {
+        $tag = ArticleTag::where('slug', Str::slug($tagSlug))->first();
+        if (! $tag) {
+            return null;
+        }
+
+        $articles = Article::live()
+            ->whereHas('tags', fn ($query) => $query->whereIn('article_tags.id', $tag->branchIds()))
+            ->when($article?->exists, fn ($query) => $query->whereKeyNot($article->id))
+            ->latest('published_at')->take(3)->get();
+
+        return $articles->isEmpty() ? null : view('university.shortcodes.related', ['articles' => $articles])->render();
     }
 
     private static function button(array $attributes): ?string
@@ -97,17 +175,6 @@ class Shortcodes
             return null;
         }
 
-        return view('learn.shortcodes.button', ['url' => $url, 'text' => $attributes['text'] ?? 'Find out more'])->render();
-    }
-
-    private static function takeaways(string $inner): ?string
-    {
-        // One point per line, however the lines arrived: paragraphs, list items, line breaks or plain newlines.
-        $points = collect(preg_split('~</p>|</li>|<br\s*/?>|\n~i', $inner))
-            ->map(fn (string $line) => trim(preg_replace('~^[-*•]\s*~u', '', trim(strip_tags($line, '<strong><b><em><i><a>')))))
-            ->filter()
-            ->values();
-
-        return $points->isEmpty() ? null : view('learn.shortcodes.takeaways', ['points' => $points])->render();
+        return view('university.shortcodes.button', ['url' => $url, 'text' => $attributes['text'] ?? 'Find out more'])->render();
     }
 }

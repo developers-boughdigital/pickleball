@@ -1,31 +1,56 @@
-{{-- Add or edit an article: the editor on the left; publishing, category, tags, image and shortcodes on the right. --}}
+{{--
+    Add or edit an article, laid out as the "Review and publish" and "Edit a
+    published article" designs: actions along the top, the article on the
+    left as readers will see it (title, key answer, body, FAQ, sources), page
+    settings and the checks before publishing on the right.
+--}}
 @php
     use App\Models\Article;
+    use App\Models\ArticleTag;
 
     $adding = ! $article->exists;
     $revisionCount ??= 0;
+    $linkedFrom ??= 0;
     $canPublish = auth()->user()->can('articles.publish');
     $live = $article->isLive();
     $slugLocked = $article->status === 'published';
-    $chosenTags = collect(old('tags', $article->tags->pluck('id')->all()))->map(fn ($id) => (int) $id);
-    $publishAt = old('publish_at', ($article->status === 'scheduled' ? $article->published_at : now()->addDay()->setTime(9, 0))->format('Y-m-d\TH:i'));
-    $saveLabel = $live ? 'Save changes' : 'Save draft';
-    $heading = match (true) {
-        $adding => 'Add article',
-        $live => 'Edit published article',
-        filled($article->brief) && $revisionCount <= 1 => 'Review and publish',
-        default => 'Edit article',
+    // Writers draft only: what's live or scheduled is an editor's to change.
+    $locked = ! $adding && in_array($article->status, ['published', 'scheduled']) && ! $canPublish;
+    $chosenTags = collect(old('tags', $article->exists ? $article->tags->pluck('id')->all() : []))->map(fn ($id) => (int) $id);
+    $chosenExtra = collect(old('extra_categories', $article->exists ? $article->extraCategories->pluck('id')->all() : []))->map(fn ($id) => (int) $id);
+    $publishAt = old('publish_at', ($article->status === 'scheduled' && $article->published_at ? $article->published_at : now()->addDay()->setTime(9, 0))->format('Y-m-d\TH:i'));
+    $faq = old('faq', $article->faq ?? []);
+    $sources = old('sources', $article->sources ?? []);
+    $checks = $article->checks($bannedWords);
+    $notes = $article->brief ?? [];
+    $tagGroups = $tags->groupBy('group');
+    $statusLine = match (true) {
+        $adding => 'Not saved yet',
+        $live => 'Live since '.$article->published_at->format('D j M'),
+        $article->status === 'scheduled' && $article->published_at => 'Goes live '.$article->published_at->format('D j M, g:i a'),
+        $article->status === 'scheduled' => 'Goes live with the launch batch',
+        $article->status === 'in_review' => 'Needs review',
+        default => 'Draft',
     };
     $tools = [
         ['h2', 'Heading', 'H2'], ['h3', 'Smaller heading', 'H3'], null,
         ['bold', 'Bold', 'B', 'font-bold'], ['italic', 'Italic', 'I', 'italic'], ['underline', 'Underline', 'U', 'underline'], null,
-        ['bullets', 'Bullet list', '• List'], ['numbers', 'Numbered list', '1. List'], ['quote', 'Quote', '“ ”'],
+        ['bullets', 'Bullet list', 'List'], ['numbers', 'Numbered list', '1. List'], ['quote', 'Quote', '“ ”'],
     ];
 @endphp
 
 <form id="article-form" method="POST" action="{{ $adding ? route('admin.articles.store') : route('admin.articles.update', $article) }}" enctype="multipart/form-data"
-    x-data="articleEditor(@js(['title' => old('title', $article->title), 'metaTitle' => (string) old('meta_title', $article->meta_title), 'metaText' => (string) old('meta_description', $article->meta_description), 'image' => $article->imageUrl()]))"
-    @input="dirty = true" @change="dirty = true">
+    x-data="articleEditor(@js([
+        'title' => old('title', $article->title),
+        'metaTitle' => (string) old('meta_title', $article->meta_title),
+        'metaText' => (string) old('meta_description', $article->meta_description),
+        'image' => $article->imageUrl(),
+        'faq' => array_values($faq),
+        'sources' => array_values($sources),
+        'uploadUrl' => route('admin.articles.images'),
+        'token' => csrf_token(),
+    ]))"
+    @input="dirty = true" @change="dirty = true" @submit="syncSource()">
     @csrf
     @if ($adding)
         @if ($plan) <input type="hidden" name="plan_id" value="{{ $plan->id }}"> @endif
@@ -36,27 +61,46 @@
     <button name="intent" value="save" class="hidden" tabindex="-1" aria-hidden="true"></button>
     <input type="hidden" name="remove_image" :value="removeImage ? 1 : 0" value="0">
 
+    {{-- Top bar: where the article stands, and what can be done with it --}}
     <div class="flex flex-wrap items-center justify-between gap-3">
-        <x-admin.form-heading icon="align-left">
-            <h1 class="truncate text-xl font-bold tracking-tight">{{ $heading }}</h1>
-            <p class="flex flex-wrap items-center gap-x-2 text-sm text-slate-500">
-                <span class="{{ $article->statusBadge() }}">{{ Article::STATUSES[$article->status] }}</span>
-                @if ($article->status === 'scheduled')
-                    Goes live {{ $article->published_at->format('j M Y, g:i A') }}
-                @elseif ($live)
-                    Live since {{ $article->published_at->format('j M Y') }}
-                @elseif ($adding)
-                    Not saved yet
-                @else
-                    Last saved {{ $article->updated_at->diffForHumans() }}
+        <div class="min-w-0">
+            <a href="{{ route('admin.articles.index') }}" class="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-ink-950"><x-icon name="chevron-left" class="size-4" /> Back to articles</a>
+            <p class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-600">
+                <span class="{{ $article->statusBadge() }}">{{ $article->statusLabel() }}</span>
+                <span>{{ $statusLine }}</span>
+                @if (($notes['written_at'] ?? null) && $revisionCount <= 2)
+                    · <span>Written by {{ $ai }} {{ \Illuminate\Support\Carbon::parse($notes['written_at'])->diffForHumans() }}</span>
                 @endif
+                @if ($article->calendar_id) · <span class="font-mono">{{ $article->calendar_id }}</span> @endif
+                <span x-show="dirty" x-cloak class="font-medium text-amber-700">· You have unsaved changes</span>
             </p>
-        </x-admin.form-heading>
-        <div class="flex flex-wrap gap-2">
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
             @if ($adding)
-                <a href="{{ route('admin.articles.claude', $plan ? ['plan' => $plan->id] : []) }}" class="btn-outline"><x-icon name="bot" class="size-4" /> Have Claude write it</a>
+                <a href="{{ route('admin.articles.claude', $plan ? ['plan' => $plan->id] : []) }}" class="btn-outline"><x-icon name="bot" class="size-4" /> Have {{ $ai }} write it</a>
+            @else
+                <a href="{{ $article->url() }}" target="_blank" rel="noopener" data-reload class="btn-outline" title="{{ $live ? 'Open the live page' : 'Shows the last saved version. Only signed-in editors can see it.' }}">
+                    {{ $live ? 'View live page' : 'Preview on site' }} <x-icon name="external-link" class="size-3.5" />
+                </a>
             @endif
-            <a href="{{ route('admin.articles.index') }}" class="btn-outline"><x-icon name="chevron-left" class="size-4" /> All articles</a>
+
+            @if ($locked)
+                <span class="text-sm text-slate-500">Live or scheduled: only an editor can change it.</span>
+            @elseif ($live)
+                @if ($canPublish)
+                    <button name="intent" value="unpublish" class="btn-outline text-red-600 hover:bg-red-50" @click="confirm('Take this article off the site? It goes back to draft.') || $event.preventDefault()">Unpublish</button>
+                @endif
+                <button name="intent" value="save" class="btn-gold"><x-icon name="check" class="size-4" /> Update live page</button>
+            @else
+                <button name="intent" value="save" class="btn-outline"><x-icon name="check" class="size-4" /> Save draft</button>
+                @if ($canPublish)
+                    <button type="button" class="btn-outline" @click="$refs.schedule.showModal()"><x-icon name="clock" class="size-4" /> {{ $article->status === 'scheduled' ? 'Reschedule' : 'Schedule' }}</button>
+                    <button name="intent" value="publish" class="btn-gold"><x-icon name="globe" class="size-4" /> Publish now</button>
+                @elseif ($article->status !== 'in_review')
+                    <button name="intent" value="review" class="btn-gold" title="An editor checks it, then publishes or schedules it">Send for review</button>
+                @endif
+            @endif
         </div>
     </div>
 
@@ -69,57 +113,98 @@
     @if ($article->writing_status === 'failed')
         <p class="mt-3 flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800">
             <x-icon name="triangle-alert" class="mt-0.5 size-4 shrink-0" />
-            <span>Claude’s last attempt didn’t finish: {{ $article->writing_error }} What’s below is unchanged.</span>
+            <span>{{ $ai }}’s last attempt didn’t finish: {{ $article->writing_error }} What’s below is unchanged.</span>
         </p>
     @endif
 
     @if ($errors->any())
-        <p class="mt-3 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
-            <x-icon name="triangle-alert" class="mt-0.5 size-4 shrink-0" />
-            <span>Not saved. {{ $errors->first() }}</span>
-        </p>
+        <div class="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+            <p class="flex items-start gap-2 font-medium"><x-icon name="triangle-alert" class="mt-0.5 size-4 shrink-0" /> Not saved. Please fix:</p>
+            <ul class="mt-1 list-disc pl-10">@foreach ($errors->all() as $message) <li>{{ $message }}</li> @endforeach</ul>
+        </div>
     @endif
 
-    <div class="mt-3 grid gap-3 xl:grid-cols-[minmax(0,1fr)_21rem]">
-        {{-- The article --}}
+    <div class="mt-3 grid grid-cols-1 gap-3 xl:grid-cols-[minmax(0,1fr)_22rem]">
+        {{-- The article, as readers will see it --}}
         <div class="min-w-0 space-y-3">
-            <section class="card p-4 sm:p-5">
-                <label for="title" class="sr-only">Title</label>
-                <input id="title" name="title" x-model="title" required maxlength="255" placeholder="Title"
-                    class="w-full border-0 bg-transparent p-0 text-2xl font-bold tracking-tight placeholder:text-slate-300 focus:ring-0 focus:outline-none">
-
-                <div class="mt-2 flex flex-wrap items-center gap-x-1 gap-y-1 text-xs text-slate-500">
-                    <label for="slug" class="font-mono">{{ url('learn') }}/</label>
-                    <input id="slug" name="slug" value="{{ old('slug', $article->slug) }}" maxlength="120" @readonly($slugLocked) placeholder="{{ $adding ? 'made-from-the-title' : '' }}"
-                        class="field h-7 min-w-0 flex-1 font-mono text-xs read-only:bg-slate-50 read-only:text-slate-500 sm:max-w-md">
-                    @if ($slugLocked) <span>Fixed once published, so links keep working.</span> @endif
-                </div>
-            </section>
-
-            {{-- No overflow-hidden here: it would stop the toolbar sticking to the top of the window. --}}
             <section class="card">
-                {{-- Toolbar: stays in view while a long article scrolls. --}}
+                {{-- Toolbar: stays in view while a long article scrolls. No overflow-hidden on the card, or it won't stick. --}}
                 <div class="sticky top-14 z-10 flex flex-wrap items-center gap-1 rounded-t-xl border-b border-slate-200 bg-white px-2 py-1.5" x-show="ready" x-cloak role="toolbar" aria-label="Formatting">
-                    @foreach ($tools as $tool)
-                        @if ($tool === null)
+                    <template x-if="mode === 'visual'">
+                        {{-- min-w-0: lets the buttons wrap on a phone instead of pushing the card wider than the screen. --}}
+                        <div class="flex w-full min-w-0 flex-wrap items-center gap-1 sm:w-auto sm:flex-1">
+                            @foreach ($tools as $tool)
+                                @if ($tool === null)
+                                    <span class="mx-1 h-5 w-px bg-slate-200"></span>
+                                @else
+                                    <button type="button" @click="run('{{ $tool[0] }}')" title="{{ $tool[1] }}" aria-label="{{ $tool[1] }}"
+                                        class="h-7 min-w-7 rounded-md px-1.5 text-sm text-slate-700 hover:bg-slate-100 {{ $tool[3] ?? '' }}"
+                                        :class="active.{{ $tool[0] }} && 'bg-brand-100 text-ink-950'" :aria-pressed="active.{{ $tool[0] }} ? 'true' : 'false'">{{ $tool[2] }}</button>
+                                @endif
+                            @endforeach
                             <span class="mx-1 h-5 w-px bg-slate-200"></span>
-                        @else
-                            <button type="button" @click="run('{{ $tool[0] }}')" title="{{ $tool[1] }}" aria-label="{{ $tool[1] }}"
-                                class="h-7 min-w-7 rounded-md px-1.5 text-sm text-slate-700 hover:bg-slate-100 {{ $tool[3] ?? '' }}"
-                                :class="active.{{ $tool[0] }} && 'bg-brand-100 text-ink-950'" :aria-pressed="active.{{ $tool[0] }} ? 'true' : 'false'">{{ $tool[2] }}</button>
-                        @endif
-                    @endforeach
-                    <button type="button" @click="link()" title="Add or change a link" class="inline-flex h-7 items-center gap-1 rounded-md px-1.5 text-sm text-slate-700 hover:bg-slate-100" :class="active.link && 'bg-brand-100 text-ink-950'">
-                        <x-icon name="link" class="size-4" /> Link
-                    </button>
-                    <button type="button" @click="run('rule')" title="Dividing line" aria-label="Dividing line" class="h-7 min-w-7 rounded-md px-1.5 text-sm text-slate-700 hover:bg-slate-100">—</button>
-                    <span class="mx-1 h-5 w-px bg-slate-200"></span>
-                    <button type="button" @click="run('undo')" title="Undo" aria-label="Undo" class="grid size-7 place-items-center rounded-md text-slate-700 hover:bg-slate-100"><x-icon name="rotate-ccw" class="size-4" /></button>
-                    <button type="button" @click="run('redo')" title="Redo" aria-label="Redo" class="grid size-7 place-items-center rounded-md text-slate-700 hover:bg-slate-100"><x-icon name="rotate-ccw" class="size-4 -scale-x-100" /></button>
-                    <span class="ml-auto pr-1 text-xs text-slate-500 tabular-nums" x-text="words.toLocaleString() + (words === 1 ? ' word' : ' words')"></span>
+                            <button type="button" @click="run('table')" title="Insert a table" class="h-7 rounded-md px-1.5 text-sm text-slate-700 hover:bg-slate-100" :class="active.table && 'bg-brand-100 text-ink-950'">Table</button>
+                            <button type="button" @click="link()" title="Add or change a link" class="inline-flex h-7 items-center gap-1 rounded-md px-1.5 text-sm text-slate-700 hover:bg-slate-100" :class="active.link && 'bg-brand-100 text-ink-950'"><x-icon name="link" class="size-4" /> Link</button>
+                            <label class="inline-flex h-7 cursor-pointer items-center gap-1 rounded-md px-1.5 text-sm text-slate-700 hover:bg-slate-100" title="Upload images, or drag them into the article">
+                                <x-icon name="image" class="size-4" /> Image
+                                <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple class="sr-only" @change="pickImages">
+                            </label>
+                            <button type="button" @click="youtube()" title="Add a YouTube video from its link or embed code" class="inline-flex h-7 items-center gap-1 rounded-md px-1.5 text-sm text-slate-700 hover:bg-slate-100"><x-icon name="play" class="size-4" /> YouTube</button>
+                            <div class="relative" @click.outside="picker = false">
+                                <button type="button" @click="picker = ! picker" :aria-expanded="picker" class="inline-flex h-7 items-center gap-1 rounded-md px-1.5 text-sm text-slate-700 hover:bg-slate-100"><x-icon name="code" class="size-4" /> Shortcode <x-icon name="chevron-down" class="size-3" /></button>
+                                <div x-show="picker" x-cloak class="card absolute left-0 z-20 mt-1 max-h-96 w-80 overflow-y-auto p-1.5">
+                                    @foreach ($shortcodes as $name => $code)
+                                        @php($on = \App\Support\Articles\Shortcodes::isOn($name))
+                                        <button type="button" @click="insert(@js($code['insert']))" class="block w-full rounded-lg px-2.5 py-2 text-left hover:bg-slate-50">
+                                            <span class="flex items-center justify-between gap-2 text-sm font-medium">{{ $code['label'] }}
+                                                @unless ($on) <span class="badge-muted">{{ $code['built'] ? 'Off' : 'Coming soon' }}</span> @endunless
+                                            </span>
+                                            <span class="block font-mono text-[11px] text-slate-600">{{ $code['insert'] }}</span>
+                                            <span class="block text-xs text-slate-500">{{ $code['about'] }}{{ $on ? '' : ' Shows a waitlist card for now.' }}</span>
+                                        </button>
+                                    @endforeach
+                                </div>
+                            </div>
+                            <span class="mx-1 h-5 w-px bg-slate-200"></span>
+                            <button type="button" @click="run('undo')" title="Undo" aria-label="Undo" class="grid size-7 place-items-center rounded-md text-slate-700 hover:bg-slate-100"><x-icon name="rotate-ccw" class="size-4" /></button>
+                            <button type="button" @click="run('redo')" title="Redo" aria-label="Redo" class="grid size-7 place-items-center rounded-md text-slate-700 hover:bg-slate-100"><x-icon name="rotate-ccw" class="size-4 -scale-x-100" /></button>
+                        </div>
+                    </template>
+                    <span class="ml-auto flex items-center gap-2">
+                        <span class="text-xs text-slate-500 tabular-nums" x-show="mode === 'visual'" x-text="words.toLocaleString() + (words === 1 ? ' word' : ' words')"></span>
+                        <span class="inline-flex rounded-lg border border-slate-200 p-0.5 text-xs font-medium" role="group" aria-label="Editor view">
+                            <button type="button" class="rounded-md px-2 py-1" :class="mode === 'visual' ? 'bg-ink-950 text-white' : 'text-slate-600'" @click="mode === 'html' && toggleMode()">Visual</button>
+                            <button type="button" class="rounded-md px-2 py-1" :class="mode === 'html' ? 'bg-ink-950 text-white' : 'text-slate-600'" @click="mode === 'visual' && toggleMode()">HTML</button>
+                        </span>
+                    </span>
                 </div>
 
-                <div x-ref="editor" x-show="ready" x-cloak></div>
+                {{-- Table tools, while the cursor is in a table --}}
+                <div x-show="ready && mode === 'visual' && active.table" x-cloak class="flex flex-wrap items-center gap-1 border-b border-slate-200 bg-slate-50 px-2 py-1 text-xs">
+                    <span class="mr-1 font-medium text-slate-500">Table:</span>
+                    @foreach (['rowAfter' => 'Add row', 'columnAfter' => 'Add column', 'headerRow' => 'Header row on/off', 'deleteRow' => 'Delete row', 'deleteColumn' => 'Delete column', 'deleteTable' => 'Delete table'] as $command => $label)
+                        <button type="button" @click="run('{{ $command }}')" @class(['rounded px-1.5 py-1 hover:bg-white', 'text-red-600' => str_starts_with($command, 'delete')])>{{ $label }}</button>
+                    @endforeach
+                </div>
+
+                <div class="px-4 pt-4 sm:px-6">
+                    <p class="text-xs text-slate-500">University{{ $article->category ? ' / '.$article->category->name : '' }}</p>
+                    <label for="title" class="sr-only">Title (H1)</label>
+                    <textarea id="title" name="title" x-model="title" required maxlength="255" rows="1" placeholder="Title (H1), in sentence case"
+                        @input="$el.style.height = 'auto'; $el.style.height = $el.scrollHeight + 'px'" x-init="$nextTick(() => { $el.style.height = $el.scrollHeight + 'px' })"
+                        class="mt-1 w-full resize-none overflow-hidden border-0 bg-transparent p-0 text-3xl leading-tight font-bold tracking-tight placeholder:text-slate-300 focus:ring-0 focus:outline-none">{{ old('title', $article->title) }}</textarea>
+
+                    <label for="key_answer" class="mt-3 block text-xs font-semibold tracking-wide text-slate-500 uppercase">Key answer <span class="font-normal normal-case">· 2 to 3 sentences at the top, used for Google’s featured snippets</span></label>
+                    <textarea id="key_answer" name="key_answer" rows="3" maxlength="1000" placeholder="Answer the title in two or three sentences."
+                        class="field mt-1 h-auto w-full border-l-4 border-l-brand-500 bg-brand-50/50 py-2 text-base">{{ old('key_answer', $article->key_answer) }}</textarea>
+                </div>
+
+                <div x-ref="editor" x-show="ready && mode === 'visual'" x-cloak class="mt-2"></div>
+
+                <div x-show="mode === 'html'" x-cloak class="px-4 pb-4 sm:px-6">
+                    <p class="mb-1 text-xs text-slate-500">The article as HTML. Paste embed code here, or check the markup. Only safe tags are kept when you save.</p>
+                    <textarea x-ref="source" x-model="html" rows="24" spellcheck="false" class="field h-auto w-full py-2 font-mono text-xs" aria-label="Article HTML"></textarea>
+                </div>
 
                 {{-- Holds the saved HTML and is what gets submitted. Stays visible only if the editor can't load. --}}
                 <label for="body" class="sr-only">Article body</label>
@@ -127,95 +212,200 @@
             </section>
             @error('body') <p class="text-sm text-red-600">{{ $message }}</p> @enderror
 
+            {{-- FAQ: shown as an accordion on the page, with FAQ schema for Google --}}
             <section class="card p-4 sm:p-5">
-                <label for="excerpt" class="mb-1 flex items-baseline justify-between gap-2 text-sm font-semibold">Summary <span class="text-xs font-normal text-slate-400">Optional</span></label>
-                <textarea id="excerpt" name="excerpt" rows="2" maxlength="500" class="field h-auto w-full py-2" placeholder="One or two sentences shown on the Learn page under the title">{{ old('excerpt', $article->excerpt) }}</textarea>
+                <div class="flex items-center justify-between gap-2">
+                    <h2 class="text-sm font-semibold">Questions people ask <span class="font-normal text-slate-500">(FAQ)</span></h2>
+                    <button type="button" class="btn-outline h-7 px-2.5 text-xs" @click="addFaq()"><x-icon name="plus" class="size-3.5" /> Add a question</button>
+                </div>
+                <p class="mt-0.5 text-xs text-slate-500">Shown near the end of the article as questions that open and close.</p>
+                <div class="mt-3 space-y-2">
+                    <template x-for="(item, i) in faq" :key="i">
+                        <div class="rounded-lg border border-slate-200 p-3">
+                            <div class="flex items-start gap-2">
+                                <span class="mt-1.5 w-5 shrink-0 text-xs font-semibold text-slate-400" x-text="i + 1"></span>
+                                <div class="min-w-0 flex-1 space-y-2">
+                                    <input :name="`faq[${i}][question]`" x-model="item.question" maxlength="300" placeholder="Question" class="field w-full font-medium" :aria-label="`Question ${i + 1}`">
+                                    <textarea :name="`faq[${i}][answer]`" x-model="item.answer" rows="2" maxlength="3000" placeholder="Answer, in one to three sentences" class="field h-auto w-full py-2" :aria-label="`Answer ${i + 1}`"></textarea>
+                                </div>
+                                <div class="flex shrink-0 flex-col">
+                                    <button type="button" @click="move('faq', i, -1)" class="grid size-7 place-items-center text-slate-400 hover:text-ink-950" title="Move up" aria-label="Move up"><x-icon name="chevron-down" class="size-4 rotate-180" /></button>
+                                    <button type="button" @click="move('faq', i, 1)" class="grid size-7 place-items-center text-slate-400 hover:text-ink-950" title="Move down" aria-label="Move down"><x-icon name="chevron-down" class="size-4" /></button>
+                                    <button type="button" @click="remove('faq', i)" class="icon-btn-delete size-7" title="Remove" aria-label="Remove this question"><x-icon name="trash" class="size-4" /></button>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+                    <p x-show="! faq.length" class="text-sm text-slate-500">No questions yet.</p>
+                </div>
+            </section>
+
+            {{-- Sources: listed at the end of the article --}}
+            <section class="card p-4 sm:p-5">
+                <div class="flex items-center justify-between gap-2">
+                    <h2 class="text-sm font-semibold">Sources</h2>
+                    <button type="button" class="btn-outline h-7 px-2.5 text-xs" @click="addSource()"><x-icon name="plus" class="size-3.5" /> Add a source</button>
+                </div>
+                <p class="mt-0.5 text-xs text-slate-500">Everything the article relies on, listed at the end with links.</p>
+                <div class="mt-3 space-y-2">
+                    <template x-for="(item, i) in sources" :key="i">
+                        <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+                            <input :name="`sources[${i}][title]`" x-model="item.title" maxlength="300" placeholder="Title, e.g. USA Pickleball rulebook 2026" class="field min-w-0 flex-1" :aria-label="`Source ${i + 1} title`">
+                            <input :name="`sources[${i}][url]`" x-model="item.url" type="url" maxlength="500" placeholder="https://" class="field min-w-0 flex-1 font-mono text-xs" :aria-label="`Source ${i + 1} link`">
+                            <button type="button" @click="remove('sources', i)" class="icon-btn-delete shrink-0" title="Remove" aria-label="Remove this source"><x-icon name="trash" class="size-4" /></button>
+                        </div>
+                    </template>
+                    <p x-show="! sources.length" class="text-sm text-slate-500">No sources yet.</p>
+                </div>
             </section>
 
             <section class="card p-4 sm:p-5">
-                <h2 class="mb-1 text-sm font-semibold">Search and sharing</h2>
-                <p class="mb-3 text-xs text-slate-500">How the article shows in Google and when it’s shared. Left blank, the title and summary are used.</p>
-                <div class="grid gap-4 lg:grid-cols-2">
-                    <div class="space-y-3">
-                        <div>
-                            <x-admin.input name="meta_title" label="Search title" x-model="metaTitle" maxlength="70" optional />
-                            <p class="mt-0.5 text-right text-xs text-slate-400" x-text="metaTitle.length + ' / 70'"></p>
-                        </div>
-                        <div>
-                            <label for="meta_description" class="mb-1 flex items-baseline justify-between text-sm font-medium">Search description <span class="text-xs font-normal text-slate-400">Optional</span></label>
-                            <textarea id="meta_description" name="meta_description" rows="3" maxlength="170" x-model="metaText" class="field h-auto w-full py-2"></textarea>
-                            <p class="mt-0.5 text-right text-xs text-slate-400" x-text="metaText.length + ' / 170'"></p>
-                            @error('meta_description') <p class="text-xs text-red-600">{{ $message }}</p> @enderror
-                        </div>
-                    </div>
-                    <div class="rounded-lg border border-slate-200 bg-white p-3" aria-hidden="true">
-                        <p class="text-xs text-slate-500">Preview</p>
-                        <p class="mt-1 truncate text-xs text-slate-600">{{ $adding ? url('learn') : $article->url() }}</p>
-                        <p class="truncate text-lg leading-snug text-[#1a0dab]" x-text="(metaTitle || title) + ' · {{ config('app.name') }}'"></p>
-                        <p class="line-clamp-2 text-sm text-slate-600" x-text="metaText || 'The summary, or the opening of the article, when left blank.'"></p>
-                    </div>
-                </div>
+                <label for="excerpt" class="mb-1 flex items-baseline justify-between gap-2 text-sm font-semibold">Card summary <span class="text-xs font-normal text-slate-400">Optional</span></label>
+                <textarea id="excerpt" name="excerpt" rows="2" maxlength="500" class="field h-auto w-full py-2" placeholder="One sentence for article cards. The key answer is used when this is blank.">{{ old('excerpt', $article->excerpt) }}</textarea>
             </section>
         </div>
 
-        {{-- Publishing and filing --}}
+        {{-- Page settings and checks --}}
         <aside class="space-y-3">
-            <section class="card space-y-3 p-4">
-                <div class="flex items-center justify-between gap-2">
-                    <h2 class="text-sm font-semibold">Publish</h2>
-                    @unless ($adding)
-                        <a href="{{ $article->url() }}" target="_blank" rel="noopener" data-reload class="inline-flex items-center gap-1 text-xs font-medium text-brand-600 hover:underline"
-                            title="{{ $live ? 'Open the live article' : 'Shows the last saved version. Only signed-in editors can see it.' }}">
-                            {{ $live ? 'View on the site' : 'Preview' }} <x-icon name="external-link" class="size-3.5" />
-                        </a>
-                    @endunless
-                </div>
+            @unless ($adding)
+                <section class="card p-4">
+                    <h2 class="text-sm font-semibold">Checks before publishing</h2>
+                    <ul class="mt-2 space-y-1.5 text-sm">
+                        @foreach ($checks as $check)
+                            <li class="flex items-start justify-between gap-2">
+                                <span>{{ $check['label'] }}</span>
+                                <span class="{{ $check['pass'] ? 'badge-success' : 'badge-pending' }} shrink-0">{{ $check['pass'] ? 'Pass' : 'Check' }}</span>
+                            </li>
+                        @endforeach
+                    </ul>
+                    <p class="mt-2 text-xs text-slate-500">Worked out from the last save. None of them stop you publishing.</p>
+                </section>
+            @endunless
 
-                <div class="flex flex-wrap gap-2">
-                    <button name="intent" value="save" class="btn-outline flex-1"><x-icon name="check" class="size-4" /> {{ $saveLabel }}</button>
-                    @if ($canPublish && ! $live)
-                        <button name="intent" value="publish" class="btn-gold flex-1"><x-icon name="globe" class="size-4" /> Publish now</button>
-                    @endif
-                </div>
-
-                @if ($canPublish)
-                    @unless ($live)
-                        <div class="border-t border-slate-100 pt-3">
-                            <label for="publish_at" class="mb-1 block text-sm font-medium">{{ $article->status === 'scheduled' ? 'Change the time' : 'Or publish later' }}</label>
-                            <div class="flex gap-2">
-                                <input id="publish_at" name="publish_at" type="datetime-local" value="{{ $publishAt }}" class="field min-w-0 flex-1">
-                                <button name="intent" value="schedule" class="btn-outline"><x-icon name="clock" class="size-4" /> {{ $article->status === 'scheduled' ? 'Reschedule' : 'Schedule' }}</button>
+            @if (! empty($notes['facts']) || ! empty($notes['images']))
+                <section class="card p-4" x-data="{ open: true }">
+                    <button type="button" class="flex w-full items-center justify-between text-sm font-semibold" @click="open = ! open" :aria-expanded="open">
+                        <span class="inline-flex items-center gap-2"><x-icon name="bot" class="size-4 text-slate-500" /> From {{ $ai }}</span>
+                        <x-icon name="chevron-down" class="size-4 text-slate-500 transition" ::class="open && 'rotate-180'" />
+                    </button>
+                    <div x-show="open" class="mt-2 space-y-3 text-sm">
+                        @if (! empty($notes['facts']))
+                            <div>
+                                <p class="font-medium">Facts to check</p>
+                                <ul class="mt-1 list-disc space-y-1 pl-5 text-slate-700">@foreach ($notes['facts'] as $fact) <li>{{ $fact }}</li> @endforeach</ul>
                             </div>
-                            <p class="mt-1 text-xs text-slate-500">{{ str_replace('_', ' ', config('app.timezone')) }} time. It goes live by itself at that time.</p>
-                            @error('publish_at') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
-                        </div>
-                    @endunless
+                        @endif
+                        @if (! empty($notes['images']))
+                            <div>
+                                <p class="font-medium">Images needed</p>
+                                <ul class="mt-1 list-disc space-y-1 pl-5 text-slate-700">
+                                    @foreach ($notes['images'] as $image)
+                                        <li>{{ $image['brief'] ?? '' }}@if (filled($image['alt'] ?? null)) <span class="block text-xs text-slate-500">Alt text: {{ $image['alt'] }}</span> @endif</li>
+                                    @endforeach
+                                </ul>
+                            </div>
+                        @endif
+                        @if (! empty($notes['model'])) <p class="text-xs text-slate-500">Written with {{ $notes['model'] }}.</p> @endif
+                    </div>
+                </section>
+            @endif
 
-                    @if ($article->status !== 'draft')
-                        <button name="intent" value="unpublish" class="text-xs font-medium text-red-600 hover:text-red-800"
-                            @click="confirm(@js($live ? 'Take this article off the site? It goes back to draft.' : 'Cancel the schedule and go back to draft?')) || $event.preventDefault()">
-                            {{ $live ? 'Unpublish (back to draft)' : 'Cancel the schedule (back to draft)' }}
-                        </button>
-                    @endif
-                @else
-                    <p class="text-xs text-slate-500">You can edit and save. Publishing needs the “Publish articles” permission.</p>
-                @endif
+            <section class="card space-y-3 p-4">
+                <h2 class="text-sm font-semibold">Page settings</h2>
+
+                <div>
+                    <label for="slug" class="mb-1 block text-sm font-medium">URL</label>
+                    <div class="flex items-center gap-1 text-xs">
+                        <span class="font-mono text-slate-500">/university/articles/</span>
+                        <input id="slug" name="slug" value="{{ old('slug', $article->slug) }}" maxlength="120" @readonly($slugLocked) placeholder="made-from-the-title"
+                            class="field h-7 min-w-0 flex-1 font-mono text-xs read-only:bg-slate-50 read-only:text-slate-500">
+                    </div>
+                    <p class="mt-1 text-xs text-slate-500">
+                        {{ $slugLocked ? 'Locked. Published URLs never change.' : 'Locked forever once published.' }}
+                        @if ($linkedFrom) Linked from {{ $linkedFrom }} {{ str('article')->plural($linkedFrom) }}. @endif
+                    </p>
+                </div>
+
+                <div>
+                    <x-admin.input name="meta_title" label="Meta title" x-model="metaTitle" :maxlength="Article::META_TITLE_MAX" :placeholder="$article->title ?: 'Uses the title when blank'" />
+                    <p class="mt-0.5 text-right text-xs" :class="(metaTitle || title).length > {{ Article::META_TITLE_MAX }} ? 'text-red-600' : 'text-slate-400'"
+                        x-text="(metaTitle || title).length + ' of {{ Article::META_TITLE_MAX }} characters' + (metaTitle ? '' : ' (the title)')"></p>
+                </div>
+                <div>
+                    <label for="meta_description" class="mb-1 block text-sm font-medium">Meta description</label>
+                    <textarea id="meta_description" name="meta_description" rows="3" maxlength="{{ Article::META_DESCRIPTION_MAX }}" x-model="metaText" class="field h-auto w-full py-2"></textarea>
+                    <p class="mt-0.5 text-right text-xs text-slate-400" x-text="metaText.length + ' of {{ Article::META_DESCRIPTION_MAX }} characters'"></p>
+                </div>
+                <div class="rounded-lg border border-slate-200 bg-white p-3" aria-hidden="true">
+                    <p class="truncate text-xs text-slate-600">{{ url('university/articles') }}/{{ $article->slug ?: '…' }}</p>
+                    <p class="truncate text-base leading-snug text-[#1a0dab]" x-text="metaTitle || title || 'Title'"></p>
+                    <p class="line-clamp-2 text-xs text-slate-600" x-text="metaText || 'The key answer is used when this is blank.'"></p>
+                </div>
             </section>
 
-            <section class="card p-4">
-                <div class="mb-2 flex items-center justify-between gap-2">
-                    <label for="article_category_id" class="text-sm font-semibold">Category</label>
-                    <a href="{{ route('admin.articles.categories') }}" class="text-xs font-medium text-brand-600 hover:underline">Manage</a>
-                </div>
-                <div class="relative">
-                    <select id="article_category_id" name="article_category_id" class="field w-full cursor-pointer appearance-none pr-8">
+            <section class="card space-y-3 p-4">
+                <div>
+                    <div class="mb-1 flex items-center justify-between gap-2">
+                        <label for="article_category_id" class="text-sm font-medium">Category <span class="font-normal text-slate-500">(main)</span></label>
+                        <a href="{{ route('admin.articles.categories') }}" class="text-xs font-medium text-brand-600 hover:underline">Manage</a>
+                    </div>
+                    <select id="article_category_id" name="article_category_id" class="field w-full">
                         <option value="">No category</option>
                         @foreach ($categories as $category)
-                            <option value="{{ $category->id }}" @selected((string) old('article_category_id', $article->article_category_id) === (string) $category->id)>{{ $category->name }}</option>
+                            <option value="{{ $category->id }}" @selected((string) old('article_category_id', $article->article_category_id) === (string) $category->id)>{{ $category->depth ? '— ' : '' }}{{ $category->name }}</option>
                         @endforeach
                     </select>
-                    <x-icon name="chevron-down" class="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-slate-500" />
                 </div>
+                <details @if ($chosenExtra->isNotEmpty()) open @endif>
+                    <summary class="cursor-pointer text-sm font-medium text-brand-600">+ Also show in other categories{{ $chosenExtra->isNotEmpty() ? ' ('.$chosenExtra->count().')' : '' }}</summary>
+                    <ul class="mt-2 max-h-40 space-y-0.5 overflow-y-auto">
+                        @foreach ($categories as $category)
+                            <li style="padding-left: {{ $category->depth * 1.1 }}rem">
+                                <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="extra_categories[]" value="{{ $category->id }}" class="size-4 accent-brand-500" @checked($chosenExtra->contains($category->id))> {{ $category->name }}</label>
+                            </li>
+                        @endforeach
+                    </ul>
+                </details>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label for="level" class="mb-1 block text-sm font-medium">Level</label>
+                        <select id="level" name="level" class="field w-full">
+                            <option value="">Not set</option>
+                            @foreach (Article::LEVELS as $key => [$label])
+                                <option value="{{ $key }}" @selected(old('level', $article->level) === $key)>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label for="format" class="mb-1 block text-sm font-medium">Format</label>
+                        <input id="format" name="format" list="formats" value="{{ old('format', $article->format) }}" maxlength="40" class="field w-full" placeholder="Guide">
+                        <datalist id="formats">@foreach (Article::FORMATS as $format) <option value="{{ $format }}"> @endforeach</datalist>
+                    </div>
+                    <div>
+                        <label for="author_id" class="mb-1 block text-sm font-medium">Author</label>
+                        <select id="author_id" name="author_id" class="field w-full">
+                            @foreach ($authors as $author)
+                                <option value="{{ $author->id }}" @selected((string) old('author_id', $article->author_id) === (string) $author->id)>{{ $author->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label for="calendar_id" class="mb-1 block text-sm font-medium">Calendar ID</label>
+                        <input id="calendar_id" name="calendar_id" value="{{ old('calendar_id', $article->calendar_id) }}" maxlength="12" class="field w-full font-mono" placeholder="ED-001">
+                    </div>
+                </div>
+
+                <details @if ($article->primary_keyword) open @endif>
+                    <summary class="cursor-pointer text-sm font-medium">Keywords</summary>
+                    <div class="mt-2 space-y-2">
+                        <x-admin.input name="primary_keyword" label="Primary keyword" :value="old('primary_keyword', $article->primary_keyword)" maxlength="150" />
+                        <div>
+                            <label for="secondary_keywords" class="mb-1 block text-sm font-medium">Secondary keywords</label>
+                            <textarea id="secondary_keywords" name="secondary_keywords" rows="2" maxlength="2000" class="field h-auto w-full py-2" placeholder="Separate with semicolons">{{ old('secondary_keywords', $article->secondary_keywords) }}</textarea>
+                        </div>
+                    </div>
+                </details>
             </section>
 
             <section class="card p-4">
@@ -223,116 +413,134 @@
                     <h2 class="text-sm font-semibold">Tags</h2>
                     <a href="{{ route('admin.articles.tags') }}" class="text-xs font-medium text-brand-600 hover:underline">Manage</a>
                 </div>
+                @if ($chosenTags->isNotEmpty())
+                    <p class="mb-2 flex flex-wrap gap-1">
+                        @foreach ($tags->whereIn('id', $chosenTags) as $tag) <span class="badge-muted">{{ $tag->label() }}</span> @endforeach
+                    </p>
+                @endif
                 @if ($tags->isEmpty())
                     <p class="text-sm text-slate-500">No tags yet. Add some under Articles › Tags.</p>
                 @else
-                    @if ($tags->count() > 8)
-                        <input type="search" x-model="tagFilter" @input.stop @change.stop placeholder="Find a tag" aria-label="Find a tag" class="field mb-2 w-full">
-                    @endif
-                    {{-- Sub-tags are indented under their parent. --}}
-                    <ul class="max-h-56 space-y-0.5 overflow-y-auto">
-                        @foreach ($tags as $tag)
-                            <li x-show="tagMatches(@js($tag->path))" style="padding-left: {{ $tag->depth * 1.1 }}rem">
-                                <label class="flex cursor-pointer items-center gap-2 rounded px-1 py-0.5 text-sm hover:bg-slate-50">
-                                    <input type="checkbox" name="tags[]" value="{{ $tag->id }}" class="size-4 accent-brand-500" @checked($chosenTags->contains($tag->id))>
-                                    {{ $tag->name }}
-                                </label>
-                            </li>
+                    <input type="search" x-model="tagFilter" @input.stop @change.stop placeholder="Find a tag" aria-label="Find a tag" class="field mb-2 w-full">
+                    <div class="max-h-72 space-y-2 overflow-y-auto">
+                        @foreach (ArticleTag::GROUPS as $group => [$groupLabel])
+                            @continue(! $tagGroups->has($group))
+                            <div x-show="{{ $tagGroups[$group]->map(fn ($tag) => 'tagMatches('.Js::from($tag->path).')')->implode(' || ') }}">
+                                <p class="text-xs font-semibold tracking-wide text-slate-500 uppercase">{{ $groupLabel }}</p>
+                                <ul class="mt-0.5 space-y-0.5">
+                                    @foreach ($tagGroups[$group] as $tag)
+                                        <li x-show="tagMatches(@js($tag->path))" style="padding-left: {{ $tag->depth * 1.1 }}rem">
+                                            <label class="flex cursor-pointer items-center gap-2 rounded px-1 py-0.5 text-sm hover:bg-slate-50">
+                                                <input type="checkbox" name="tags[]" value="{{ $tag->id }}" class="size-4 accent-brand-500" @checked($chosenTags->contains($tag->id))>
+                                                {{ $tag->name }}
+                                            </label>
+                                        </li>
+                                    @endforeach
+                                </ul>
+                            </div>
                         @endforeach
-                    </ul>
+                    </div>
                 @endif
             </section>
 
             <section class="card p-4">
                 <h2 class="mb-2 text-sm font-semibold">Featured image</h2>
-                <img x-show="image" :src="image" alt="" class="mb-2 aspect-video w-full rounded-lg object-cover" @if (! $article->imageUrl()) x-cloak @endif src="{{ $article->imageUrl() }}">
+                <img x-show="image" :src="image" alt="" class="mb-2 aspect-[1200/630] w-full rounded-lg object-cover" @if (! $article->imageUrl()) x-cloak @endif src="{{ $article->imageUrl() }}">
                 <div class="flex items-center gap-2">
                     <label class="btn-outline h-7 cursor-pointer px-2.5 text-xs">
                         <x-icon name="upload" class="size-3.5" />
-                        <span x-text="image ? 'Replace' : 'Upload'">Upload</span>
+                        <span x-text="image ? 'Replace' : 'Choose an image'">Choose an image</span>
                         <input type="file" name="featured_image" x-ref="image" accept="image/png,image/jpeg,image/webp" class="sr-only" @change="pickImage">
                     </label>
                     <button type="button" x-show="image" @click="clearImage" class="h-7 px-2 text-xs font-medium text-red-600 hover:text-red-800" @if (! $article->imageUrl()) x-cloak @endif>Remove</button>
                 </div>
-                <p class="mt-1 text-xs text-slate-500">PNG, JPG or WebP, up to 3 MB. Shown at the top of the article and when it’s shared.</p>
+                <div class="mt-2" x-show="image" @if (! $article->imageUrl()) x-cloak @endif>
+                    <x-admin.input name="featured_image_alt" label="Alt text" :value="old('featured_image_alt', $article->featured_image_alt)" maxlength="200" placeholder="What the image shows" hint="Required. Read out to people who can’t see the image." />
+                </div>
+                <p class="mt-1 text-xs text-slate-500">Saved as WebP, with a 1200 × 630 crop for sharing.</p>
                 @error('featured_image') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
             </section>
 
-            <section class="card p-4" x-data="{ open: false }">
-                <button type="button" class="flex w-full items-center justify-between gap-2 text-sm font-semibold" @click="open = ! open" :aria-expanded="open">
-                    <span class="inline-flex items-center gap-2"><x-icon name="code" class="size-4 text-slate-500" /> Shortcodes</span>
-                    <x-icon name="chevron-down" class="size-4 text-slate-500 transition" ::class="open && 'rotate-180'" />
-                </button>
-                <div x-show="open" x-cloak class="mt-2">
-                    <p class="text-xs text-slate-500">Type one on a line of its own, or insert it where the cursor is. On the site it becomes live content.</p>
-                    <ul class="mt-2 divide-y divide-slate-100">
-                        @foreach ($shortcodes as $shortcode)
-                            <li class="flex items-start justify-between gap-2 py-2">
-                                <div class="min-w-0">
-                                    <p class="text-sm font-medium">{{ $shortcode['label'] }}</p>
-                                    <p class="font-mono text-[11px] break-all text-slate-600">{{ count($shortcode['insert']) > 1 ? $shortcode['insert'][0].' … '.last($shortcode['insert']) : $shortcode['insert'][0] }}</p>
-                                    <p class="text-xs text-slate-500">{{ $shortcode['about'] }}</p>
-                                </div>
-                                <button type="button" class="btn-outline h-7 shrink-0 px-2 text-xs" @click="insert(@js($shortcode['insert']))">Insert</button>
-                            </li>
-                        @endforeach
-                    </ul>
-                </div>
-            </section>
-
             @unless ($adding)
-            <section class="card space-y-2 p-4 text-sm">
-                <a href="{{ route('admin.articles.revisions', $article) }}" class="flex items-center justify-between gap-2 font-semibold hover:text-brand-600">
-                    <span class="inline-flex items-center gap-2"><x-icon name="clock" class="size-4 text-slate-500" /> History</span>
-                    <span class="text-xs font-normal text-slate-500">{{ $revisionCount }} saved {{ str('version')->plural($revisionCount) }} <x-icon name="chevron-right" class="inline size-3.5" /></span>
-                </a>
-                @can('articles.update')
-                    <button type="button" class="flex items-center gap-2 font-semibold hover:text-brand-600" @click="$dispatch('write-again')"><x-icon name="bot" class="size-4 text-slate-500" /> {{ $article->brief ? 'Write again with Claude' : 'Ask Claude for a draft' }}</button>
-                @endcan
-                @can('articles.delete')
-                    <button form="delete-article" class="flex items-center gap-2 font-semibold text-red-600 hover:text-red-800"
-                        @click="confirm(@js("Delete “{$article->title}”?".($live ? ' It is live and will disappear from the site.' : ''))) || $event.preventDefault()">
-                        <x-icon name="trash" class="size-4" /> Delete article
-                    </button>
-                @endcan
-            </section>
+                <section class="card space-y-2 p-4 text-sm">
+                    <a href="{{ route('admin.articles.revisions', $article) }}" class="flex items-center justify-between gap-2 font-semibold hover:text-brand-600">
+                        <span class="inline-flex items-center gap-2"><x-icon name="clock" class="size-4 text-slate-500" /> Revision history</span>
+                        <span class="text-xs font-normal text-slate-500">{{ $revisionCount }} saved {{ str('version')->plural($revisionCount) }} <x-icon name="chevron-right" class="inline size-3.5" /></span>
+                    </a>
+                    @can('articles.update')
+                        <button type="button" class="flex items-center gap-2 font-semibold hover:text-brand-600" @click="$dispatch('write-again')"><x-icon name="bot" class="size-4 text-slate-500" /> {{ $article->brief ? 'Write again with '.$ai : 'Ask '.$ai.' for a draft' }}</button>
+                    @endcan
+                    @can('articles.delete')
+                        <button form="delete-article" class="flex items-center gap-2 font-semibold text-red-600 hover:text-red-800"
+                            @click="confirm(@js("Move “{$article->title}” to the bin?".($live ? ' It is live and will disappear from the site.' : ''))) || $event.preventDefault()">
+                            <x-icon name="trash" class="size-4" /> Move to bin
+                        </button>
+                    @endcan
+                </section>
             @endunless
         </aside>
     </div>
 
-    <div class="mt-3">
+    <div class="mt-3" @if ($locked) hidden @endif>
         <x-admin.form-actions>
-            <button name="intent" value="save" class="btn-gold"><x-icon name="check" class="size-4" /> {{ $saveLabel }}</button>
+            <button name="intent" value="save" class="btn-gold"><x-icon name="check" class="size-4" /> {{ $live ? 'Update live page' : 'Save draft' }}</button>
         </x-admin.form-actions>
     </div>
+
+    {{-- Schedule: a date and time, or the launch batch --}}
+    @if ($canPublish && ! $live)
+        <dialog x-ref="schedule" class="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-xl p-0 shadow-2xl backdrop:bg-ink-950/50">
+            <div class="space-y-4 p-5" x-data="{ batch: {{ old('launch_batch', $article->launch_batch) ? 'true' : 'false' }} }">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-lg font-bold">Schedule this article</h2>
+                    <button type="button" class="grid size-8 place-items-center rounded-lg hover:bg-slate-100" @click="$el.closest('dialog').close()" aria-label="Close"><x-icon name="x" class="size-4" /></button>
+                </div>
+                <div :class="batch && 'opacity-40'">
+                    <label for="publish_at" class="mb-1 block text-sm font-medium">Date and time</label>
+                    <input id="publish_at" name="publish_at" type="datetime-local" value="{{ $publishAt }}" class="field w-full" :disabled="batch">
+                    <p class="mt-1 text-xs text-slate-500">{{ str_replace('_', ' ', config('app.timezone')) }} time. It goes live on its own at this time.</p>
+                    @error('publish_at') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                </div>
+                <label class="flex items-start gap-2 text-sm">
+                    <input type="hidden" name="launch_batch" value="0">
+                    <input type="checkbox" name="launch_batch" value="1" x-model="batch" class="mt-0.5 size-4 accent-brand-500">
+                    <span>Add to the launch batch instead (goes live with the site{{ $launchAt ? ', '.$launchAt->format('D j M, g:i a') : '; the launch date isn’t set yet' }})</span>
+                </label>
+                <div class="flex justify-end gap-2">
+                    <button type="button" class="btn-outline" @click="$el.closest('dialog').close()">Cancel</button>
+                    <button name="intent" value="schedule" class="btn-gold"><x-icon name="clock" class="size-4" /> <span x-text="batch ? 'Add to launch batch' : 'Schedule'">Schedule</span></button>
+                </div>
+            </div>
+        </dialog>
+    @endif
 </form>
 
 @unless ($adding)
-@can('articles.delete')
-    <form id="delete-article" method="POST" action="{{ route('admin.articles.destroy', $article) }}">
-        @csrf
-        @method('DELETE')
-    </form>
-@endcan
+    @can('articles.delete')
+        <form id="delete-article" method="POST" action="{{ route('admin.articles.destroy', $article) }}">
+            @csrf
+            @method('DELETE')
+        </form>
+    @endcan
 
-{{-- Outside the article form: this one sends the brief, not the article. --}}
-@can('articles.update')
-    <form id="write-again" method="POST" action="{{ route('admin.articles.brief', $article) }}" class="card mt-3 scroll-mt-20 p-4 sm:p-5" @write-again.window="open = true; $nextTick(() => $el.scrollIntoView({ behavior: 'smooth' }))" x-data="{ open: {{ $errors->hasAny(['topic', 'sources.*', 'instructions']) ? 'true' : 'false' }} }"
-        @submit="{{ filled($article->body) ? 'confirm('.Js::from('Replace the article with a new draft from Claude? The current version is kept in History.').') || $event.preventDefault()' : '' }}">
-        @csrf
-        @method('PUT')
-        <button type="button" class="flex w-full items-center justify-between gap-2 text-left" @click="open = ! open" :aria-expanded="open">
-            <span>
-                <span class="flex items-center gap-2 text-sm font-semibold"><x-icon name="bot" class="size-4 text-slate-500" /> {{ $article->brief ? 'Write again with Claude' : 'Ask Claude for a draft' }}</span>
-                <span class="text-xs text-slate-500">{{ $article->brief ? 'Change the brief and get a fresh draft. The current version stays in History.' : 'Give Claude a topic, sources and instructions, and it writes this article.' }}</span>
-            </span>
-            <x-icon name="chevron-down" class="size-4 shrink-0 text-slate-500 transition" ::class="open && 'rotate-180'" />
-        </button>
-        <div x-show="open" x-cloak class="mt-4 space-y-4">
-            @include('admin.articles.partials.brief-fields', ['brief' => $article->brief ?? ['topic' => $article->title]])
-            <button class="btn-gold" @disabled(! $claudeReady)><x-icon name="bot" class="size-4" /> {{ filled($article->body) ? 'Write a new draft' : 'Write the draft' }}</button>
-            @unless ($claudeReady) <p class="text-xs text-amber-700">Claude isn’t connected. Add the Anthropic API key in System Settings.</p> @endunless
-        </div>
-    </form>
-@endcan
+    {{-- Outside the article form: this one sends the brief, not the article. --}}
+    @can('articles.update')
+        <form id="write-again" method="POST" action="{{ route('admin.articles.brief', $article) }}" class="card mt-3 scroll-mt-20 p-4 sm:p-5" @write-again.window="open = true; $nextTick(() => $el.scrollIntoView({ behavior: 'smooth' }))" x-data="{ open: {{ $errors->hasAny(['topic', 'sources.*', 'instructions', 'pasted']) ? 'true' : 'false' }} }"
+            @submit="{{ filled($article->body) ? 'confirm('.Js::from('Replace the article with a new draft from '.$ai.'? The current version is kept in the revision history.').') || $event.preventDefault()' : '' }}">
+            @csrf
+            @method('PUT')
+            <button type="button" class="flex w-full items-center justify-between gap-2 text-left" @click="open = ! open" :aria-expanded="open">
+                <span>
+                    <span class="flex items-center gap-2 text-sm font-semibold"><x-icon name="bot" class="size-4 text-slate-500" /> {{ $article->brief ? 'Write again with '.$ai : 'Ask '.$ai.' for a draft' }}</span>
+                    <span class="text-xs text-slate-500">{{ $article->brief ? 'Change the brief and get a fresh draft. The current version stays in the revision history.' : 'Give '.$ai.' a title, sources and instructions, and it writes this article.' }}</span>
+                </span>
+                <x-icon name="chevron-down" class="size-4 shrink-0 text-slate-500 transition" ::class="open && 'rotate-180'" />
+            </button>
+            <div x-show="open" x-cloak class="mt-4 space-y-4">
+                @include('admin.articles.partials.brief-fields', ['brief' => $article->brief ?? ['topic' => $article->title, 'primary_keyword' => $article->primary_keyword, 'secondary_keywords' => $article->secondary_keywords]])
+                <button class="btn-gold" @disabled(! $aiReady)><x-icon name="bot" class="size-4" /> {{ filled($article->body) ? 'Write a new draft' : 'Write the draft' }}</button>
+                @unless ($aiReady) <p class="text-xs text-amber-700">{{ $ai }} isn’t connected. Add the API key in System Settings › AI for writing articles.</p> @endunless
+            </div>
+        </form>
+    @endcan
 @endunless

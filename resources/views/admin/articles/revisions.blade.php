@@ -21,7 +21,7 @@
                             @if ($loop->first) <span class="badge-success">Current</span> @endif
                         </span>
                         <span class="block text-xs text-slate-500">
-                            {{ $revision->created_at->format('j M Y, g:i A') }} · {{ $revision->user?->name ?? 'Claude' }}
+                            {{ $revision->created_at->format('j M Y, g:i A') }} · {{ $revision->user?->name ?? 'AI draft' }}
                         </span>
                     </a>
                 @endforeach

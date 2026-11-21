@@ -5,7 +5,7 @@
 
     <x-admin.form-heading icon="bot">
         <h1 class="truncate text-xl font-bold tracking-tight">{{ $article->title }}</h1>
-        <p class="text-sm text-slate-500">Claude couldn’t finish this draft.</p>
+        <p class="text-sm text-slate-500">{{ $ai }} couldn’t finish this draft.</p>
     </x-admin.form-heading>
 
     <p class="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
@@ -19,7 +19,7 @@
 
     <div class="flex flex-col gap-2 sm:flex-row-reverse sm:items-center sm:justify-between">
         <div class="flex flex-row-reverse gap-2">
-            <button class="btn-gold flex-1 sm:flex-none" @disabled(! $claudeReady)><x-icon name="rotate-ccw" class="size-4" /> Try again</button>
+            <button class="btn-gold flex-1 sm:flex-none" @disabled(! $aiReady)><x-icon name="rotate-ccw" class="size-4" /> Try again</button>
             <a href="{{ route('admin.articles.index') }}" class="btn-outline flex-1 sm:flex-none">Back to the library</a>
         </div>
         <a href="{{ route('admin.articles.edit', [$article, 'editor' => 1]) }}" class="btn-outline"><x-icon name="pencil" class="size-4" /> Write it myself</a>

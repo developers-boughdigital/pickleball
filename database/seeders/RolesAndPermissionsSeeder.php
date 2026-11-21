@@ -97,6 +97,9 @@ class RolesAndPermissionsSeeder extends Seeder
         $roles = [
             Role::SUPER_ADMIN => ['Full access to everything, including roles and permissions', $all],
             'Viewer' => ['Can look around the admin but not change anything', $all->filter(fn (string $name) => str_ends_with($name, '.view'))],
+            // The studio's roles from the brief: editors publish, writers draft and send for review.
+            'Editor' => ['Writes, edits, publishes and schedules articles', collect(['dashboard.view', 'articles.view', 'articles.create', 'articles.update', 'articles.publish', 'articles.delete'])],
+            'Writer' => ['Writes and edits articles and sends them for review; can’t publish', collect(['dashboard.view', 'articles.view', 'articles.create', 'articles.update'])],
         ];
 
         foreach ($roles as $name => [$description, $permissions]) {

@@ -130,7 +130,8 @@
     .badge-muted,
     .badge-danger,
     .badge-success,
-    .badge-pending {
+    .badge-pending,
+    .badge-review {
         @apply inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-medium whitespace-nowrap;
     }
 
@@ -152,6 +153,11 @@
 
     .badge-pending {
         @apply bg-amber-100 text-amber-800 ring-1 ring-amber-300;
+    }
+
+    /* An article waiting for an editor. */
+    .badge-review {
+        @apply bg-sky-100 text-sky-800 ring-1 ring-sky-300;
     }
 
     /* Public site */
@@ -371,4 +377,57 @@
 .site-prose :where(a):not(:where(.not-prose, .not-prose *)) {
     color: var(--color-court);
     font-weight: 700;
+}
+
+/* Tables, images and YouTube videos in article text (the editor and the public page). */
+.article-body :where(table):not(:where(.not-prose, .not-prose *)) {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    margin-block: 1.2em;
+    border-collapse: collapse;
+    font-size: 0.95em;
+}
+.article-body :where(th, td):not(:where(.not-prose, .not-prose *)) {
+    min-width: 6rem;
+    border: 1px solid var(--color-slate-200);
+    padding: 0.5em 0.75em;
+    text-align: left;
+    vertical-align: top;
+}
+.article-body :where(th):not(:where(.not-prose, .not-prose *)) {
+    background: var(--color-slate-50);
+    font-weight: 700;
+}
+.article-body :where(th, td) > p {
+    margin: 0;
+}
+.article-body :where(img):not(:where(.not-prose, .not-prose *)) {
+    max-width: 100%;
+    height: auto;
+    margin-block: 1.2em;
+    border-radius: 0.75rem;
+}
+.article-body [data-youtube-video] {
+    margin-block: 1.2em;
+}
+.article-body [data-youtube-video] iframe {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    border: 0;
+    border-radius: 0.75rem;
+}
+/* In the editor: the cell or video being worked on. */
+.ProseMirror .selectedCell {
+    background: var(--color-brand-50, #fff8e1);
+}
+.ProseMirror [data-youtube-video].ProseMirror-selectednode iframe,
+.ProseMirror img.ProseMirror-selectednode {
+    outline: 3px solid var(--color-brand-400, #f5c542);
+}
+.ProseMirror .tableWrapper {
+    overflow-x: auto;
 }

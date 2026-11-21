@@ -1,5 +1,5 @@
 {{--
-    Claude is writing. "pending" means nobody has started it yet, so this page does;
+    The AI is writing. "pending" means nobody has started it yet, so this page does;
     "writing" means another tab already did, so this one only waits and checks back.
 --}}
 <div class="mx-auto max-w-3xl space-y-3"
@@ -7,7 +7,7 @@
     <x-admin.form-heading icon="bot">
         <h1 class="truncate text-xl font-bold tracking-tight" x-text="headline || @js($article->brief['topic'] ?? $article->title)">{{ $article->brief['topic'] ?? $article->title }}</h1>
         <p class="text-sm text-slate-500">
-            <span x-show="state !== 'failed'">Claude is writing the draft. It usually takes two to three minutes.</span>
+            <span x-show="state !== 'failed'">{{ $ai }} is writing the draft. It usually takes two to three minutes.</span>
             <span x-show="state === 'failed'" x-cloak>The draft didn’t finish.</span>
         </p>
     </x-admin.form-heading>
@@ -34,7 +34,7 @@
         <div x-ref="draft" x-show="article" x-cloak class="mt-3 max-h-[28rem] overflow-y-auto rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm leading-relaxed whitespace-pre-wrap text-slate-700" x-text="article" aria-live="off"></div>
 
         <p class="mt-3 text-xs text-slate-500">
-            You can leave this page. Claude keeps writing, and the finished draft will be waiting in
+            You can leave this page. {{ $ai }} keeps writing, and the finished draft will be waiting in
             <a href="{{ route('admin.articles.index') }}" class="font-medium text-brand-600 hover:underline">the library</a>.
         </p>
     </section>

@@ -29,7 +29,7 @@ use App\Http\Controllers\ManageListingController;
 use App\Http\Controllers\Admin\ArticleController;
 use App\Http\Controllers\Admin\ArticleTaxonomyController;
 use App\Http\Controllers\Admin\EditorialCalendarController;
-use App\Http\Controllers\LearnController;
+use App\Http\Controllers\UniversityController;
 use App\Models\Role;
 use Illuminate\Support\Facades\Route;
 
@@ -49,9 +49,15 @@ Route::get('robots.txt', [SitemapController::class, 'robots'])->name('robots');
 
 Route::post('reports', [ListingReportController::class, 'store'])->middleware('throttle:5,60')->name('reports.store');
 
-// Articles written in Admin › Articles.
-Route::get('learn', [LearnController::class, 'index'])->name('learn');
-Route::get('learn/{slug}', [LearnController::class, 'show'])->name('learn.show');
+// The resources section: articles written in Admin › Articles. Article addresses never change once published.
+Route::controller(UniversityController::class)->group(function () {
+    Route::get('university', 'index')->name('university');
+    Route::get('university/articles/{slug}', 'article')->where('slug', '[a-z0-9-]+')->name('university.article');
+    Route::get('university/{category}/{child?}', 'category')
+        ->where(['category' => '(?!articles$|authors$)[a-z0-9-]+', 'child' => '[a-z0-9-]+'])->name('university.category');
+    // The first articles were at /learn; keep those links working.
+    Route::get('learn/{slug?}', 'learn')->where('slug', '[a-z0-9-]+');
+});
 
 // The public directory.
 Route::controller(ExploreController::class)->prefix('explore')->name('explore')->group(function () {
@@ -122,13 +128,22 @@ Route::middleware('auth')->group(function () {
 
             Route::middleware('permission:articles.update')->group(function () {
                 Route::post('categories', 'storeCategory')->name('categories.store');
+                Route::post('categories/order', 'orderCategories')->name('categories.order');
                 Route::put('categories/{category}', 'updateCategory')->name('categories.update');
                 Route::delete('categories/{category}', 'destroyCategory')->name('categories.destroy');
                 Route::post('tags', 'storeTag')->name('tags.store');
+                Route::post('tags/merge', 'mergeTags')->name('tags.merge');
                 Route::put('tags/{tag}', 'updateTag')->name('tags.update');
                 Route::delete('tags/{tag}', 'destroyTag')->name('tags.destroy');
             });
         });
+        Route::get('articles/settings', [ArticleController::class, 'settings'])->middleware('permission:articles.view')->name('articles.settings');
+        Route::put('articles/settings', [ArticleController::class, 'saveSettings'])->middleware('permission:articles.publish')->name('articles.settings.update');
+        Route::post('articles/launch', [ArticleController::class, 'launch'])->middleware('permission:articles.publish')->name('articles.launch');
+        Route::post('articles/bulk', [ArticleController::class, 'bulk'])->middleware('permission:articles.update')->name('articles.bulk');
+        Route::post('articles/images', [ArticleController::class, 'uploadImage'])->middleware('permission:articles.update')->name('articles.images');
+        Route::post('articles/{article}/unbin', [ArticleController::class, 'unbin'])->withTrashed()->middleware('permission:articles.delete')->name('articles.unbin');
+        Route::delete('articles/{article}/forever', [ArticleController::class, 'purge'])->withTrashed()->middleware('permission:articles.delete')->name('articles.purge');
         Route::get('articles/claude', [ArticleController::class, 'claude'])->name('articles.claude');
         Route::post('articles/claude', [ArticleController::class, 'storeBrief'])->name('articles.claude.store');
         Route::post('articles/{article}/write', [ArticleController::class, 'write'])->name('articles.write');
@@ -151,6 +166,7 @@ Route::middleware('auth')->group(function () {
 
         Route::get('settings', [SettingController::class, 'edit'])->middleware('permission:settings.view')->name('settings');
         Route::put('settings', [SettingController::class, 'update'])->middleware('permission:settings.update')->name('settings.update');
+        Route::post('settings/ai-test', [SettingController::class, 'testAi'])->middleware(['permission:settings.update', 'throttle:20,1'])->name('settings.ai-test');
 
         Route::middleware('role:'.Role::SUPER_ADMIN)->controller(DatabaseController::class)->group(function () {
             Route::get('database', 'index')->name('database');

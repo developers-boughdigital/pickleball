@@ -98,7 +98,7 @@ class SitemapController extends Controller
         $articles = Article::live()->latest('published_at')->get(['slug', 'updated_at']);
 
         return $articles->map(fn (Article $article) => ['loc' => $article->url(), 'lastmod' => $article->updated_at?->toW3cString()])
-            ->when($articles->isNotEmpty(), fn (Collection $urls) => $urls->prepend(['loc' => route('learn'), 'lastmod' => $articles->max('updated_at')?->toW3cString()]));
+            ->when($articles->isNotEmpty(), fn (Collection $urls) => $urls->prepend(['loc' => route('university'), 'lastmod' => $articles->max('updated_at')?->toW3cString()]));
     }
 
     /** The directory version (bumped on every save or delete), plus counts for changes made without model events. */

@@ -14,7 +14,7 @@ class ArticleRevision extends Model
 
     protected function casts(): array
     {
-        return ['created_at' => 'datetime'];
+        return ['created_at' => 'datetime', 'faq' => 'array', 'sources' => 'array'];
     }
 
     public function article(): BelongsTo
