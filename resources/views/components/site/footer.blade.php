@@ -4,8 +4,7 @@
 --}}
 @php
     $soon = fn (string $page) => route('soon', $page);
-    // rescue: the footer is on every public page, so a database that isn't migrated yet mustn't break it.
-    $guides = rescue(fn () => \App\Models\Article::live()->exists(), false, report: false) ? route('university') : $soon('guides');
+    $guides = \App\Models\Article::anyLive() ? route('university') : $soon('guides');
 
     $columns = [
         'Play' => [

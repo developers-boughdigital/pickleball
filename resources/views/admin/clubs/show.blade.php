@@ -76,6 +76,87 @@
                 @endforelse
             </section>
 
+            {{-- Weekly sessions: the venue pages build "Next sessions" and "Week at a glance" from these. --}}
+            <section id="sessions" class="card scroll-mt-4 p-4 sm:p-5" x-data="{ adding: @js(old('session_form') === 'new') }">
+                <div class="mb-3 flex items-center justify-between gap-3">
+                    <h2 class="text-sm font-semibold">Weekly sessions <span class="font-normal text-slate-500">({{ $club->sessions->count() }})</span></h2>
+                    @can('clubs.update')
+                        @if ($club->venues->isNotEmpty())
+                            <button type="button" class="btn-gold" @click="adding = ! adding" x-show="! adding"><x-icon name="plus" class="size-4" /> Add session</button>
+                        @endif
+                    @endcan
+                </div>
+
+                @can('clubs.update')
+                    <form method="POST" action="{{ route('admin.clubs.sessions.store', $club) }}" x-show="adding" x-cloak class="mb-4 rounded-lg border border-brand-300 bg-brand-50/40 p-3 sm:p-4">
+                        @csrf
+                        <p class="mb-3 text-sm font-semibold">New session</p>
+                        @include('admin.clubs.partials.session-fields', ['club' => $club, 'session' => null])
+                        <div class="mt-3 flex gap-2">
+                            <button class="btn-gold">Save session</button>
+                            <button type="button" class="btn-outline" @click="adding = false">Cancel</button>
+                        </div>
+                    </form>
+                @endcan
+
+                @if ($errors->any() && old('session_form'))
+                    <div class="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">
+                        @foreach ($errors->all() as $error) <p>{{ $error }}</p> @endforeach
+                    </div>
+                @endif
+
+                @forelse ($club->sessions as $session)
+                    <div class="border-b border-slate-100 py-2.5 text-sm last:border-0" x-data="{ editing: @js(old('session_form') === $session->id) }">
+                        <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                            <div class="min-w-0">
+                                <p class="font-medium">
+                                    {{ \App\Models\ClubSession::WEEKDAYS[$session->weekday] }}, {{ $session->timeRange() }}
+                                    @if ($session->name) <span class="text-slate-500">· {{ $session->name }}</span> @endif
+                                    @unless ($session->is_active) <span class="badge-muted ml-1">On a break</span> @endunless
+                                </p>
+                                <p class="text-xs text-slate-500">
+                                    {{ $session->venue?->name }}
+                                    @if ($session->setting) · {{ \App\Models\ClubSession::SETTINGS[$session->setting] }} @endif
+                                    · {{ $session->levelLabel() }}
+                                    @if ($session->casual_cents !== null) · {{ \App\Models\ClubSession::dollars($session->casual_cents) }} casual @endif
+                                    @if ($session->member_cents !== null) · {{ \App\Models\ClubSession::dollars($session->member_cents) }} members @endif
+                                    @if ($session->capacity) · {{ $session->capacity }} places @endif
+                                </p>
+                            </div>
+                            @can('clubs.update')
+                                <div class="flex items-center">
+                                    <button type="button" class="icon-btn-edit" @click="editing = ! editing" title="Edit"><x-icon name="pencil" class="size-4" /><span class="sr-only">Edit</span></button>
+                                    <form method="POST" action="{{ route('admin.clubs.sessions.destroy', [$club, $session]) }}" @submit="confirm('Delete this session?') || $event.preventDefault()">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button class="icon-btn-delete" title="Delete"><x-icon name="trash" class="size-4" /><span class="sr-only">Delete</span></button>
+                                    </form>
+                                </div>
+                            @endcan
+                        </div>
+                        @can('clubs.update')
+                            <form method="POST" action="{{ route('admin.clubs.sessions.update', [$club, $session]) }}" x-show="editing" x-cloak class="mt-2.5 rounded-lg border border-slate-200 bg-slate-50 p-3 sm:p-4">
+                                @csrf
+                                @method('PUT')
+                                @include('admin.clubs.partials.session-fields', ['club' => $club, 'session' => $session])
+                                <div class="mt-3 flex gap-2">
+                                    <button class="btn-gold">Save changes</button>
+                                    <button type="button" class="btn-outline" @click="editing = false">Cancel</button>
+                                </div>
+                            </form>
+                        @endcan
+                    </div>
+                @empty
+                    <p class="text-sm text-slate-500">
+                        @if ($club->venues->isEmpty())
+                            Link a venue to the club first; each session is at one of its venues.
+                        @else
+                            No sessions yet. Add the club’s regular weekly sessions and they appear on its venue pages as “Next sessions” and “Week at a glance”.
+                        @endif
+                    </p>
+                @endforelse
+            </section>
+
             <section class="card p-4 sm:p-5">
                 <h2 class="mb-3 text-sm font-semibold">Play</h2>
                 <dl class="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">

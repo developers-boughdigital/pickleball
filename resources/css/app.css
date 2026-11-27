@@ -214,8 +214,36 @@
         @apply inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border-2 border-line bg-white px-3.5 font-bold text-navy no-underline transition hover:border-court hover:text-court-deep;
     }
 
-    .site-tab-on {
+    .site-tab-on,
+    .site-tab[data-pending] {
         @apply border-court bg-court text-white hover:text-white;
+    }
+
+    /* The chosen place shows at once, while its page loads (resources/js/router.js). */
+    .site-tab[data-pending] span,
+    .site-chip[data-pending] span {
+        @apply text-white/80;
+    }
+
+    .site-chip[data-pending] {
+        @apply border-court bg-court text-white;
+    }
+
+    /* Any other link just clicked, while its page loads. */
+    a[data-pending] {
+        cursor: progress;
+    }
+
+    #site-nav a[data-pending],
+    #site-menu a[data-pending] {
+        @apply rounded-none bg-transparent text-court shadow-[inset_0_-3px_0_var(--color-court)];
+    }
+
+    .site-btn-primary[data-pending],
+    .site-btn-outline[data-pending],
+    .site-btn-ball[data-pending],
+    .site-link[data-pending] {
+        @apply opacity-70;
     }
 
     .site-field {
@@ -278,6 +306,24 @@
 
     .venue-unknown {
         @apply font-normal! text-[#b45309];
+    }
+
+    /* Next sessions: date, time and levels, price, Book. */
+    .venue-srow {
+        @apply grid grid-cols-[48px_minmax(0,1fr)_auto] items-center gap-3 border-b border-line px-1 py-3 sm:grid-cols-[72px_minmax(0,1fr)_auto_auto] sm:gap-4 sm:px-2 sm:py-3.5;
+    }
+
+    .venue-srow-first {
+        @apply rounded-md bg-gum-soft;
+    }
+
+    /* Week at a glance: a faint line every two hours. */
+    .venue-week-row {
+        background-image: repeating-linear-gradient(90deg, transparent 0 calc(12.5% - 1px), #eef2f7 calc(12.5% - 1px) 12.5%);
+    }
+
+    .venue-week-row.bg-ball-soft {
+        background-image: none;
     }
 
     .venue-action {

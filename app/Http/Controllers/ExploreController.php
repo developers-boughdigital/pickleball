@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\Club;
+use App\Models\ClubSession;
 use App\Models\Locality;
+use Carbon\CarbonImmutable;
 use App\Models\Venue;
 use App\Support\Area;
 use App\Support\SampleCoaches;
@@ -119,9 +121,18 @@ class ExploreController extends Controller
 
         $venue->load(['clubs' => fn ($query) => $query->visible($drafts)->orderByDesc('club_venue.is_primary')->orderBy('name')]);
 
+        // The weekly sessions of the clubs shown here, as dated sessions for the next two weeks, in the venue's time.
+        $sessions = $venue->sessions()->active()->whereIn('club_id', $venue->clubs->modelKeys())
+            ->orderBy('weekday')->orderBy('starts_at')->get()
+            ->each(fn (ClubSession $session) => $session->setRelation('club', $venue->clubs->find($session->club_id)));
+        $now = CarbonImmutable::now($venue->timezone());
+
         return view('explore.venue', [
             'venue' => $venue,
             'drafts' => $drafts,
+            'sessions' => $sessions,
+            'now' => $now,
+            'upcoming' => ClubSession::occurrences($sessions, $now),
             'nearby' => $this->nearbyVenues($venue, $drafts),
             // "Pickleball by state" at the foot of the page.
             'states' => Venue::query()->visible($drafts)->whereNotNull('state')

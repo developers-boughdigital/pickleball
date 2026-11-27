@@ -7,6 +7,7 @@
 --}}
 @php
     use App\Models\Club;
+    use App\Models\ClubSession;
     use App\Models\Venue;
 
     $keep = $drafts ? ['drafts' => 1] : [];
@@ -22,13 +23,20 @@
     $setting = ['indoor' => 'Indoor', 'outdoor' => 'Outdoor', 'both' => 'Indoor and outdoor'][$venue->indoor_outdoor] ?? null;
     $place = $venue->suburb ?: ($venue->city ?: ($venue->state ? Venue::STATE_NAMES[$venue->state] ?? $venue->state : null));
 
-    // What the clubs here tell us.
-    $casual = $clubs->pluck('casual_fee_cents')->filter(fn ($cents) => $cents !== null)->min();
-    $casualClub = $casual === null ? null : $clubs->firstWhere('casual_fee_cents', $casual);
+    // What the clubs here tell us. Real weekly sessions (ClubSession) win over the clubs' own text.
     $week = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    $next = $upcoming->firstWhere('past', false);
+    // The price most sessions charge, not a cheaper come and try.
+    $sessionCasual = $sessions->pluck('casual_cents')->filter(fn ($cents) => $cents !== null)->countBy()->sortDesc()->keys()->first();
+    $casual = $clubs->pluck('casual_fee_cents')->filter(fn ($cents) => $cents !== null)->min() ?? $sessionCasual;
+    $casualClub = $casual === null ? null : ($clubs->firstWhere('casual_fee_cents', $casual) ?? $sessions->firstWhere('casual_cents', $casual)?->club);
     $clubDays = $clubs->mapWithKeys(fn (Club $c) => [$c->id => $c->sessionDays()]);
-    $days = array_values(array_intersect($week, $clubDays->flatten()->unique()->all()));
-    $levels = array_values(array_intersect(array_keys(Club::LEVELS), $clubs->pluck('levels')->flatten()->filter()->unique()->all()));
+    $days = $sessions->isNotEmpty()
+        ? array_values(array_intersect($week, $sessions->map(fn ($s) => $week[$s->weekday - 1])->unique()->all()))
+        : array_values(array_intersect($week, $clubDays->flatten()->unique()->all()));
+    $levels = array_values(array_intersect(array_keys(Club::LEVELS), $sessions->isNotEmpty()
+        ? $sessions->flatMap(fn ($s) => $s->levelKeys())->unique()->all()
+        : $clubs->pluck('levels')->flatten()->filter()->unique()->all()));
     $beginners = $clubs->contains(fn (Club $c) => $c->beginners_welcome === true);
     $comeAndTry = $clubs->firstWhere('come_and_try', true);
     $hire = $dollars($venue->court_hire_cents);
@@ -36,7 +44,13 @@
 
     // The rail's button: book a club session, else book a court.
     $bookClub = $clubs->first(fn (Club $c) => filled($c->booking_url));
-    $book = $bookClub ? [$bookClub->booking_url, 'Book my spot'] : ($venue->booking_url ? [$venue->booking_url, 'Book a court'] : null);
+    $nextBooking = $next ? ($next->session->booking_url ?: $next->session->club?->booking_url) : null;
+    $book = match (true) {
+        filled($nextBooking) => [$nextBooking, 'Book my spot'],
+        (bool) $bookClub => [$bookClub->booking_url, 'Book my spot'],
+        (bool) $venue->booking_url => [$venue->booking_url, 'Book a court'],
+        default => null,
+    };
     $phone = $venue->phone ?: $club?->phone;
     $website = $venue->website ?: $club?->website;
 
@@ -53,7 +67,9 @@
         trim(($setting ? (in_array($setting[0], ['I', 'O']) ? 'An ' : 'A ').mb_strtolower($setting) : 'A').' venue'
             .($venue->court_count ? ' with '.$venue->court_count.' '.str('court')->plural($venue->court_count) : '')
             .($venue->street_address ? ' at '.$venue->street_address : ($place ? ' in '.$place : '')).'.'),
-        $clubs->isNotEmpty() ? $listOf($clubs->pluck('name')->all()).' '.($clubs->count() > 1 ? 'play' : 'plays').' here'.($days ? ' on '.$listOf($days) : '').'.' : null,
+        $sessions->isNotEmpty()
+            ? $listOf($sessions->pluck('club.name')->unique()->all()).' '.($sessions->pluck('club_id')->unique()->count() > 1 ? 'run' : 'runs').' '.$sessions->count().' '.str('session')->plural($sessions->count()).' here a week, on '.$listOf($days).'.'
+            : ($clubs->isNotEmpty() ? $listOf($clubs->pluck('name')->all()).' '.($clubs->count() > 1 ? 'play' : 'plays').' here'.($days ? ' on '.$listOf($days) : '').'.' : null),
         $casual !== null ? 'Casual sessions are '.$dollars($casual).'.' : ($free ? 'The courts are free to use.' : null),
     ])->filter()->implode(' ');
 
@@ -61,7 +77,7 @@
     $glance = array_filter([
         $clubs->isNotEmpty() || $hire || $free ? ['#play', 'Ways to play', $clubs->isNotEmpty() ? 'Club sessions' : ($free ? 'Free to use' : 'Court hire'),
             $casual !== null ? 'Non-members welcome' : ($clubs->count() > 1 ? $clubs->count().' clubs play here' : ($club ? 'Run by '.$club->name : 'Book with the venue'))] : null,
-        $days ? ['#sessions', 'When', count($days).' '.str('day')->plural(count($days)).' a week', $listOf($days)] : null,
+        $days ? ['#sessions', 'When', $sessions->isNotEmpty() ? $sessions->count().' '.str('session')->plural($sessions->count()).' a week' : count($days).' '.str('day')->plural(count($days)).' a week', $listOf($days)] : null,
         $casual !== null || $hire || $free ? ['#prices', 'How much', $casual !== null ? $dollars($casual).' a session' : ($hire ? $hire.' an hour' : 'Free'), $casual !== null ? 'Casual, in a club session' : ($hire ? 'Court hire' : 'No booking fee')] : null,
         $venue->street_address || $place ? ['#getting', 'Getting there', $venue->street_address ?: $place, collect([$venue->suburb, trim("{$venue->state} {$venue->postcode}")])->filter()->implode(' ')] : null,
     ]);
@@ -243,8 +259,130 @@
                     </section>
                 @endif
 
-                {{-- When the clubs play: the days each club's timetable names --}}
-                @if ($days || $clubs->contains(fn (Club $c) => filled($c->session_times_text)) || $venue->opening_hours_text)
+                {{-- Sessions this week (TDC009 level picker, TDC018 list and week chart), from the clubs' weekly sessions --}}
+                @if ($sessions->isNotEmpty())
+                    @php
+                        $rows = $upcoming->where('past', false)->values();
+                        $severalClubs = $sessions->pluck('club_id')->unique()->count() > 1;
+                        $settingOf = fn ($session) => $session->setting ?? (in_array($venue->indoor_outdoor, ['indoor', 'outdoor']) ? $venue->indoor_outdoor : null);
+                        $dayLabel = fn ($row) => match ($row->day) { 0 => 'Today', 1 => 'Tomorrow', default => $row->date->format('D') };
+                        $priceOf = fn ($session) => $session->casual_cents ?? $session->club?->casual_fee_cents;
+                        // Week chart: 6am to 10pm.
+                        [$from, $to] = [360, 1320];
+                        $at = fn (int $minute) => max(0, min(100, ($minute - $from) / ($to - $from) * 100));
+                        $nowMinute = $now->hour * 60 + $now->minute;
+                    @endphp
+                    <section id="sessions" class="scroll-mt-24" aria-labelledby="sessions-h"
+                        x-data="{ tab: 'next', level: 'any', rows: @js($rows->map(fn ($row) => $row->session->levelKeys())->all()),
+                            get visible() { return this.rows.map((levels, i) => [levels, i]).filter(([levels]) => this.level === 'any' || levels.includes(this.level)).slice(0, 6).map(([, i]) => i) } }">
+                        <h2 id="sessions-h" class="venue-h2">Sessions here this week</h2>
+
+                        <div class="mt-5 grid gap-2">
+                            <span class="font-bold">Show sessions for</span>
+                            <div class="grid grid-cols-3 items-end gap-x-1 gap-y-2.5 sm:grid-cols-[auto_repeat(5,minmax(0,1fr))]" role="group" aria-label="Level">
+                                @foreach (['any' => ['Any level', '#0F1B2D'], ...collect(Club::LEVELS)->mapWithKeys(fn ($name, $key) => [$key => [$name, $levelColours[$key]]])->all()] as $key => [$name, $colour])
+                                    <button type="button" class="grid gap-1.5 text-left {{ $key === 'any' ? 'pr-3' : '' }}" style="--c: {{ $colour }}" @click="level = @js($key)" :aria-pressed="(level === @js($key)).toString()">
+                                        <span class="block rounded-sm bg-(--c) transition-all" :class="level === @js($key) ? 'h-4 opacity-100' : 'h-2.5 opacity-25'"></span>
+                                        <span class="text-sm leading-[18px] font-bold" :class="level === @js($key) && 'text-(--c)'">{{ $name }}</span>
+                                    </button>
+                                @endforeach
+                            </div>
+                        </div>
+
+                        <div class="mt-6 flex flex-wrap items-end justify-between gap-2 border-b-2 border-line">
+                            <div role="tablist" aria-label="Session view" class="flex">
+                                @foreach (['next' => 'Next sessions', 'week' => 'Week at a glance'] as $key => $label)
+                                    <button type="button" role="tab" id="tab-{{ $key }}" aria-controls="panel-{{ $key }}" @click="tab = @js($key)" :aria-selected="(tab === @js($key)).toString()"
+                                        class="-mb-0.5 mr-4 border-b-4 py-2.5 pr-0 font-display text-lg font-bold sm:pr-4 sm:text-[22px]"
+                                        :class="tab === @js($key) ? 'border-court text-court' : 'border-transparent text-muted'">{{ $label }}</button>
+                                @endforeach
+                            </div>
+                            @if ($club)
+                                <a class="site-link pb-2.5" href="{{ route('explore.club', [$club, ...$keep]) }}">{{ $club->name }}’s page</a>
+                            @endif
+                        </div>
+
+                        {{-- Next sessions --}}
+                        <div id="panel-next" role="tabpanel" aria-labelledby="tab-next" x-show="tab === 'next'">
+                            @foreach ($rows as $i => $row)
+                                @php($s = $row->session)
+                                @php($where = $settingOf($s))
+                                @php($link = $s->booking_url ?: $s->club?->booking_url)
+                                <div class="venue-srow" x-show="visible.includes({{ $i }})" :class="visible[0] === {{ $i }} && 'venue-srow-first'">
+                                    <div class="text-center leading-none">
+                                        <b class="block font-display text-[32px] leading-9 tabular-nums">{{ $row->date->day }}</b>
+                                        <span class="text-sm font-bold text-muted">{{ $dayLabel($row) }}</span>
+                                    </div>
+                                    <div class="min-w-0">
+                                        <div class="font-display text-[22px] leading-7 font-bold tabular-nums">{{ $s->timeRange() }}</div>
+                                        <div class="text-sm leading-5 text-muted">
+                                            <i class="mr-1.5 inline-block size-2.5 rounded-sm" style="background: {{ $where === 'outdoor' ? 'var(--color-gum)' : ($where === 'indoor' ? 'var(--color-court)' : 'var(--color-line-strong)') }}"></i>{{ collect([$s->name, $where ? ClubSession::SETTINGS[$where] : null, $s->levelLabel(), $severalClubs ? $s->club?->name : null])->filter()->implode(' · ') }}
+                                            @if ($priceOf($s) !== null) <span class="sm:hidden">· {{ ClubSession::dollars($priceOf($s)) }}</span> @endif
+                                        </div>
+                                    </div>
+                                    <div class="hidden font-display text-[28px] font-bold tabular-nums sm:block">{{ ClubSession::dollars($priceOf($s)) }}</div>
+                                    <div>
+                                        @if ($link)
+                                            <a class="site-btn-primary min-h-10 px-3.5 sm:min-h-11 sm:px-[18px]" href="{{ $link }}" target="_blank" rel="noopener">Book <span aria-hidden="true">↗</span></a>
+                                        @elseif ($s->club)
+                                            <a class="site-btn-outline min-h-10 px-3.5 sm:min-h-11" href="{{ route('explore.club', [$s->club, ...$keep]) }}">Details</a>
+                                        @endif
+                                    </div>
+                                </div>
+                            @endforeach
+                            <p class="py-5 text-muted" x-show="visible.length === 0" x-cloak>
+                                No sessions at this level here in the next two weeks. Try another level{{ $nearby->isNotEmpty() ? ', or see the venues nearby below' : '' }}.
+                            </p>
+                        </div>
+
+                        {{-- Week at a glance: a booking sheet from 6am to 10pm --}}
+                        <div id="panel-week" role="tabpanel" aria-labelledby="tab-week" x-show="tab === 'week'" x-cloak>
+                            <div class="mt-3 grid grid-cols-[52px_minmax(0,1fr)] sm:grid-cols-[76px_minmax(0,1fr)]">
+                                <div></div>
+                                <div class="relative h-[26px] border-b-[1.5px] border-line-strong">
+                                    @foreach ([6, 8, 10, 12, 14, 16, 18, 20, 22] as $hour)
+                                        <span class="absolute top-0 -translate-x-1/2 text-sm whitespace-nowrap text-muted" style="left: {{ min(96, max(4, $at($hour * 60))) }}%">{{ ClubSession::clock($hour * 60) }}</span>
+                                    @endforeach
+                                </div>
+                                @foreach (range(0, 6) as $day)
+                                    @php($date = $now->startOfDay()->addDays($day))
+                                    <div @class(['flex flex-col justify-center border-b border-line text-sm leading-[18px] text-muted', 'bg-ball-soft' => $day === 0])>
+                                        <b class="text-base text-navy">{{ $day === 0 ? 'Today' : $date->format('D') }}</b>{{ $date->format('j M') }}
+                                    </div>
+                                    <div @class(['venue-week-row relative h-[50px] border-b border-line', 'bg-ball-soft' => $day === 0])>
+                                        @foreach ($upcoming->where('day', $day) as $row)
+                                            @php($where = $settingOf($row->session))
+                                            <span @class(['absolute top-[7px] bottom-[7px] flex items-center overflow-hidden rounded-md px-1 text-[12.5px] leading-4 font-bold whitespace-nowrap sm:px-2 sm:text-sm',
+                                                    'bg-gum text-navy' => $where === 'outdoor', 'bg-court text-white' => $where !== 'outdoor', 'opacity-35' => $row->past])
+                                                style="left: {{ $at($row->session->startMinute()) }}%; width: {{ $at($row->session->endMinute()) - $at($row->session->startMinute()) }}%"
+                                                title="{{ $row->session->timeRange() }}{{ $row->session->name ? ', '.$row->session->name : '' }}">{{ ClubSession::clock($row->session->startMinute()) }}</span>
+                                        @endforeach
+                                        @if ($day === 0 && $nowMinute > $from && $nowMinute < $to)
+                                            <span class="absolute -top-[26px] bottom-0 border-l-2 border-dashed border-navy" style="left: {{ $at($nowMinute) }}%">
+                                                <span class="absolute top-[3px] left-1 rounded-[3px] bg-navy px-[5px] text-[12.5px] leading-[18px] font-bold text-white">Now</span>
+                                            </span>
+                                        @endif
+                                    </div>
+                                @endforeach
+                            </div>
+                            <p class="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted">
+                                <span><i class="mr-1.5 inline-block size-2.5 rounded-sm bg-court"></i>Indoor courts</span>
+                                <span><i class="mr-1.5 inline-block size-2.5 rounded-sm bg-gum"></i>Outdoor courts</span>
+                            </p>
+                        </div>
+
+                        <p class="mt-4 flex flex-wrap gap-x-6 gap-y-1.5 text-muted">
+                            <b class="text-navy">Court hire hours</b>
+                            @if ($venue->opening_hours_text)
+                                <span class="text-navy">{{ $venue->opening_hours_text }}</span>
+                            @else
+                                <span>The venue hasn’t listed them yet. <a class="site-link" href="#tell-us">Know them? Add them</a></span>
+                            @endif
+                        </p>
+                    </section>
+
+                {{-- No session records yet: the days each club's timetable names --}}
+                @elseif ($days || $clubs->contains(fn (Club $c) => filled($c->session_times_text)) || $venue->opening_hours_text)
                     <section id="sessions" class="scroll-mt-24" aria-labelledby="sessions-h">
                         <h2 id="sessions-h" class="venue-h2">When people play here</h2>
                         @foreach ($clubs as $each)
@@ -313,6 +451,51 @@
                 x-init="'IntersectionObserver' in window && new IntersectionObserver(([e]) => bar = ! e.isIntersecting && e.boundingClientRect.top < 0).observe($el)">
                 <div class="overflow-hidden rounded-xl border border-line bg-white">
                     <div class="grid gap-3 px-4 pt-[18px] pb-3.5 sm:gap-3.5 sm:px-[22px] sm:pt-[22px] sm:pb-[18px]">
+                    @if ($next)
+                        {{-- Next session (TDC007) --}}
+                        {{-- One-line php only from here down: Blade pairs a one-liner above with the next block's end and swallows what's between. --}}
+                        @php($ns = $next->session)
+                        @php($nsPrice = $ns->casual_cents ?? $ns->club?->casual_fee_cents)
+                        @php($nsWhere = $settingOf($ns))
+                        @php($nsLevels = $ns->levelKeys())
+                        <span class="font-display text-[15px] font-semibold tracking-[.09em] text-muted uppercase">Next session here</span>
+                        <span class="-mt-1.5 text-lg font-bold">{{ ['Today, ', 'Tomorrow, '][$next->day] ?? '' }}{{ $next->date->format('l j F') }}</span>
+                        <span class="font-display text-[40px] leading-[44px] font-bold text-court tabular-nums sm:text-5xl sm:leading-[48px]">{{ ClubSession::clock($ns->startMinute()) }}<span class="ml-1.5 text-[28px] font-semibold text-muted">to {{ ClubSession::clock($ns->endMinute()) }}</span></span>
+                        <p>
+                            {{ $ns->name ?: 'Club session' }}@if ($ns->club), run by <a class="site-link text-navy underline underline-offset-4" href="{{ route('explore.club', [$ns->club, ...$keep]) }}">{{ $ns->club->name }}</a>@endif.
+                            @if ($nsWhere) {{ ClubSession::SETTINGS[$nsWhere] }}. @endif
+                        </p>
+                        <div class="grid gap-1.5" aria-label="Level range: {{ $ns->levelLabel() }}">
+                            <div class="flex justify-between gap-2 font-bold">
+                                <span>{{ $ns->suitsAll() ? 'All levels' : $ns->levelLabel() }}</span>
+                                @if ($ns->dupr_min || $ns->dupr_max)
+                                    <span class="text-sm font-normal text-muted">DUPR {{ $ns->dupr_min ? number_format($ns->dupr_min, 1) : '' }}{{ $ns->dupr_min && $ns->dupr_max ? ' to ' : ($ns->dupr_max ? 'up to ' : '+') }}{{ $ns->dupr_max ? rtrim(rtrim(number_format($ns->dupr_max, 2), '0'), '.') : '' }}</span>
+                                @endif
+                            </div>
+                            <div class="grid h-2.5 grid-cols-5 gap-[3px]">
+                                @foreach ($levelColours as $level => $colour)
+                                    <i class="rounded-sm" style="background: {{ in_array($level, $nsLevels) ? $colour : 'var(--color-line)' }}"></i>
+                                @endforeach
+                            </div>
+                            {{-- Where each level starts on the DUPR scale. --}}
+                            <div class="grid grid-cols-5 text-sm text-muted tabular-nums"><span>New</span><span>2.0</span><span>3.0</span><span>3.5</span><span>4.25</span></div>
+                        </div>
+                        @if ($ns->capacity)
+                            <p class="flex items-center gap-2.5"><x-icon name="users" class="size-5 text-court" /> <span>Up to <b>{{ $ns->capacity }}</b> players</span></p>
+                        @endif
+                        @if ($nsPrice !== null)
+                            <div class="flex flex-wrap items-baseline gap-2.5 border-t border-line pt-3">
+                                <b class="font-display text-[32px] leading-9 tabular-nums">{{ ClubSession::dollars($nsPrice) }}</b>
+                                <span class="text-muted">casual{{ $ns->member_cents !== null ? ' · '.ClubSession::dollars($ns->member_cents).' for members' : '' }}</span>
+                            </div>
+                        @endif
+                        @if ($book)
+                            <a class="site-btn-ball min-h-14 w-full text-lg" href="{{ $book[0] }}" target="_blank" rel="noopener">{{ $book[1] }} <span aria-hidden="true">↗</span></a>
+                        @elseif ($ns->club)
+                            <a class="site-btn-primary min-h-12 w-full text-lg" href="{{ route('explore.club', [$ns->club, ...$keep]) }}">Contact the club</a>
+                        @endif
+                        <p class="text-center font-bold"><a class="site-link" href="#sessions">See all {{ $sessions->count() }} {{ str('session')->plural($sessions->count()) }} here</a></p>
+                    @else
                         <span class="font-display text-[15px] font-semibold tracking-[.09em] text-muted uppercase">Play here</span>
                         @if ($casual !== null)
                             <span class="font-display text-[40px] leading-[44px] font-bold text-court sm:text-5xl sm:leading-[48px]">{{ $dollars($casual) }}<span class="ml-1.5 text-[28px] font-semibold text-muted">a session</span></span>
@@ -353,6 +536,7 @@
                         @if ($days || $club?->session_times_text)
                             <p class="text-center font-bold"><a class="site-link" href="#sessions">When people play here</a></p>
                         @endif
+                    @endif
                     </div>
                     @php($actions = array_filter(['dir' => $venue->mapUrl(), 'share' => true, 'call' => $phone, 'web' => $website]))
                     <div class="grid border-t border-line" style="grid-template-columns: repeat({{ count($actions) }}, minmax(0, 1fr))" role="group" aria-label="Venue actions">
@@ -379,7 +563,7 @@
         @if ($book)
             <div class="fixed inset-x-0 bottom-0 z-20 flex items-center justify-between gap-3 bg-navy px-4 pt-2.5 pb-[calc(10px+env(safe-area-inset-bottom,0px))] text-white transition-transform duration-200 min-[1061px]:hidden"
                 style="transform: translateY(110%)" :style="bar ? 'transform: none' : 'transform: translateY(110%)'" :aria-hidden="(! bar).toString()">
-                <span><b class="font-display text-xl">{{ $venue->name }}</b><br><span class="text-sm text-line">{{ $casual !== null ? $dollars($casual).' casual' : ($hire ? $hire.' an hour' : ($setting ?? '')) }}</span></span>
+                <span><b class="font-display text-xl">{{ $next ? (['Today', 'Tomorrow'][$next->day] ?? $next->date->format('D')).' '.ClubSession::clock($next->session->startMinute()) : $venue->name }}</b><br><span class="text-sm text-line">{{ ($nsPrice ?? null) !== null ? ClubSession::dollars($nsPrice).' casual' : ($casual !== null ? $dollars($casual).' casual' : ($hire ? $hire.' an hour' : ($setting ?? ''))) }}</span></span>
                 <a class="site-btn-ball min-h-11 shrink-0" href="{{ $book[0] }}" target="_blank" rel="noopener">{{ $book[1] }} <span aria-hidden="true">↗</span></a>
             </div>
         @endif

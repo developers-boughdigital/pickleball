@@ -7,6 +7,7 @@ use App\Models\Locality;
 use App\Models\Venue;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
 /**
@@ -45,7 +46,26 @@ final class Area
         if (! in_array($state, Venue::STATES)) {
             return null;
         }
+        if ($city === null) {
+            return new self($state);
+        }
 
+        // Each level is a few queries, on every location page, so a match is kept until the directory changes.
+        $key = 'area-slugs:'.Venue::directoryVersion().':'.implode('/', [$state, $city, $council, $suburb]);
+        if ($names = Cache::get($key)) {
+            return self::make(...$names);
+        }
+
+        $area = static::matchSlugs($state, $city, $council, $suburb);
+        if ($area) {
+            Cache::put($key, $area->values(), now()->addDay());
+        }
+
+        return $area;
+    }
+
+    private static function matchSlugs(string $state, ?string $city, ?string $council, ?string $suburb): ?self
+    {
         $area = new self($state);
         foreach (['city' => $city, 'council' => $council, 'suburb' => $suburb] as $level => $slug) {
             if ($slug === null) {

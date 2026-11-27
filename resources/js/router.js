@@ -11,30 +11,83 @@ import Alpine from 'alpinejs';
 
 let controller = null;
 
+/*
+ * Pages fetched ahead, when the pointer rests on a link, a finger touches it or the
+ * mouse button goes down, so the click usually finds the page already here.
+ * Every page link on the public site, and links marked [data-prefetch] elsewhere.
+ * URL => { at, page: Promise<{ html, url, redirected } | null> }. Kept 30 seconds.
+ */
+const prefetched = new Map();
+const PREFETCH_FOR = 30_000;
+
+function load(url, options = {}, headers = {}) {
+    return fetch(url, { ...options, headers: { Accept: 'text/html', ...headers } }).then(async (response) => ({
+        html: await response.text(),
+        url: response.url,
+        redirected: response.redirected,
+    }));
+}
+
+export function prefetch(url) {
+    const key = new URL(url, location.href).href;
+    const hit = prefetched.get(key);
+    if (hit && Date.now() - hit.at < PREFETCH_FOR) return;
+
+    for (const [old, { at }] of prefetched) {
+        if (Date.now() - at >= PREFETCH_FOR) prefetched.delete(old);
+    }
+
+    // "Purpose: prefetch" tells Laravel not to note it as the last page visited (StartSession).
+    // A failed prefetch just means the click fetches it again.
+    prefetched.set(key, { at: Date.now(), page: load(key, {}, { Purpose: 'prefetch' }).catch(() => null) });
+}
+
+/** Links worth fetching ahead: a page on this site, opened in place by visit(). */
+function prefetchable(link) {
+    if (!link || link.origin !== location.origin || !/^https?:$/.test(link.protocol)) return false;
+    if (link.target === '_blank' || link.hasAttribute('download') || link.hasAttribute('data-reload') || link.hasAttribute('data-no-prefetch')) return false;
+    // Signing in with Google leaves the site. Pages behind a login would make Laravel remember
+    // them as where to go after signing in, even if the visitor never clicked. The page you're on is already here.
+    if (/^\/(auth|claim|manage|account|dashboard|admin)(\/|$)/.test(link.pathname)) return false;
+    if (link.pathname === location.pathname && link.search === location.search) return false;
+
+    return document.body.dataset.layout === 'site' || link.hasAttribute('data-prefetch');
+}
+
+/** The prefetched page for a GET, if there's a fresh one. */
+function takePrefetched(url) {
+    const hit = prefetched.get(url.href);
+    prefetched.delete(url.href);
+
+    return hit && Date.now() - hit.at < PREFETCH_FOR ? hit.page : null;
+}
+
 /**
  * @param {string|URL} url
  * @param {{ push?: boolean, method?: string, body?: FormData, fallback?: () => void }} options
  *   fallback runs when a non-GET request can't be shown in place (e.g. a 419
  *   or 500 page), so the browser can submit the form for real instead.
  */
-export async function visit(url, { push = true, method = 'GET', body = null, fallback = null, keepInView = null } = {}) {
+export async function visit(url, { push = true, method = 'GET', body = null, fallback = null, keepInView = null, instant = false } = {}) {
     controller?.abort();
     const current = (controller = new AbortController());
 
     const target = new URL(url, location.href);
     const fullLoad = fallback ?? (() => location.assign(target));
 
-    // Only show the progress bar if the request is noticeably slow.
-    const showLoading = setTimeout(() => (Alpine.store('nav').loading = true), 150);
+    // Only show the progress bar if the request is noticeably slow, or straight away
+    // for a click that should feel instant (the place tabs).
+    const showLoading = setTimeout(() => (Alpine.store('nav').loading = true), instant ? 0 : 150);
+
+    // Saving something can change any page, so pages fetched ahead are out of date.
+    if (method !== 'GET') prefetched.clear();
 
     try {
-        const response = await fetch(target, {
-            method,
-            body,
-            signal: current.signal,
-            headers: { Accept: 'text/html' },
-        });
-        const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
+        const ready = method === 'GET' ? await takePrefetched(target) : null;
+        const response = ready ?? (await load(target, { method, body, signal: current.signal }));
+        // A newer click started while this page was on its way.
+        if (current !== controller) return;
+        const doc = new DOMParser().parseFromString(response.html, 'text/html');
 
         // We ended up in another layout (e.g. logged out, or the session
         // expired and we got the login page), so load that page normally. A
@@ -72,7 +125,11 @@ export async function visit(url, { push = true, method = 'GET', body = null, fal
         if (error.name !== 'AbortError') fullLoad();
     } finally {
         clearTimeout(showLoading);
-        if (controller === current) Alpine.store('nav').loading = false;
+        if (controller === current) {
+            Alpine.store('nav').loading = false;
+            // Links outside the swapped regions (the footer) keep their mark otherwise.
+            document.querySelectorAll('[data-pending]').forEach((el) => el.removeAttribute('data-pending'));
+        }
     }
 }
 
@@ -86,8 +143,26 @@ export function start() {
         if (!link || !shouldHandle(link, event)) return;
 
         event.preventDefault();
-        visit(link.href, { keepInView: link.dataset.keepScroll || null });
+        // Show the click took at once (styled by [data-pending]) and start the loading bar;
+        // the fresh page clears it.
+        link.setAttribute('data-pending', '');
+        visit(link.href, { keepInView: link.dataset.keepScroll || null, instant: true });
     });
+
+    // Fetch ahead: after a short rest of the pointer (not every link it crosses),
+    // at once when a button goes down, on touch or on keyboard focus.
+    let resting = null;
+    const ahead = (event, wait) => {
+        const link = event.target.closest?.('a[href]');
+        if (!prefetchable(link)) return;
+        clearTimeout(resting);
+        resting = setTimeout(() => prefetch(link.href), wait);
+    };
+    document.addEventListener('pointerover', (event) => ahead(event, event.pointerType === 'mouse' ? 65 : 0));
+    document.addEventListener('pointerdown', (event) => ahead(event, 0));
+    document.addEventListener('touchstart', (event) => ahead(event, 0), { passive: true });
+    document.addEventListener('focusin', (event) => ahead(event, 0));
+    document.addEventListener('pointerout', () => clearTimeout(resting));
 
     document.addEventListener('submit', (event) => {
         const form = event.target;
@@ -98,7 +173,8 @@ export function start() {
         event.preventDefault();
 
         if (form.method.toLowerCase() === 'get') {
-            visit(formUrl(form));
+            // Filters: the loading bar starts at once, so a change is seen to be working.
+            visit(formUrl(form), { instant: true });
             return;
         }
 

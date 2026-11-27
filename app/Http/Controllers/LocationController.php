@@ -11,6 +11,9 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use App\Support\Seo\Schema;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Vite;
 use Illuminate\View\View;
 
 /**
@@ -99,6 +102,99 @@ class LocationController extends Controller
     private function page(Request $request, Area $area): View
     {
         $drafts = $request->boolean('drafts') && $request->user()?->canAny(['clubs.view', 'venues.view']);
+
+        // Every visitor sees the same content until a venue or club changes, so the ~30 queries
+        // and the rendering behind it run once per change, not once per visit. The directory
+        // version moves on any save or delete, which retires the old copy straight away.
+        // Kept as HTML and plain arrays: the cache won't store objects (config/cache.php).
+        // The key has the build too, so a deploy doesn't serve links to old scripts. Admin previews aren't cached.
+        $page = $drafts
+            ? $this->content($area, true)
+            : Cache::remember(
+                'location-page:'.Venue::directoryVersion().':'.Vite::manifestHash().':'.implode('/', $area->values()),
+                now()->addDay(),
+                fn () => $this->content($area, false),
+            );
+
+        return view('play.location', [
+            ...$page,
+            'area' => $area,
+            'place' => $area->name(),
+            'drafts' => $drafts,
+            'canPreview' => (bool) $request->user()?->canAny(['clubs.view', 'venues.view']),
+        ]);
+    }
+
+    /**
+     * The page's content as HTML, with the title, description and structured data
+     * that go with it, ready to cache.
+     *
+     * @return array{content: string, title: string, description: string, schema: array, thin: bool}
+     */
+    private function content(Area $area, bool $drafts): array
+    {
+        $data = $this->pageData($area, $drafts);
+        $place = $data['place'];
+        $stats = $data['stats'];
+        $faq = $this->faq($place, $stats, $data['biggest']);
+        $plural = fn (int $count, string $word) => number_format($count).' '.str($word)->plural($count);
+
+        return [
+            'content' => view('play.partials.location-content', [...$data, 'faq' => $faq, 'drafts' => $drafts])->render(),
+            'title' => 'Pickleball in '.$place,
+            'description' => 'Pickleball in '.$place.': '.$plural($stats['venues'], 'venue').' and '.$plural($stats['clubs'], 'club').', with courts, sessions, fees and coaches.',
+            // Structured data (brief: BreadcrumbList, ItemList of venues, FAQPage), from what the page shows.
+            'schema' => [
+                Schema::itemList("Pickleball venues in {$place}", $data['venues']->map(fn (Venue $venue) => ['name' => $venue->name, 'url' => route('explore.venue', $venue)])),
+                Schema::faq($faq),
+            ],
+            'thin' => $area->level() !== 'australia' && $stats['venues'] < self::THIN_AREA,
+        ];
+    }
+
+    /**
+     * The common questions, answered from the numbers on the page; a question
+     * the data can't answer isn't asked.
+     *
+     * @return list<array{0: string, 1: string}>
+     */
+    private function faq(string $place, array $stats, Collection $biggest): array
+    {
+        $dollars = fn (int $cents) => '$'.number_format($cents / 100, $cents % 100 ? 2 : 0);
+        $plural = fn (int $count, string $word) => number_format($count).' '.str($word)->plural($count);
+
+        return array_values(array_filter([
+            $stats['indoor'] ? [
+                "Where can I play pickleball indoors in {$place}?",
+                "{$stats['indoor']} of {$place}’s {$plural($stats['venues'], 'venue')} have indoor courts."
+                    .($biggest->isNotEmpty() ? ' The largest include '.$biggest->map(fn ($venue) => $venue->name.($venue->suburb ? " in {$venue->suburb}" : ''))->join(', ', ' and ').'.' : ''),
+            ] : null,
+            $stats['fees']?->low !== null ? [
+                'How much does a session cost?',
+                $stats['fees']->low === $stats['fees']->high
+                    ? "Casual club sessions listed here cost {$dollars($stats['fees']->low)}."
+                    : "Casual club sessions listed here cost {$dollars($stats['fees']->low)} to {$dollars($stats['fees']->high)}. Many clubs also offer a yearly membership.",
+            ] : null,
+            $stats['outdoor'] ? [
+                'Are there outdoor courts?',
+                "{$plural($stats['outdoor'], 'venue')} ".($stats['outdoor'] === 1 ? 'has' : 'have').' outdoor courts'
+                    .($stats['free'] ? ", and {$stats['free']} ".($stats['free'] === 1 ? 'is' : 'are').' free to use.' : '.'),
+            ] : null,
+            [
+                'Do I need my own paddle?',
+                'No. Most come and try and beginner sessions lend paddles and balls.'
+                    .($stats['equipment'] ? " {$plural($stats['equipment'], 'club')} here ".($stats['equipment'] === 1 ? 'says' : 'say').' they provide equipment.' : ''),
+            ],
+            [
+                'How do I know which level to play?',
+                'Clubs list their sessions by level, from New to Open. If you are unsure, start with a beginner or come and try session and ask the club where you fit.',
+            ],
+        ]));
+    }
+
+    /** Everything on a location page that comes from the directory. */
+    private function pageData(Area $area, bool $drafts): array
+    {
         $centre = $area->centre();
         $nearbyVenueIds = $area->level() === 'suburb' && $centre ? $this->venueIdsNear($centre, self::SUBURB_RADIUS_KM, $drafts) : collect();
 
@@ -112,11 +208,9 @@ class LocationController extends Controller
         $venueCount = $venues()->count();
         $showDistance = $centre && in_array($area->level(), ['council', 'suburb']);
 
-        return view('play.location', [
+        return [
             'area' => $area,
             'place' => $area->name(),
-            'drafts' => $drafts,
-            'canPreview' => (bool) $request->user()?->canAny(['clubs.view', 'venues.view']),
             'centre' => $centre,
             'radius' => $nearbyVenueIds->isNotEmpty() ? self::SUBURB_RADIUS_KM : null,
             'stats' => [
@@ -151,7 +245,7 @@ class LocationController extends Controller
                 : collect(),
             'coaches' => SampleCoaches::all()->take(3),
             'showDistance' => $showDistance,
-        ]);
+        ];
     }
 
     /**

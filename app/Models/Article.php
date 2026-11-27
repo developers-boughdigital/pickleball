@@ -144,6 +144,16 @@ class Article extends Model
         $query->whereIn('status', ['published', 'scheduled'])->where('published_at', '<=', now());
     }
 
+    /**
+     * Whether anything is live, for the "Learn" links in the site header and footer.
+     * Asked once per request. rescue: those are on every public page, so a database
+     * that isn't migrated yet mustn't break them.
+     */
+    public static function anyLive(): bool
+    {
+        return once(fn () => rescue(fn () => static::live()->exists(), false, report: false));
+    }
+
     public function isLive(): bool
     {
         return in_array($this->status, ['published', 'scheduled']) && $this->published_at?->lte(now());

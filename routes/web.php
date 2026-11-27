@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\ClubController;
+use App\Http\Controllers\Admin\ClubSessionController;
 use App\Http\Controllers\Admin\ImportController;
 use App\Http\Controllers\Admin\VenueController;
 use App\Http\Controllers\Auth\GoogleController;
@@ -109,6 +110,7 @@ Route::middleware('auth')->group(function () {
         Route::resource('venues', VenueController::class);
         Route::get('clubs/export', [ClubController::class, 'export'])->name('clubs.export');
         Route::resource('clubs', ClubController::class);
+        Route::resource('clubs.sessions', ClubSessionController::class)->only(['store', 'update', 'destroy'])->middleware('permission:clubs.update');
 
         Route::get('locations', [AdminLocationController::class, 'index'])->middleware('permission:venues.view')->name('locations');
         Route::post('locations/fill', [AdminLocationController::class, 'fill'])->middleware('permission:venues.update')->name('locations.fill');

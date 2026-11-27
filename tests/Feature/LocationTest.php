@@ -57,6 +57,22 @@ class LocationTest extends TestCase
         $this->assertSame(['Melbourne', 'City of Banyule'], [$typed->city, $typed->council]);
     }
 
+    /** The page's queries run once; a saved venue shows straight away. */
+    public function test_location_pages_are_cached_until_the_directory_changes(): void
+    {
+        $this->get('/play/vic/melbourne/banyule')->assertOk()->assertSee('Greensborough Leisure');
+
+        \Illuminate\Support\Facades\DB::enableQueryLog();
+        $this->get('/play/vic/melbourne/banyule')->assertOk()->assertSee('Greensborough Leisure');
+        $cachedQueries = count(\Illuminate\Support\Facades\DB::getQueryLog());
+        \Illuminate\Support\Facades\DB::disableQueryLog();
+        // At most the menus' "any articles?" check; not the ~30 directory queries.
+        $this->assertLessThanOrEqual(1, $cachedQueries);
+
+        Venue::firstWhere('name', 'Greensborough Leisure')->update(['name' => 'Greensborough Leisure Centre']);
+        $this->get('/play/vic/melbourne/banyule')->assertSee('Greensborough Leisure Centre');
+    }
+
     public function test_hub_and_state_pages(): void
     {
         $this->get('/play')->assertOk()
@@ -212,8 +228,8 @@ class LocationTest extends TestCase
         $html = $this->get('/play/vic/melbourne')
             ->assertSeeInOrder(['State', 'Victoria', 'City or region', 'Melbourne', 'Council area', 'All', 'Banyule', 'Darebin'])
             ->getContent();
-        $this->assertMatchesRegularExpression('#href="'.preg_quote(url('/play/vic'), '#').'" data-keep-scroll="browse"\s+aria-current="true"#', $html);
-        $this->assertMatchesRegularExpression('#href="'.preg_quote(url('/play/vic/melbourne'), '#').'" data-keep-scroll="browse"\s+aria-current="page"#', $html);
+        $this->assertMatchesRegularExpression('#href="'.preg_quote(url('/play/vic'), '#').'" data-keep-scroll="browse" data-prefetch\s+aria-current="true"#', $html);
+        $this->assertMatchesRegularExpression('#href="'.preg_quote(url('/play/vic/melbourne'), '#').'" data-keep-scroll="browse" data-prefetch\s+aria-current="page"#', $html);
     }
 
     public function test_listings_link_to_their_location_pages(): void

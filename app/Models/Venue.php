@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Venue extends Model
@@ -98,6 +99,26 @@ class Venue extends Model
     public function clubs(): BelongsToMany
     {
         return $this->belongsToMany(Club::class)->withPivot('is_primary')->withTimestamps();
+    }
+
+    /** The clubs' weekly sessions held here. */
+    public function sessions(): HasMany
+    {
+        return $this->hasMany(ClubSession::class);
+    }
+
+    /** Session times are local: "10am" in Perth is Perth time. */
+    public function timezone(): string
+    {
+        return match ($this->state) {
+            'VIC' => 'Australia/Melbourne',
+            'QLD' => 'Australia/Brisbane',
+            'SA' => 'Australia/Adelaide',
+            'WA' => 'Australia/Perth',
+            'TAS' => 'Australia/Hobart',
+            'NT' => 'Australia/Darwin',
+            default => 'Australia/Sydney', // NSW and ACT
+        };
     }
 
     public function fullAddress(): string

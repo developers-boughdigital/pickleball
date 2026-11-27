@@ -68,7 +68,10 @@ class ClubController extends Controller implements HasMiddleware
 
     public function show(Club $club): View
     {
-        $club->load(['venues' => fn ($query) => $query->orderByDesc('club_venue.is_primary')->orderBy('name')]);
+        $club->load([
+            'venues' => fn ($query) => $query->orderByDesc('club_venue.is_primary')->orderBy('name'),
+            'sessions' => fn ($query) => $query->with('venue:id,name')->orderBy('weekday')->orderBy('starts_at'),
+        ]);
 
         return view('admin.clubs.show', ['club' => $club]);
     }

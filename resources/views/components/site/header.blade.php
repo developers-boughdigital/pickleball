@@ -6,8 +6,7 @@
 --}}
 @php
     $soon = fn (string $page) => [route('soon', $page), request()->routeIs('soon') && request()->route('page') === $page];
-    // rescue: this header is on every public page, so a database that isn't migrated yet mustn't break it.
-    $learn = rescue(fn () => \App\Models\Article::live()->exists(), false, report: false)
+    $learn = \App\Models\Article::anyLive()
         ? [route('university'), request()->routeIs('university', 'university.*')]
         : $soon('guides');
 

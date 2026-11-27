@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Club extends Model
@@ -83,6 +84,12 @@ class Club extends Model
     public function venues(): BelongsToMany
     {
         return $this->belongsToMany(Venue::class)->withPivot('is_primary')->withTimestamps();
+    }
+
+    /** Its regular weekly sessions, each at one of its venues. */
+    public function sessions(): HasMany
+    {
+        return $this->hasMany(ClubSession::class);
     }
 
     public function primaryVenue(): ?Venue
