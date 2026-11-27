@@ -92,7 +92,7 @@
                 <div>
                     <label for="slug" class="mb-1 block text-sm font-medium">URL</label>
                     <div class="flex items-center gap-1 text-xs">
-                        <span class="font-mono text-slate-500">/university/{{ $selected->parent ? $selected->parent->slug.'/' : '' }}</span>
+                        <span class="font-mono text-slate-500">/{{ \App\Support\Articles\Studio::section() }}/{{ $selected->parent ? $selected->parent->slug.'/' : '' }}</span>
                         <input id="slug" name="slug" value="{{ old('slug', $selected->slug) }}" maxlength="100" @readonly($selected->slugLocked()) :placeholder="name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')"
                             class="field h-7 min-w-0 flex-1 font-mono text-xs read-only:bg-slate-50 read-only:text-slate-500">
                     </div>

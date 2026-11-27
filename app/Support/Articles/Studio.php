@@ -18,10 +18,73 @@ class Studio
     /** First parts of addresses the site already uses, which a separate studio can't take. */
     public const RESERVED = [
         'admin', 'account', 'api', 'auth', 'build', 'claim', 'claims', 'dashboard', 'explore', 'install', 'learn', 'login',
-        'logout', 'manage', 'play', 'register', 'reports', 'sitemaps', 'storage', 'university', 'up', 'uploads', 'vendor',
+        'logout', 'manage', 'play', 'register', 'reports', 'sitemaps', 'storage', 'up', 'uploads', 'vendor',
     ];
 
     public const PATH_PATTERN = '/^[a-z0-9]+(?:-[a-z0-9]+)*$/';
+
+    /** The public addresses in the brief: /university, /university/{category}, /university/articles/{slug}. */
+    public const DEFAULT_SECTION = 'university';
+
+    public const DEFAULT_FOLDER = 'articles';
+
+    /** Author pages sit beside the articles: /university/authors/{slug}. */
+    public const AUTHORS = 'authors';
+
+    /** The public section's first address part: "university" in /university/articles/{slug}. */
+    public static function section(): string
+    {
+        return static::usable(config('studio.public.section'), static::DEFAULT_SECTION, static::RESERVED);
+    }
+
+    /** The part before an article's slug: "articles" in /university/articles/{slug}. */
+    public static function folder(): string
+    {
+        return static::usable(config('studio.public.folder'), static::DEFAULT_FOLDER, [static::AUTHORS]);
+    }
+
+    /**
+     * Addresses the section had before, newest first, so old links still land
+     * (301) and links inside article bodies are still recognised.
+     *
+     * @return array<int, array{section: string, folder: string}>
+     */
+    public static function history(): array
+    {
+        $history = config('studio.public.history');
+        $history = is_string($history) ? json_decode($history, true) : $history;
+
+        return collect((array) $history)
+            ->filter(fn ($row) => is_array($row) && is_string($row['section'] ?? null) && is_string($row['folder'] ?? null))
+            ->reject(fn ($row) => $row['section'] === static::section() && $row['folder'] === static::folder())
+            ->unique(fn ($row) => $row['section'].'/'.$row['folder'])
+            ->values()->all();
+    }
+
+    /** "/university/articles/": what an article's address starts with. */
+    public static function articlePrefix(): string
+    {
+        return '/'.static::section().'/'.static::folder().'/';
+    }
+
+    /**
+     * A regex part matching the start of any article address, now or before,
+     * for finding links between articles in their HTML.
+     */
+    public static function articleLinkPattern(): string
+    {
+        $prefixes = collect([['section' => static::section(), 'folder' => static::folder()], ...static::history()])
+            ->map(fn ($row) => preg_quote('/'.$row['section'].'/'.$row['folder'].'/', '~'));
+
+        return '(?:'.$prefixes->implode('|').')';
+    }
+
+    private static function usable(mixed $value, string $default, array $taken): string
+    {
+        $value = Str::lower(trim((string) $value, '/ '));
+
+        return preg_match(self::PATH_PATTERN, $value) && ! in_array($value, $taken) ? $value : $default;
+    }
 
     /** Its own dashboard, rather than a section of the main one. */
     public static function separate(): bool
@@ -29,18 +92,24 @@ class Studio
         return config('studio.mode') === 'separate';
     }
 
-    /** Addresses a separate studio can't use: the reserved ones and the "Coming soon" pages. */
+    /**
+     * First address parts nothing new can take: the site's own, the "Coming soon"
+     * pages, and the public article section's addresses, now and before.
+     */
     public static function reserved(): array
     {
-        return [...self::RESERVED, ...array_keys(\App\Http\Controllers\ComingSoonController::PAGES)];
+        return [
+            ...self::RESERVED,
+            ...array_keys(\App\Http\Controllers\ComingSoonController::PAGES),
+            static::section(),
+            ...array_column(static::history(), 'section'),
+        ];
     }
 
     /** The separate dashboard's address, "studio" unless a usable one is set. */
     public static function path(): string
     {
-        $path = Str::lower(trim((string) config('studio.path'), '/ '));
-
-        return preg_match(self::PATH_PATTERN, $path) && ! in_array($path, static::reserved()) ? $path : 'studio';
+        return static::usable(config('studio.path'), 'studio', static::reserved());
     }
 
     /** The first part of every studio address: /admin/articles or /studio/articles. */

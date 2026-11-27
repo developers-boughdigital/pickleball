@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Support\Articles\Shortcodes;
+use App\Support\Articles\Studio;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -241,7 +242,7 @@ class Article extends Model
     /** The path other articles use to link here. */
     public function path(): string
     {
-        return '/university/articles/'.$this->slug;
+        return Studio::articlePrefix().$this->slug;
     }
 
     /** How many other articles link to this one. */
@@ -262,7 +263,7 @@ class Article extends Model
      */
     public static function hideUnpublishedLinks(string $html): string
     {
-        preg_match_all('~href="(?:https?://[^/"]+)?/university/articles/([a-z0-9-]+)/?(?:[?#][^"]*)?"~', $html, $matches);
+        preg_match_all('~href="(?:https?://[^/"]+)?'.Studio::articleLinkPattern().'([a-z0-9-]+)/?(?:[?#][^"]*)?"~', $html, $matches);
         $slugs = array_unique($matches[1]);
 
         if (! $slugs) {
@@ -272,8 +273,11 @@ class Article extends Model
         $live = static::live()->whereIn('slug', $slugs)->pluck('slug')->flip();
 
         return preg_replace_callback(
-            '~<a\b[^>]*href="(?:https?://[^/"]+)?/university/articles/([a-z0-9-]+)/?(?:[?#][^"]*)?"[^>]*>(.*?)</a>~s',
-            fn (array $link) => isset($live[$link[1]]) ? $link[0] : $link[2],
+            '~<a\b[^>]*href="(?:https?://[^/"]+)?'.Studio::articleLinkPattern().'([a-z0-9-]+)/?(?:[?#][^"]*)?"[^>]*>(.*?)</a>~s',
+            // A live link written under an earlier address (System Settings) points at today's, saving a redirect.
+            fn (array $link) => isset($live[$link[1]])
+                ? preg_replace('~(href="(?:https?://[^/"]+)?)'.Studio::articleLinkPattern().'~', '${1}'.Studio::articlePrefix(), $link[0], 1)
+                : $link[2],
             $html,
         );
     }
@@ -341,7 +345,7 @@ class Article extends Model
         $text = strip_tags((string) $this->body).' '.$this->title.' '.$this->key_answer;
         $found = collect($bannedWords)->filter(fn (string $word) => preg_match('/\b'.preg_quote($word, '/').'\b/iu', $text))->values();
         $dashes = substr_count($text, '—');
-        $links = preg_match_all('~href="(?:https?://[^/"]+)?/university/articles/~', (string) $this->body);
+        $links = preg_match_all('~href="(?:https?://[^/"]+)?'.Studio::articleLinkPattern().'~', (string) $this->body);
         $videos = substr_count((string) $this->body, 'data-youtube-video');
         $metaTitle = Str::length($this->meta_title ?: $this->title);
         $metaText = Str::length((string) $this->meta_description);

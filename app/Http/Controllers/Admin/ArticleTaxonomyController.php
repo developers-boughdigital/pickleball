@@ -150,7 +150,7 @@ class ArticleTaxonomyController extends Controller
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:80', Rule::unique('article_categories', 'name')->ignore($category)],
-            'slug' => ['nullable', 'string', 'max:100', 'regex:/^[a-z0-9]+(-[a-z0-9]+)*$/', Rule::notIn(['articles', 'authors'])],
+            'slug' => ['nullable', 'string', 'max:100', 'regex:/^[a-z0-9]+(-[a-z0-9]+)*$/', Rule::notIn([\App\Support\Articles\Studio::folder(), \App\Support\Articles\Studio::AUTHORS, ...array_column(\App\Support\Articles\Studio::history(), 'folder')])],
             // One level of nesting, as in the design: a sub-category's parent is a top-level category.
             'parent_id' => ['nullable', Rule::exists('article_categories', 'id')->whereNull('parent_id'), Rule::notIn([$category?->id])],
             'description' => ['nullable', 'string', 'max:255'],

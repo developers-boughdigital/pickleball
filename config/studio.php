@@ -13,4 +13,13 @@ return [
 
     // Roles that can open the separate dashboard, as a JSON list. The Platform admin always can.
     'roles' => env('STUDIO_ROLES'),
+
+    // The public pages, whichever dashboard the studio is in. The brief's defaults give
+    // /university, /university/{category}, /university/articles/{slug} and /university/authors/{slug}.
+    'public' => [
+        'section' => env('ARTICLES_SECTION', 'university'),
+        'folder' => env('ARTICLES_FOLDER', 'articles'),
+        // Earlier addresses as a JSON list of {section, folder}; they redirect (301) to the current ones.
+        'history' => null,
+    ],
 ];

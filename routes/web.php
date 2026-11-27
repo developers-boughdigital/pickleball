@@ -56,12 +56,31 @@ Route::get('robots.txt', [SitemapController::class, 'robots'])->name('robots');
 
 Route::post('reports', [ListingReportController::class, 'store'])->middleware('throttle:5,60')->name('reports.store');
 
-// The resources section: articles written in Admin › Articles. Article addresses never change once published.
+/*
+ * The resources section: articles written in the article studio. Its address is set by the Platform
+ * admin (System Settings › Article studio dashboard); the brief's default is /university, with
+ * /university/articles/{slug}. Route names stay university.* so every link follows a change.
+ */
 Route::controller(UniversityController::class)->group(function () {
-    Route::get('university', 'index')->name('university');
-    Route::get('university/articles/{slug}', 'article')->where('slug', '[a-z0-9-]+')->name('university.article');
-    Route::get('university/{category}/{child?}', 'category')
-        ->where(['category' => '(?!articles$|authors$)[a-z0-9-]+', 'child' => '[a-z0-9-]+'])->name('university.category');
+    $section = Studio::section();
+    $folder = Studio::folder();
+    // A category can't be called "articles" or "authors", or any article folder the section had before.
+    $notCategory = collect([$folder, Studio::AUTHORS, ...array_column(Studio::history(), 'folder')])->unique()->map(fn ($word) => preg_quote($word))->implode('$|');
+
+    // Earlier addresses go to the same page at the new one, for good (301).
+    foreach (Studio::history() as ['section' => $oldSection, 'folder' => $oldFolder]) {
+        Route::get("{$oldSection}/{$oldFolder}/{slug}", fn (string $slug) => redirect()->route('university.article', $slug, 301))->where('slug', '[a-z0-9-]+');
+        if ($oldSection !== $section) {
+            Route::get($oldSection, fn () => redirect()->route('university', [], 301));
+            Route::get("{$oldSection}/{category}/{child?}", fn (string $category, ?string $child = null) => redirect()->route('university.category', array_filter([$category, $child]), 301))
+                ->where(['category' => "(?!{$notCategory}$)[a-z0-9-]+", 'child' => '[a-z0-9-]+']);
+        }
+    }
+
+    Route::get($section, 'index')->name('university');
+    Route::get("{$section}/{$folder}/{slug}", 'article')->where('slug', '[a-z0-9-]+')->name('university.article');
+    Route::get("{$section}/{category}/{child?}", 'category')
+        ->where(['category' => "(?!{$notCategory}$)[a-z0-9-]+", 'child' => '[a-z0-9-]+'])->name('university.category');
     // The first articles were at /learn; keep those links working.
     Route::get('learn/{slug?}', 'learn')->where('slug', '[a-z0-9-]+');
 });

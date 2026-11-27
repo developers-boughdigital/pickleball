@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Articles\Studio;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -69,7 +70,7 @@ class ArticleCategory extends Model
     /** "/university/gear-and-equipment/paddles". */
     public function path(): string
     {
-        return '/university/'.($this->parent ? $this->parent->slug.'/' : '').$this->getOriginal('slug', $this->slug);
+        return '/'.Studio::section().'/'.($this->parent ? $this->parent->slug.'/' : '').$this->getOriginal('slug', $this->slug);
     }
 
     public function url(): string

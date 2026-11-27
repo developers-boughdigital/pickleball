@@ -297,8 +297,51 @@
                     </p>
                 </div>
 
+                {{-- The public pages' address, whichever dashboard the studio is in. --}}
+                <div class="mt-5 border-t border-slate-100 pt-4" x-data="{ section: @js(old('articles_section', $studio['section'])), folder: @js(old('articles_folder', $studio['folder'])) }">
+                    <h3 class="text-sm font-semibold">Public article pages</h3>
+                    <p class="mt-0.5 text-xs text-slate-500">
+                        Where visitors read the articles. The brief’s address is <span class="font-mono">/university/articles/{slug}</span>.
+                        Change it and every old address forwards to the new one for good (301), so links and Google keep working.
+                    </p>
+                    <div class="mt-3 flex flex-wrap items-end gap-2">
+                        <label class="grid gap-1 text-sm">
+                            <span class="font-medium">Section</span>
+                            <span class="flex items-center overflow-hidden rounded-lg border border-slate-200 bg-white focus-within:border-brand-400 focus-within:ring-2 focus-within:ring-brand-100">
+                                <span class="shrink-0 bg-slate-50 px-2.5 py-1.5 text-sm text-slate-500">{{ url('/') }}/</span>
+                                <input name="articles_section" x-model="section" maxlength="30" required class="h-8 w-36 border-0 px-2 text-sm focus:ring-0 focus:outline-none" placeholder="university" autocomplete="off">
+                            </span>
+                        </label>
+                        <label class="grid gap-1 text-sm">
+                            <span class="font-medium">Article folder</span>
+                            <span class="flex items-center overflow-hidden rounded-lg border border-slate-200 bg-white focus-within:border-brand-400 focus-within:ring-2 focus-within:ring-brand-100">
+                                <span class="shrink-0 bg-slate-50 px-2 py-1.5 text-sm text-slate-500">/</span>
+                                <input name="articles_folder" x-model="folder" maxlength="30" required class="h-8 w-28 border-0 px-2 text-sm focus:ring-0 focus:outline-none" placeholder="articles" autocomplete="off">
+                                <span class="shrink-0 bg-slate-50 px-2 py-1.5 text-sm text-slate-500">/{slug}</span>
+                            </span>
+                        </label>
+                        <button type="button" class="btn-outline" @click="section = 'university'; folder = 'articles'" x-show="section !== 'university' || folder !== 'articles'" x-cloak>Use the brief’s</button>
+                    </div>
+                    @error('articles_section') <p class="mt-1 text-xs font-medium text-red-600">{{ $message }}</p> @enderror
+                    @error('articles_folder') <p class="mt-1 text-xs font-medium text-red-600">{{ $message }}</p> @enderror
+                    <dl class="mt-3 grid gap-x-6 gap-y-1 text-xs sm:grid-cols-[auto_1fr]">
+                        <dt class="text-slate-500">Section home</dt><dd class="font-mono" x-text="@js(url('/')) + '/' + (section || 'university')"></dd>
+                        <dt class="text-slate-500">A category</dt><dd class="font-mono" x-text="@js(url('/')) + '/' + (section || 'university') + '/rules-and-scoring'"></dd>
+                        <dt class="text-slate-500">An article</dt><dd class="font-mono" x-text="@js(url('/')) + '/' + (section || 'university') + '/' + (folder || 'articles') + '/pickleball-court-dimensions'"></dd>
+                        <dt class="text-slate-500">An author</dt><dd class="font-mono" x-text="@js(url('/')) + '/' + (section || 'university') + '/authors/…'"></dd>
+                    </dl>
+                    @if ($studio['history'])
+                        <p class="mt-2 text-xs text-slate-500">
+                            Still forwarding:
+                            @foreach ($studio['history'] as $old)
+                                <span class="font-mono">/{{ $old['section'] }}/{{ $old['folder'] }}/…</span>@if (! $loop->last), @endif
+                            @endforeach
+                        </p>
+                    @endif
+                </div>
+
                 <div class="mt-4 flex justify-end">
-                    <button class="btn-gold"><x-icon name="check" class="size-4" /> Save studio dashboard</button>
+                    <button class="btn-gold"><x-icon name="check" class="size-4" /> Save</button>
                 </div>
             </section>
         </form>

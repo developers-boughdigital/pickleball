@@ -4,9 +4,11 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
+use App\Models\ArticleCategory;
 use App\Models\Role;
 use App\Models\Setting;
 use App\Support\Articles\Ai;
+use App\Support\Articles\Shortcodes;
 use App\Support\Articles\Studio;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Http\JsonResponse;
@@ -32,6 +34,9 @@ class SettingController extends Controller
                 'separate' => Studio::separate(),
                 'path' => Studio::path(),
                 'roles' => Studio::roles(),
+                'section' => Studio::section(),
+                'folder' => Studio::folder(),
+                'history' => Studio::history(),
                 'allRoles' => Role::where('name', '!=', Role::SUPER_ADMIN)->with('permissions:id,name')->orderBy('name')->get(),
             ],
         ]);
@@ -43,41 +48,78 @@ class SettingController extends Controller
      */
     public function updateStudio(Request $request): RedirectResponse
     {
+        // Not sent means unchanged.
+        $request->mergeIfMissing(['articles_section' => Studio::section(), 'articles_folder' => Studio::folder()]);
+        $request->merge(collect($request->only(['studio_path', 'articles_section', 'articles_folder']))->map(fn ($value) => Str::lower(trim((string) $value, '/ ')))->all());
+        // The site's own addresses, and "Coming soon" pages; the two settings below can't take each other's either.
+        $taken = [...Studio::RESERVED, ...array_keys(\App\Http\Controllers\ComingSoonController::PAGES)];
+        $address = ['string', 'max:30', 'regex:'.Studio::PATH_PATTERN];
+
         $data = $request->validate([
             'studio_mode' => ['required', Rule::in(['inside', 'separate'])],
-            'studio_path' => ['required_if:studio_mode,separate', 'nullable', 'string', 'max:30', 'regex:'.Studio::PATH_PATTERN, Rule::notIn(Studio::reserved())],
+            'studio_path' => ['required_if:studio_mode,separate', 'nullable', ...$address, Rule::notIn($taken), 'different:articles_section',
+                // An address the public section used before still redirects, so it's taken too.
+                Rule::notIn(array_column(Studio::history(), 'section'))],
             'studio_roles' => ['array'],
             'studio_roles.*' => [Rule::exists('roles', 'name')],
+            'articles_section' => ['required', ...$address, Rule::notIn($taken)],
+            // Not a category's address either: /university/{folder} would stop being the category page.
+            'articles_folder' => ['required', ...$address, Rule::notIn([Studio::AUTHORS]),
+                Rule::notIn(ArticleCategory::whereNull('parent_id')->pluck('slug')->all())],
         ], [
-            'studio_path.regex' => 'Use lower-case letters, numbers and hyphens only, like “studio” or “newsroom”.',
-            'studio_path.not_in' => 'The site already uses that address. Pick another, like “studio” or “newsroom”.',
-        ], ['studio_path' => 'address']);
+            '*.regex' => 'Use lower-case letters, numbers and hyphens only.',
+            '*.not_in' => 'The site already uses that address. Pick another.',
+            'studio_path.different' => 'The studio and the public articles need different addresses.',
+            'articles_folder.not_in' => 'That name is taken by author pages or by a category. Pick another.',
+        ], ['studio_path' => 'studio address', 'articles_section' => 'section address', 'articles_folder' => 'article folder']);
 
-        $before = ['mode' => Studio::separate() ? 'separate' : 'inside', 'path' => Studio::path(), 'roles' => Studio::roles()];
+        $before = [
+            'mode' => Studio::separate() ? 'separate' : 'inside', 'path' => Studio::path(), 'roles' => Studio::roles(),
+            'section' => Studio::section(), 'folder' => Studio::folder(),
+        ];
         $after = [
             'mode' => $data['studio_mode'],
-            'path' => Str::lower($data['studio_path'] ?? '') ?: Studio::path(),
+            'path' => ($data['studio_path'] ?? '') ?: Studio::path(),
             'roles' => collect($data['studio_roles'] ?? [])->reject(fn ($role) => $role === Role::SUPER_ADMIN)->sort()->values()->all(),
+            'section' => $data['articles_section'],
+            'folder' => $data['articles_folder'],
         ];
 
-        Setting::put(['studio_mode' => $after['mode'], 'studio_path' => $after['path'], 'studio_roles' => json_encode($after['roles'])]);
-        Setting::applyToConfig();
+        $values = [
+            'studio_mode' => $after['mode'], 'studio_path' => $after['path'], 'studio_roles' => json_encode($after['roles']),
+            'articles_section' => $after['section'], 'articles_folder' => $after['folder'],
+        ];
+        // A new public address: the old one keeps working as a permanent redirect, and links between articles are still found.
+        if ($after['section'] !== $before['section'] || $after['folder'] !== $before['folder']) {
+            $values['articles_url_history'] = json_encode(collect([['section' => $before['section'], 'folder' => $before['folder']], ...Studio::history()])
+                ->reject(fn ($row) => $row['section'] === $after['section'] && $row['folder'] === $after['folder'])
+                ->unique(fn ($row) => $row['section'].'/'.$row['folder'])->take(10)->values()->all());
+        }
 
-        // The studio's addresses are set when the routes load, so a server that caches its routes rebuilds them.
+        Setting::put($values);
+        Setting::applyToConfig();
+        // Shortcodes keep rendered cards with article links in them.
+        Shortcodes::flush();
+
+        // The addresses are set when the routes load, so a server that caches its routes rebuilds them.
         if (app()->routesAreCached()) {
             Artisan::call('route:cache');
         }
 
         $changes = collect($after)->map(fn ($value, $key) => ['from' => $before[$key], 'to' => $value])->reject(fn ($change) => $change['from'] === $change['to']);
         if ($changes->isNotEmpty()) {
-            ActivityLog::record('settings.studio', $after['mode'] === 'separate' ? "Moved the article studio to /{$after['path']}" : 'Put the article studio back in the main dashboard', changes: $changes->all());
+            ActivityLog::record('settings.studio', 'Changed where articles live: '.collect([
+                $changes->has('mode') || $changes->has('path') ? ($after['mode'] === 'separate' ? "studio at /{$after['path']}" : 'studio in the main dashboard') : null,
+                $changes->has('roles') ? 'who can open the studio' : null,
+                $changes->has('section') || $changes->has('folder') ? "public articles at /{$after['section']}/{$after['folder']}/…" : null,
+            ])->filter()->implode(', '), changes: $changes->all());
         }
 
-        return redirect()->to(route('admin.settings').'#studio')->with('status', match (true) {
-            $changes->isEmpty() => 'Nothing to change.',
-            $after['mode'] === 'separate' => 'Saved. The article studio is now its own dashboard at '.url($after['path']).'.',
-            default => 'Saved. Articles are back in the main dashboard.',
-        });
+        return redirect()->to(route('admin.settings').'#studio')->with('status', $changes->isEmpty() ? 'Nothing to change.' : collect([
+            'Saved.',
+            $changes->has('mode') || $changes->has('path') ? ($after['mode'] === 'separate' ? 'The article studio is now its own dashboard at '.url($after['path']).'.' : 'Articles are back in the main dashboard.') : null,
+            $changes->has('section') || $changes->has('folder') ? 'Articles are now at '.url("{$after['section']}/{$after['folder']}").'/…, and the old addresses redirect there.' : null,
+        ])->filter()->implode(' '));
     }
 
     public function update(Request $request): RedirectResponse

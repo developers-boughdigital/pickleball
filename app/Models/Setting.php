@@ -42,6 +42,10 @@ class Setting extends Model
         'studio_mode' => 'studio.mode',
         'studio_path' => 'studio.path',
         'studio_roles' => 'studio.roles',
+        // The public article pages' addresses (Studio::section(), Studio::folder()).
+        'articles_section' => 'studio.public.section',
+        'articles_folder' => 'studio.public.folder',
+        'articles_url_history' => 'studio.public.history',
     ];
 
     /** Stored encrypted with APP_KEY. */

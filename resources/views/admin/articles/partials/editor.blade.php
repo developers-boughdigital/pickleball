@@ -316,7 +316,7 @@
                 <div>
                     <label for="slug" class="mb-1 block text-sm font-medium">URL</label>
                     <div class="flex items-center gap-1 text-xs">
-                        <span class="font-mono text-slate-500">/university/articles/</span>
+                        <span class="font-mono text-slate-500">{{ \App\Support\Articles\Studio::articlePrefix() }}</span>
                         <input id="slug" name="slug" value="{{ old('slug', $article->slug) }}" maxlength="120" @readonly($slugLocked) placeholder="made-from-the-title"
                             class="field h-7 min-w-0 flex-1 font-mono text-xs read-only:bg-slate-50 read-only:text-slate-500">
                     </div>
@@ -337,7 +337,7 @@
                     <p class="mt-0.5 text-right text-xs text-slate-400" x-text="metaText.length + ' of {{ Article::META_DESCRIPTION_MAX }} characters'"></p>
                 </div>
                 <div class="rounded-lg border border-slate-200 bg-white p-3" aria-hidden="true">
-                    <p class="truncate text-xs text-slate-600">{{ url('university/articles') }}/{{ $article->slug ?: '…' }}</p>
+                    <p class="truncate text-xs text-slate-600">{{ url('/') }}{{ \App\Support\Articles\Studio::articlePrefix() }}{{ $article->slug ?: '…' }}</p>
                     <p class="truncate text-base leading-snug text-[#1a0dab]" x-text="metaTitle || title || 'Title'"></p>
                     <p class="line-clamp-2 text-xs text-slate-600" x-text="metaText || 'The key answer is used when this is blank.'"></p>
                 </div>

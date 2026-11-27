@@ -10,7 +10,7 @@
 @endphp
 
 <x-admin.layout title="Articles" :breadcrumb="['Articles', 'Library']">
-    <x-admin.page-header title="Articles" subtitle="Every article on /university/articles. Click a title to edit it.">
+    <x-admin.page-header title="Articles" :subtitle="'Every article on '.rtrim(\App\Support\Articles\Studio::articlePrefix(), '/').'. Click a title to edit it.'">
         <a href="{{ route('admin.articles.calendar') }}" class="btn-outline"><x-icon name="calendar" class="size-4" /> Open editorial calendar</a>
         @can('articles.create')
             <a href="{{ route('admin.articles.create') }}" class="btn-outline"><x-icon name="pencil" class="size-4" /> Write it myself</a>
@@ -124,7 +124,7 @@
                                     <a href="{{ route('admin.articles.edit', $article) }}" class="font-medium text-court hover:underline">{{ $article->title }}</a>
                                 @endif
                                 <p class="flex flex-wrap items-center gap-x-2 text-xs text-slate-500">
-                                    <span class="truncate font-mono">/university/articles/{{ $article->slug }}</span>
+                                    <span class="truncate font-mono">{{ $article->path() }}</span>
                                     @if ($article->isBeingWritten())
                                         <span class="badge-pending">{{ $ai }} is writing</span>
                                     @elseif ($article->writing_status === 'failed')
