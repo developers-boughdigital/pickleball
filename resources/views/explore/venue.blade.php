@@ -439,7 +439,7 @@
             <div class="mt-5 grid items-start gap-7 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
                 @if ($venue->latitude !== null && $venue->longitude !== null)
                     {{-- Drawn by Leaflet once it scrolls into view, so it doesn't slow the page down. --}}
-                    <div class="relative h-[200px] overflow-hidden rounded-xl border border-line bg-[#e9edf3] sm:h-[300px]" x-data="venueMap(@js([[
+                    <div class="relative isolate h-[200px] overflow-hidden rounded-xl border border-line bg-[#e9edf3] sm:h-[300px]" x-data="venueMap(@js([[
                         'lat' => (float) $venue->latitude,
                         'lng' => (float) $venue->longitude,
                         'name' => $venue->name,

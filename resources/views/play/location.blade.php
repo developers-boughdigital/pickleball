@@ -164,7 +164,7 @@
     {{-- Map and areas --}}
     <section class="site-wrap pt-8">
         <div class="flex flex-wrap gap-6">
-            <div class="site-card relative min-h-[440px] min-w-0 flex-[3_1_560px] overflow-hidden bg-court-soft" x-data="venueMap(@js($mapPins))">
+            <div class="site-card relative isolate min-h-[440px] min-w-0 flex-[3_1_560px] overflow-hidden bg-court-soft" x-data="venueMap(@js($mapPins))">
                 {{-- The map itself is drawn by Leaflet once it scrolls into view. The venue table below has the same venues for screen readers. --}}
                 <div x-ref="map" class="absolute inset-0 z-0" role="region" aria-label="Map of pickleball venues in {{ $place }}"></div>
                 @if ($mapPins->isEmpty())
