@@ -1,66 +1,84 @@
-{{-- The public site header. Every public page uses this one, so the menu is the same everywhere. --}}
+{{--
+    The public site header, from the Narrandjeri venue page design (TDC001 / TDC002).
+    Every public page uses it, so the menu is the same everywhere. Below 1060px the
+    links fold into the Menu button; below 640px "Sign in" moves into the menu too.
+    A page that isn't built yet links to its "Coming soon" page (ComingSoonController).
+--}}
 @php
-    $nav = [
-        'home' => ['Home', request()->routeIs('home')],
-        'play' => ['Play', request()->routeIs('play', 'play.*')],
-        'explore.clubs' => ['Clubs', request()->routeIs('explore.clubs', 'explore.club')],
-        'explore.venues' => ['Venues', request()->routeIs('explore.venues', 'explore.venue')],
-        'explore.coaches' => ['Coaches', request()->routeIs('explore.coaches')],
-    ];
+    $soon = fn (string $page) => [route('soon', $page), request()->routeIs('soon') && request()->route('page') === $page];
     // rescue: this header is on every public page, so a database that isn't migrated yet mustn't break it.
-    if (rescue(fn () => \App\Models\Article::live()->exists(), false, report: false)) {
-        $nav['university'] = ['Learn', request()->routeIs('university', 'university.*')];
-    }
-    preg_match('/^(.*\S)(\s+\S+|[A-Z][^A-Z\s]*)$/u', config('app.name'), $name);
+    $learn = rescue(fn () => \App\Models\Article::live()->exists(), false, report: false)
+        ? [route('university'), request()->routeIs('university', 'university.*')]
+        : $soon('guides');
+
+    // Label => [address, is this the current page].
+    $nav = [
+        // Venue pages and the venue list sit under "Find play", as in the design.
+        'Find play' => [route('play'), request()->routeIs('play', 'play.*', 'explore.venues', 'explore.venue')],
+        'Clubs' => [route('explore.clubs'), request()->routeIs('explore.clubs', 'explore.club')],
+        'Coaches' => [route('explore.coaches'), request()->routeIs('explore.coaches')],
+        'Calendar' => $soon('calendar'),
+        'Learn' => $learn,
+        'Gear' => $soon('gear'),
+    ];
+    $forClubs = route('home').'#for-clubs';
 @endphp
 
-<header class="border-b border-line bg-white" x-data="{ open: false }" @spa-navigated.window="open = false">
-    <div class="site-wrap flex min-h-20 flex-wrap items-center gap-x-6 gap-y-2 py-3">
-        <a href="{{ route('home') }}" class="flex items-center gap-2.5 no-underline" aria-label="{{ config('app.name') }} home">
-            @if (config('app.logo'))
-                <img src="{{ asset(config('app.logo')) }}" alt="" class="size-10 rounded-xl object-contain">
-            @else
-                <svg width="56" height="40" viewBox="0 0 56 40" aria-hidden="true">
-                    <path d="M6 34 Q28 -6 50 34" fill="none" stroke="#5DC293" stroke-width="3" stroke-linecap="round" stroke-dasharray="0.1 6" />
-                    <line x1="28" y1="22" x2="28" y2="35" stroke="#0F1B2D" stroke-width="3" stroke-linecap="round" />
-                    <line x1="3" y1="36" x2="53" y2="36" stroke="#0F1B2D" stroke-width="3" stroke-linecap="round" />
-                    <circle cx="28" cy="11" r="6" fill="#FFC93C" />
-                </svg>
-            @endif
-            <span class="flex flex-col font-display text-xl leading-[18px] font-bold">
-                @if ($name)
-                    <span class="text-court">{{ $name[1] }}</span><span class="text-navy">{{ trim($name[2]) }}</span>
-                @else
-                    <span class="text-court">{{ config('app.name') }}</span>
-                @endif
-            </span>
-        </a>
+<header class="sticky top-0 z-30 border-b border-line bg-white" x-data="{ open: false }" @spa-navigated.window="open = false" @keydown.escape.window="open = false">
+    <div class="site-wrap flex h-[60px] items-center justify-between gap-8 sm:h-[72px] min-[1061px]:justify-start">
+        <x-site.logo />
 
-        <button type="button" class="ml-auto grid size-11 place-items-center rounded-xl text-navy sm:hidden" @click="open = ! open" :aria-expanded="open" aria-label="Menu">
-            <x-icon name="menu" class="size-6" />
-        </button>
-
-        <nav id="site-nav" data-swap aria-label="Main" class="hidden w-full flex-col gap-1 sm:flex sm:w-auto sm:flex-1 sm:flex-row sm:flex-wrap" :class="open && '!flex'">
-            @foreach ($nav as $route => [$label, $active])
-                <a href="{{ route($route) }}" @class([
-                    'rounded-xl px-3.5 py-2.5 font-bold no-underline',
-                    'bg-court-soft text-court-deep' => $active,
-                    'text-navy hover:text-court' => ! $active,
+        <nav id="site-nav" data-swap aria-label="Main" class="hidden flex-1 gap-1 min-[1061px]:flex">
+            @foreach ($nav as $label => [$href, $active])
+                <a href="{{ $href }}" @class([
+                    'px-3 py-2 font-bold text-navy no-underline',
+                    'rounded-none shadow-[inset_0_-3px_0_var(--color-court)]' => $active,
+                    'rounded-lg hover:bg-court-soft' => ! $active,
                 ]) @if ($active) aria-current="page" @endif>{{ $label }}</a>
             @endforeach
         </nav>
 
-        <div id="site-account" data-swap class="hidden gap-2 sm:flex" :class="open && '!flex'">
+        <div id="site-account" data-swap class="flex items-center gap-4">
+            <a href="{{ $forClubs }}" class="hidden font-bold text-navy no-underline hover:text-court min-[1061px]:inline">For clubs</a>
             @auth
                 @if (auth()->user()->isStaff())
-                    <a href="{{ route('dashboard') }}" data-reload class="site-btn-outline">Admin</a>
+                    <a href="{{ route('dashboard') }}" data-reload class="site-btn-outline hidden min-h-11 px-[18px] sm:inline-flex">Admin</a>
                 @else
-                    <a href="{{ route('account') }}" @class(['site-btn-outline', 'site-chip-on' => request()->routeIs('account', 'manage.*', 'claims.*')])>My account</a>
+                    <a href="{{ route('account') }}" class="site-btn-outline hidden min-h-11 px-[18px] sm:inline-flex">My account</a>
                 @endif
             @else
-                <a href="{{ route('login') }}" @class(['site-btn-outline', 'site-chip-on' => request()->routeIs('login')])>Log in</a>
-                <a href="{{ route('register') }}" class="site-btn-primary">Register</a>
+                <a href="{{ route('login') }}" class="site-btn-outline hidden min-h-11 px-[18px] sm:inline-flex">Sign in</a>
             @endauth
+            <button type="button" class="inline-flex h-11 items-center gap-2 rounded-xl border-2 border-line-strong bg-white px-3.5 font-bold text-court min-[1061px]:hidden"
+                @click="open = ! open" :aria-expanded="open.toString()" aria-controls="site-menu" aria-expanded="false">
+                <span x-text="open ? 'Close' : 'Menu'">Menu</span>
+            </button>
         </div>
+    </div>
+
+    {{-- The folded menu for tablets and phones. --}}
+    <div id="site-menu" data-swap x-show="open" x-cloak x-transition.opacity.duration.150ms class="border-t border-line bg-white min-[1061px]:hidden">
+        <nav aria-label="Main" class="site-wrap grid gap-1 py-3">
+            @foreach ($nav as $label => [$href, $active])
+                <a href="{{ $href }}" @class([
+                    'rounded-lg px-3 py-3 text-lg font-bold no-underline',
+                    'bg-court-soft text-court-deep' => $active,
+                    'text-navy hover:bg-court-soft' => ! $active,
+                ]) @if ($active) aria-current="page" @endif>{{ $label }}</a>
+            @endforeach
+            <a href="{{ $forClubs }}" class="rounded-lg px-3 py-3 text-lg font-bold text-navy no-underline hover:bg-court-soft">For clubs</a>
+            <div class="mt-2 flex flex-wrap gap-2 border-t border-line pt-4 pb-1">
+                @auth
+                    @if (auth()->user()->isStaff())
+                        <a href="{{ route('dashboard') }}" data-reload class="site-btn-outline flex-1">Admin</a>
+                    @else
+                        <a href="{{ route('account') }}" class="site-btn-outline flex-1">My account</a>
+                    @endif
+                @else
+                    <a href="{{ route('login') }}" class="site-btn-outline flex-1">Sign in</a>
+                    <a href="{{ route('register') }}" class="site-btn-primary flex-1">Register</a>
+                @endauth
+            </div>
+        </nav>
     </div>
 </header>

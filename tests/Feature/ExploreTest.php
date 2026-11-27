@@ -102,6 +102,57 @@ class ExploreTest extends TestCase
         $this->get('/explore/venues/secret-draft-venue')->assertNotFound();
     }
 
+    /** The Narrandjeri layout: everything on the page comes from the venue and its clubs. */
+    public function test_venue_page_follows_the_new_design(): void
+    {
+        Venue::create(['name' => 'Tuggeranong Courts', 'suburb' => 'Greenway', 'state' => 'ACT', 'latitude' => -35.42, 'longitude' => 149.13, 'record_status' => 'checked', 'status' => 'published']);
+
+        $this->get('/explore/venues/pickledome')->assertOk()
+            // The new header and the venue under "Find play".
+            ->assertSee('Find play')
+            ->assertSee('For clubs')
+            ->assertSee('Sign in')
+            // At a glance and prices, in whole dollars.
+            ->assertSeeText('$14 a session')
+            ->assertSeeText('From $25 an hour')
+            // Answers built from the data.
+            ->assertSeeText('Yes. Pickleball ACT’s sessions are open to non-members for $14.')
+            ->assertSeeText('Yes, from $25 an hour. Contact the venue to book.')
+            ->assertSeeText('No. The courts here are indoors, so you can play in any weather.')
+            // Unknown details are flagged, not guessed.
+            ->assertSeeText('Surface: not confirmed')
+            // Nearby: the close venue with its distance, not the one in Darwin.
+            ->assertSeeText('Other pickleball venues near Fadden')
+            ->assertSeeText('Tuggeranong Courts')
+            ->assertSeeText('1.1 km')
+            ->assertDontSee('Darwin Waterfront')
+            // "Report a mistake" files a report against this venue.
+            ->assertSee('name="kind" value="incorrect_details"', false)
+            ->assertSee('name="venue" value="pickledome"', false)
+            ->assertSee('Claim your venue page');
+
+        $this->post('/reports', ['kind' => 'incorrect_details', 'venue' => 'pickledome', 'details' => 'There are 12 courts now.'])
+            ->assertRedirect()->assertSessionHas('report_sent');
+        $this->assertSame($this->dome->id, \App\Models\ListingReport::sole()->reportable_id);
+    }
+
+    /** Header and footer link to every page in the design; one not built yet says "Coming soon". */
+    public function test_menu_pages_not_built_yet_say_coming_soon(): void
+    {
+        $home = $this->get('/')->assertOk();
+        foreach (['/calendar', '/gear', '/sessions', '/find-my-level', '/guides', '/rules', '/contact', '/privacy', '/terms'] as $path) {
+            $home->assertSee('href="'.url($path).'"', false);
+
+            $this->get($path)->assertOk()
+                ->assertSee('Coming soon')
+                ->assertSee('<meta name="robots" content="noindex, follow">', false);
+        }
+
+        $this->get('/calendar')->assertSee('<h1 id="soon-h" class="mt-2 font-display text-4xl leading-[42px] font-bold sm:text-5xl sm:leading-[52px]">Calendar</h1>', false)
+            ->assertSee('aria-current="page"', false);
+        $this->get('/not-a-page')->assertNotFound();
+    }
+
     public function test_drafts_are_hidden_from_visitors_and_their_venues_from_clubs(): void
     {
         $this->act->venues()->attach(Venue::firstWhere('name', 'Secret Draft Venue'));

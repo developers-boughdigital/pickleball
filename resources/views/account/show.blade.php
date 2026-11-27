@@ -38,7 +38,7 @@
                 <p class="mt-2 text-muted">
                     None yet. Run a club or manage a venue? Find it on
                     <a href="{{ route('explore.clubs') }}" class="site-link">Clubs</a> or <a href="{{ route('explore.venues') }}" class="site-link">Venues</a>
-                    and press “Claim this listing”.
+                    and press “Claim your club page” or “Claim your venue page”.
                 </p>
             @endforelse
         </section>

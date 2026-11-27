@@ -161,8 +161,13 @@
     }
 
     /* Public site */
+    /* The header sticks to the top, so jumping to #a-section leaves room for it. */
+    html:has(body[data-layout='site']) {
+        scroll-padding-top: 88px;
+    }
+
     .site-wrap {
-        @apply mx-auto w-full max-w-[1200px] px-4 sm:px-6;
+        @apply mx-auto w-full max-w-[1240px] px-4 sm:px-6;
     }
 
     .site-card {
@@ -223,6 +228,141 @@
 
     .site-link {
         @apply font-bold text-court hover:text-court-deep hover:underline;
+    }
+
+    /* Venue page (resources/views/explore/venue.blade.php), from the Narrandjeri design. */
+    .venue-h2 {
+        @apply font-display text-[28px] leading-[34px] font-bold text-balance sm:text-4xl sm:leading-[42px];
+    }
+
+    /* At a glance: four columns, two on tablets, a swipeable row on phones. */
+    .venue-glance {
+        @apply flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] sm:grid sm:grid-cols-2 sm:overflow-visible lg:grid-cols-4;
+    }
+
+    .venue-glance > a {
+        @apply grid flex-none snap-start gap-0.5 border-r border-line py-3.5 pr-4 mr-4 whitespace-nowrap text-navy no-underline sm:py-[18px] sm:pr-5 sm:mr-5 sm:whitespace-normal;
+    }
+
+    .venue-glance > a:last-child {
+        @apply mr-0 border-r-0;
+    }
+
+    @media (min-width: 640px) and (max-width: 1023px) {
+        .venue-glance > a:nth-child(2n) {
+            @apply mr-0 border-r-0;
+        }
+
+        .venue-glance > a:nth-child(n + 3) {
+            @apply border-t;
+        }
+    }
+
+    .venue-way {
+        @apply grid items-baseline gap-1 border-b border-line py-3.5 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1.3fr)_auto] sm:gap-x-6 sm:py-[18px];
+    }
+
+    .venue-way h3 {
+        @apply font-display text-[22px] leading-7 font-bold;
+    }
+
+    .venue-kv > div,
+    .venue-facts > div {
+        @apply flex justify-between gap-3 border-b border-line py-2;
+    }
+
+    .venue-kv dd,
+    .venue-facts dd {
+        @apply text-right font-bold;
+    }
+
+    .venue-unknown {
+        @apply font-normal! text-[#b45309];
+    }
+
+    .venue-action {
+        @apply grid cursor-pointer justify-items-center gap-1 border-l border-line bg-white px-1 pt-3 pb-2.5 text-sm leading-[18px] font-bold text-court no-underline first:border-l-0 hover:bg-court-soft;
+    }
+
+    /* Nearby: the venue as a dot, a line, and a distance pill above each card. */
+    .venue-near {
+        container-type: inline-size;
+    }
+
+    .venue-near-from {
+        @apply mb-1.5 font-bold;
+    }
+
+    .venue-near-line {
+        @apply relative grid gap-5 pt-11;
+        grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+    }
+
+    .venue-near-line::before {
+        @apply absolute top-14 right-0 left-2.5 h-[3px] rounded-sm bg-court;
+        content: '';
+    }
+
+    .venue-near-home {
+        @apply absolute top-[46px] left-0 z-[1] size-[22px] rounded-full bg-navy shadow-[0_0_0_5px_var(--color-court-soft)];
+    }
+
+    .venue-near-mark {
+        @apply relative flex h-10 justify-center;
+    }
+
+    .venue-near-mark b {
+        @apply absolute -top-11 rounded-full bg-court px-3.5 py-0.5 font-display text-[22px] leading-7 whitespace-nowrap text-white tabular-nums;
+    }
+
+    .venue-near-mark i {
+        @apply absolute top-0.5 z-[1] size-5 rounded-full border-[3px] border-court bg-white;
+    }
+
+    .venue-near-mark::after {
+        @apply absolute top-[22px] h-[18px] w-0.5 bg-court;
+        content: '';
+    }
+
+    .venue-near-cards {
+        @apply grid gap-5;
+        grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+    }
+
+    .venue-near-card {
+        @apply grid grid-rows-[auto_1fr] overflow-hidden rounded-xl border border-line bg-white text-navy no-underline hover:border-court;
+    }
+
+    .venue-near-art svg {
+        @apply block h-36 w-full;
+    }
+
+    .venue-near-km {
+        @apply hidden;
+    }
+
+    /* Narrow: drop the line, stack the cards with the picture on the left. */
+    @container (max-width: 820px) {
+        .venue-near-line,
+        .venue-near-from {
+            @apply hidden;
+        }
+
+        .venue-near-cards {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .venue-near-card {
+            @apply grid-rows-none grid-cols-[88px_minmax(0,1fr)] sm:grid-cols-[110px_minmax(0,1fr)];
+        }
+
+        .venue-near-art svg {
+            @apply aspect-auto h-full;
+        }
+
+        .venue-near-km {
+            @apply block;
+        }
     }
 }
 

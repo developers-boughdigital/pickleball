@@ -59,7 +59,7 @@ class ClaimTest extends TestCase
     public function test_the_club_page_offers_a_claim_and_guests_sign_in_first(): void
     {
         $this->get('/explore/clubs/banyule-pickleball-club')
-            ->assertSee('Run this club?')
+            ->assertSee('Claim your club page')
             ->assertSee('href="'.url('/claim/club/banyule-pickleball-club').'"', false);
 
         // A guest is asked to sign in, and registering brings them back to the form.
@@ -99,7 +99,7 @@ class ClaimTest extends TestCase
 
         $this->club->update(['status' => 'published', 'listing_status' => 'suspended']);
         $this->claim($sam)->assertSessionHasErrors('claim');
-        $this->get('/explore/clubs/banyule-pickleball-club')->assertDontSee('Run this club?');
+        $this->get('/explore/clubs/banyule-pickleball-club')->assertDontSee('Claim your club page');
 
         $this->club->update(['listing_status' => 'claimed']);
         $this->claim($sam)->assertSessionHasErrors('claim');
@@ -208,7 +208,7 @@ class ClaimTest extends TestCase
         $venue = Venue::create(['name' => 'Pickledome', 'suburb' => 'Fadden', 'state' => 'ACT', 'record_status' => 'checked', 'status' => 'published']);
         $kim = User::factory()->create();
 
-        $this->get('/explore/venues/pickledome')->assertSee('Manage this venue?');
+        $this->get('/explore/venues/pickledome')->assertSee('Claim your venue page');
         $this->claim($kim, $venue, ['role_stated' => 'Venue manager'])->assertRedirect('/account');
         $this->actingAs($this->admin)->post('/admin/claims/'.ListingClaim::sole()->id.'/approve');
 

@@ -132,7 +132,7 @@
                         <span class="shrink-0 text-xs text-slate-500">{{ $claim->created_at->diffForHumans(short: true) }}</span>
                     </a>
                 @empty
-                    <p class="mt-1.5 text-sm text-slate-500">No claims yet. They come from “Claim this listing” on club and venue pages.</p>
+                    <p class="mt-1.5 text-sm text-slate-500">No claims yet. They come from “Claim your page” on club and venue pages.</p>
                 @endforelse
             </div>
         </div>

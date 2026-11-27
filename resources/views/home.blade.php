@@ -67,7 +67,7 @@
     </section>
 
     {{-- For club committees and venue staff: find your listing, then "Claim this listing" on its page. --}}
-    <section class="site-wrap pb-16">
+    <section id="for-clubs" class="site-wrap pb-16">
         <div class="flex flex-wrap items-center justify-between gap-6 rounded-[20px] bg-navy p-8 text-white sm:p-10">
             <div class="max-w-[620px]">
                 <h2 class="font-display text-4xl leading-[42px] font-bold">Run a club or a venue?</h2>

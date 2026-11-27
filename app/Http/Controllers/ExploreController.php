@@ -119,7 +119,29 @@ class ExploreController extends Controller
 
         $venue->load(['clubs' => fn ($query) => $query->visible($drafts)->orderByDesc('club_venue.is_primary')->orderBy('name')]);
 
-        return view('explore.venue', ['venue' => $venue, 'drafts' => $drafts]);
+        return view('explore.venue', [
+            'venue' => $venue,
+            'drafts' => $drafts,
+            'nearby' => $this->nearbyVenues($venue, $drafts),
+            // "Pickleball by state" at the foot of the page.
+            'states' => Venue::query()->visible($drafts)->whereNotNull('state')
+                ->selectRaw('state, count(*) as total')->groupBy('state')->orderByDesc('total')->pluck('total', 'state'),
+        ]);
+    }
+
+    /** The three closest other venues, nearest first, each with its distance (distanceKm()). */
+    private function nearbyVenues(Venue $venue, bool $drafts): Collection
+    {
+        if ($venue->latitude === null || $venue->longitude === null) {
+            return collect();
+        }
+
+        return Venue::query()->visible($drafts)->whereKeyNot($venue->getKey())
+            ->whereNotNull('latitude')->whereNotNull('longitude')
+            ->select('*')->selectRaw($this->distanceSql(['lat' => $venue->latitude, 'lng' => $venue->longitude]).' as distance')
+            ->orderBy('distance')->limit(3)->get()
+            // Over 50 km away isn't "near" any more.
+            ->filter(fn (Venue $other) => $other->distanceKm() <= 50)->values();
     }
 
     private function list(Request $request, string $tab): View

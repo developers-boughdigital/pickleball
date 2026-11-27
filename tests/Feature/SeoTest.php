@@ -66,7 +66,7 @@ class SeoTest extends TestCase
             ->assertSee('<title>Pickledome pickleball courts, Fadden · '.config('app.name').'</title>', false)
             ->assertSee('<link rel="canonical" href="'.url('/explore/venues/pickledome').'">', false)
             ->assertSee('<meta name="robots" content="index, follow, max-image-preview:large">', false)
-            ->assertSeeInOrder(['Home', 'Venues', 'Pickledome']);
+            ->assertSeeInOrder(['Home', 'Play', 'Australian Capital Territory', 'Canberra', 'Tuggeranong', 'Fadden', 'Pickledome']);
         $graph = $this->graph($response);
 
         $place = $graph['SportsActivityLocation'];
@@ -76,7 +76,7 @@ class SeoTest extends TestCase
         $this->assertSame(['Lights', 'Toilets'], array_column($place['amenityFeature'], 'name'));
         $this->assertSame('02 6100 0000', $place['telephone']);
         $this->assertSame(['@id' => $place['@id']], $graph['WebPage']['mainEntity']);
-        $this->assertSame(['Home', 'Venues', 'Pickledome'], array_column($graph['BreadcrumbList']['itemListElement'], 'name'));
+        $this->assertSame(['Home', 'Play', 'Australian Capital Territory', 'Canberra', 'Tuggeranong', 'Fadden', 'Pickledome'], array_column($graph['BreadcrumbList']['itemListElement'], 'name'));
     }
 
     public function test_club_page_is_a_sports_club(): void

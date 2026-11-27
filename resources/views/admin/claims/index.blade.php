@@ -104,7 +104,7 @@
             </article>
         @empty
             <div class="card px-4 py-10 text-center text-sm text-slate-500">
-                {{ $status === 'pending' ? 'No claims waiting. They arrive from the “Claim this listing” button on club and venue pages.' : 'None here yet.' }}
+                {{ $status === 'pending' ? 'No claims waiting. They arrive from the “Claim your page” button on club and venue pages.' : 'None here yet.' }}
             </div>
         @endforelse
     </div>

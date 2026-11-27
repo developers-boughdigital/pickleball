@@ -16,6 +16,7 @@ use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Admin\LocationController as AdminLocationController;
 use App\Http\Controllers\Admin\ListingReportController as AdminListingReportController;
+use App\Http\Controllers\ComingSoonController;
 use App\Http\Controllers\ExploreController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ListingReportController;
@@ -34,6 +35,9 @@ use App\Models\Role;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
+
+// Menu pages that aren't built yet ("Coming soon"), each at its final address: route('soon', 'calendar') is /calendar.
+Route::get('{page}', ComingSoonController::class)->whereIn('page', array_keys(ComingSoonController::PAGES))->name('soon');
 
 // Location pages: /play/{state}/{city}/{council}/{suburb}/, each level a real page.
 Route::controller(LocationController::class)->prefix('play')->name('play')->group(function () {
