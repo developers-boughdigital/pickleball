@@ -12,6 +12,7 @@ use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
 use App\Models\Venue;
+use App\Support\Articles\Studio;
 use App\Support\Geography;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -25,6 +26,11 @@ class DashboardController extends Controller
         // Players and club people have their own page; the overview is for staff.
         if (! $request->user()->isStaff()) {
             return redirect()->route('account');
+        }
+
+        // Writers and editors whose work is all articles go straight to a separate studio.
+        if (Studio::onlyStudio($request->user())) {
+            return redirect()->route('admin.articles.index');
         }
 
         $hour = now()->hour;

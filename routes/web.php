@@ -33,6 +33,8 @@ use App\Http\Controllers\Admin\ArticleTaxonomyController;
 use App\Http\Controllers\Admin\EditorialCalendarController;
 use App\Http\Controllers\UniversityController;
 use App\Models\Role;
+use App\Support\Articles\Studio;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
@@ -121,7 +123,41 @@ Route::middleware('auth')->group(function () {
         Route::post('claims/{claim}/approve', [AdminClaimController::class, 'approve'])->middleware('permission:claims.decide')->name('claims.approve');
         Route::post('claims/{claim}/reject', [AdminClaimController::class, 'reject'])->middleware('permission:claims.decide')->name('claims.reject');
 
-        // The article studio. Calendar, categories and tags come before the resource, so "calendar" isn't read as an article id.
+        Route::controller(ImportController::class)->group(function () {
+            Route::get('import', 'index')->name('import');
+            Route::post('import', 'store')->name('import.store');
+            Route::get('import/template/{type}', 'template')->name('import.template');
+            Route::get('import/club-venue/export', 'export')->name('import.club-venue-export');
+        });
+
+        Route::get('seo', [SeoController::class, 'index'])->middleware('permission:settings.view')->name('seo');
+        Route::post('seo', [SeoController::class, 'store'])->middleware('permission:settings.update')->name('seo.store');
+        Route::put('seo/{pageMeta}', [SeoController::class, 'update'])->middleware('permission:settings.update')->name('seo.update');
+        Route::delete('seo/{pageMeta}', [SeoController::class, 'destroy'])->middleware('permission:settings.update')->name('seo.destroy');
+
+        Route::get('settings', [SettingController::class, 'edit'])->middleware('permission:settings.view')->name('settings');
+        Route::put('settings', [SettingController::class, 'update'])->middleware('permission:settings.update')->name('settings.update');
+        // Where the article studio lives: only the Platform admin decides.
+        Route::put('settings/studio', [SettingController::class, 'updateStudio'])->middleware('role:'.Role::SUPER_ADMIN)->name('settings.studio');
+        Route::post('settings/ai-test', [SettingController::class, 'testAi'])->middleware(['permission:settings.update', 'throttle:20,1'])->name('settings.ai-test');
+
+        Route::middleware('role:'.Role::SUPER_ADMIN)->controller(DatabaseController::class)->group(function () {
+            Route::get('database', 'index')->name('database');
+            Route::post('database/migrate', 'migrate')->name('database.migrate');
+            Route::post('database/rollback', 'rollback')->name('database.rollback');
+            Route::post('database/rollback-migration', 'rollbackMigration')->name('database.rollback-migration');
+            Route::post('database/seed', 'seed')->name('database.seed');
+        });
+    });
+
+    /*
+     * The article studio. Inside the main dashboard it's /admin/articles; as a dashboard of its
+     * own it's /{address}/articles, with the address and the roles that may open it set by the
+     * Platform admin (System Settings › Article studio dashboard). Route names stay admin.articles.*
+     * either way, so every link follows. Settings are read before the routes (AppServiceProvider).
+     */
+    Route::prefix(Studio::prefix())->name('admin.')->middleware('studio')->group(function () {
+        // Calendar, categories and tags come before the resource, so "calendar" isn't read as an article id.
         Route::controller(EditorialCalendarController::class)->prefix('articles/calendar')->name('articles.calendar')->group(function () {
             Route::get('/', 'index')->middleware('permission:articles.view');
             Route::post('/', 'store')->middleware('permission:articles.update')->name('.store');
@@ -157,31 +193,14 @@ Route::middleware('auth')->group(function () {
         Route::get('articles/{article}/revisions', [ArticleController::class, 'revisions'])->name('articles.revisions');
         Route::post('articles/{article}/revisions/{revision}/restore', [ArticleController::class, 'restore'])->name('articles.restore');
         Route::resource('articles', ArticleController::class)->except('show');
-
-        Route::controller(ImportController::class)->group(function () {
-            Route::get('import', 'index')->name('import');
-            Route::post('import', 'store')->name('import.store');
-            Route::get('import/template/{type}', 'template')->name('import.template');
-            Route::get('import/club-venue/export', 'export')->name('import.club-venue-export');
-        });
-
-        Route::get('seo', [SeoController::class, 'index'])->middleware('permission:settings.view')->name('seo');
-        Route::post('seo', [SeoController::class, 'store'])->middleware('permission:settings.update')->name('seo.store');
-        Route::put('seo/{pageMeta}', [SeoController::class, 'update'])->middleware('permission:settings.update')->name('seo.update');
-        Route::delete('seo/{pageMeta}', [SeoController::class, 'destroy'])->middleware('permission:settings.update')->name('seo.destroy');
-
-        Route::get('settings', [SettingController::class, 'edit'])->middleware('permission:settings.view')->name('settings');
-        Route::put('settings', [SettingController::class, 'update'])->middleware('permission:settings.update')->name('settings.update');
-        Route::post('settings/ai-test', [SettingController::class, 'testAi'])->middleware(['permission:settings.update', 'throttle:20,1'])->name('settings.ai-test');
-
-        Route::middleware('role:'.Role::SUPER_ADMIN)->controller(DatabaseController::class)->group(function () {
-            Route::get('database', 'index')->name('database');
-            Route::post('database/migrate', 'migrate')->name('database.migrate');
-            Route::post('database/rollback', 'rollback')->name('database.rollback');
-            Route::post('database/rollback-migration', 'rollbackMigration')->name('database.rollback-migration');
-            Route::post('database/seed', 'seed')->name('database.seed');
-        });
     });
+
+    if (Studio::separate()) {
+        // The dashboard's own address opens its article list; old /admin/articles links follow it.
+        Route::get(Studio::path(), fn () => redirect()->route('admin.articles.index'))->middleware('studio')->name('studio.home');
+        Route::get('admin/articles/{rest?}', fn (Request $request, ?string $rest = null) => redirect(url(Studio::path().'/articles'.($rest ? '/'.$rest : '')).($request->getQueryString() ? '?'.$request->getQueryString() : '')))
+            ->where('rest', '.*');
+    }
 
     Route::post('logout', LogoutController::class)->name('logout');
 });

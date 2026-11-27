@@ -4,8 +4,11 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
+use App\Models\Role;
 use App\Models\Setting;
 use App\Support\Articles\Ai;
+use App\Support\Articles\Studio;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Validation\Rule;
 use DateTimeZone;
@@ -24,7 +27,57 @@ class SettingController extends Controller
             'settings' => $this->current(),
             'timezones' => DateTimeZone::listIdentifiers(),
             'googleCallback' => route('auth.google.callback'),
+            // For the Platform admin's "Article studio dashboard" card.
+            'studio' => [
+                'separate' => Studio::separate(),
+                'path' => Studio::path(),
+                'roles' => Studio::roles(),
+                'allRoles' => Role::where('name', '!=', Role::SUPER_ADMIN)->with('permissions:id,name')->orderBy('name')->get(),
+            ],
         ]);
+    }
+
+    /**
+     * Where the article studio lives: in the main dashboard, or as a dashboard of
+     * its own at an address the Platform admin picks, for the roles they pick.
+     */
+    public function updateStudio(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'studio_mode' => ['required', Rule::in(['inside', 'separate'])],
+            'studio_path' => ['required_if:studio_mode,separate', 'nullable', 'string', 'max:30', 'regex:'.Studio::PATH_PATTERN, Rule::notIn(Studio::reserved())],
+            'studio_roles' => ['array'],
+            'studio_roles.*' => [Rule::exists('roles', 'name')],
+        ], [
+            'studio_path.regex' => 'Use lower-case letters, numbers and hyphens only, like “studio” or “newsroom”.',
+            'studio_path.not_in' => 'The site already uses that address. Pick another, like “studio” or “newsroom”.',
+        ], ['studio_path' => 'address']);
+
+        $before = ['mode' => Studio::separate() ? 'separate' : 'inside', 'path' => Studio::path(), 'roles' => Studio::roles()];
+        $after = [
+            'mode' => $data['studio_mode'],
+            'path' => Str::lower($data['studio_path'] ?? '') ?: Studio::path(),
+            'roles' => collect($data['studio_roles'] ?? [])->reject(fn ($role) => $role === Role::SUPER_ADMIN)->sort()->values()->all(),
+        ];
+
+        Setting::put(['studio_mode' => $after['mode'], 'studio_path' => $after['path'], 'studio_roles' => json_encode($after['roles'])]);
+        Setting::applyToConfig();
+
+        // The studio's addresses are set when the routes load, so a server that caches its routes rebuilds them.
+        if (app()->routesAreCached()) {
+            Artisan::call('route:cache');
+        }
+
+        $changes = collect($after)->map(fn ($value, $key) => ['from' => $before[$key], 'to' => $value])->reject(fn ($change) => $change['from'] === $change['to']);
+        if ($changes->isNotEmpty()) {
+            ActivityLog::record('settings.studio', $after['mode'] === 'separate' ? "Moved the article studio to /{$after['path']}" : 'Put the article studio back in the main dashboard', changes: $changes->all());
+        }
+
+        return redirect()->to(route('admin.settings').'#studio')->with('status', match (true) {
+            $changes->isEmpty() => 'Nothing to change.',
+            $after['mode'] === 'separate' => 'Saved. The article studio is now its own dashboard at '.url($after['path']).'.',
+            default => 'Saved. Articles are back in the main dashboard.',
+        });
     }
 
     public function update(Request $request): RedirectResponse

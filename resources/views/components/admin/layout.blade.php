@@ -5,7 +5,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ $title }} · {{ config('app.name') }}</title>
+    <title>{{ $title }} · {{ \App\Support\Articles\Studio::here() ? 'Article studio · ' : '' }}{{ config('app.name') }}</title>
     @if (config('app.logo'))
         <link rel="icon" href="{{ asset(config('app.logo')) }}">
     @endif
@@ -21,8 +21,9 @@
     </script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
+{{-- A separate article studio is its own layout, so moving to or from it loads the page in full (router.js). --}}
 <body
-    data-layout="admin"
+    data-layout="{{ \App\Support\Articles\Studio::here() ? 'studio' : 'admin' }}"
     x-data="adminLayout"
     @keydown.escape.window="sidebarOpen = false"
     @spa-navigated.window="sidebarOpen = false"

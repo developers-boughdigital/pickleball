@@ -220,4 +220,87 @@
             </x-admin.form-actions>
         @endif
     </form>
+
+    {{-- Where the article studio lives. Only the Platform admin sees and saves this (Admin\SettingController::updateStudio). --}}
+    @if (auth()->user()->hasRole(\App\Models\Role::SUPER_ADMIN))
+        {{-- One-line php here: a block below the one-liner further up would get paired with it by Blade. --}}
+        @php($studioMode = old('studio_mode', $studio['separate'] ? 'separate' : 'inside'))
+        @php($studioRoles = old('studio_roles', $studio['roles']))
+        @php($articleWords = ['articles.view' => 'see', 'articles.create' => 'write', 'articles.update' => 'edit', 'articles.publish' => 'publish', 'articles.delete' => 'delete'])
+        {{-- data-reload: the menu and the studio's addresses change, so the page loads in full. --}}
+        <form id="studio" method="POST" action="{{ route('admin.settings.studio') }}" data-reload class="mt-4 scroll-mt-4"
+            x-data="{ mode: @js($studioMode), path: @js(old('studio_path', $studio['path'])) }">
+            @csrf
+            @method('PUT')
+            <section class="card p-4 sm:p-5">
+                <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+                    <h2 class="text-sm font-semibold">Article studio dashboard</h2>
+                    <span class="badge-muted">Platform admin only</span>
+                </div>
+                <p class="mb-3 text-sm text-slate-500">Where people write and publish articles. Everything in it moves together: articles, new article, calendar, categories, tags and studio settings.</p>
+
+                <div class="grid gap-2 sm:grid-cols-2">
+                    <label class="flex cursor-pointer gap-3 rounded-lg border p-3 text-sm" :class="mode === 'inside' ? 'border-brand-400 bg-brand-50/50' : 'border-slate-200'">
+                        <input type="radio" name="studio_mode" value="inside" x-model="mode" class="mt-0.5">
+                        <span>
+                            <span class="block font-semibold">Part of the main dashboard</span>
+                            <span class="text-slate-500">“Articles” in this menu, at {{ url('admin/articles') }}. Who sees what follows each role’s permissions.</span>
+                        </span>
+                    </label>
+                    <label class="flex cursor-pointer gap-3 rounded-lg border p-3 text-sm" :class="mode === 'separate' ? 'border-brand-400 bg-brand-50/50' : 'border-slate-200'">
+                        <input type="radio" name="studio_mode" value="separate" x-model="mode" class="mt-0.5">
+                        <span>
+                            <span class="block font-semibold">A separate dashboard</span>
+                            <span class="text-slate-500">Its own address and its own menu with only the studio, for the roles you pick below.</span>
+                        </span>
+                    </label>
+                </div>
+
+                <div x-show="mode === 'separate'" x-cloak class="mt-4 space-y-4">
+                    <div>
+                        <label for="studio_path" class="text-sm font-medium">Address</label>
+                        <div class="mt-1 flex max-w-md items-center overflow-hidden rounded-lg border border-slate-200 bg-white focus-within:border-brand-400 focus-within:ring-2 focus-within:ring-brand-100">
+                            <span class="shrink-0 bg-slate-50 px-2.5 py-1.5 text-sm text-slate-500">{{ url('/') }}/</span>
+                            <input id="studio_path" name="studio_path" x-model="path" maxlength="30" class="h-8 min-w-0 flex-1 border-0 px-2 text-sm focus:ring-0 focus:outline-none" placeholder="studio" autocomplete="off">
+                        </div>
+                        <p class="mt-1 text-xs text-slate-500">Lower-case letters, numbers and hyphens. Articles will be at <span class="font-mono" x-text="@js(url('/')) + '/' + (path || 'studio') + '/articles'"></span>. Old /admin/articles links forward there.</p>
+                        @error('studio_path') <p class="mt-1 text-xs font-medium text-red-600">{{ $message }}</p> @enderror
+                    </div>
+
+                    <fieldset>
+                        <legend class="text-sm font-medium">Who can open it</legend>
+                        <p class="mt-0.5 text-xs text-slate-500">The Platform admin always can. What each person can do inside still comes from their role’s Articles permissions in <a href="{{ route('admin.roles.index') }}" class="underline">Roles & Permissions</a>.</p>
+                        <div class="mt-2 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+                            <label class="flex items-start gap-2.5 rounded-lg border border-slate-200 bg-slate-50 p-2.5 text-sm">
+                                <input type="checkbox" checked disabled class="mt-0.5 rounded border-slate-300">
+                                <span><span class="font-medium">{{ \App\Models\Role::SUPER_ADMIN }}</span><span class="block text-xs text-slate-500">Always, with everything</span></span>
+                            </label>
+                            @foreach ($studio['allRoles'] as $role)
+                                @php($can = collect($articleWords)->filter(fn ($word, $permission) => $role->permissions->contains('name', $permission)))
+                                <label class="flex cursor-pointer items-start gap-2.5 rounded-lg border border-slate-200 p-2.5 text-sm hover:bg-slate-50">
+                                    <input type="checkbox" name="studio_roles[]" value="{{ $role->name }}" @checked(in_array($role->name, $studioRoles)) class="mt-0.5 rounded border-slate-300">
+                                    <span class="min-w-0">
+                                        <span class="font-medium">{{ $role->name }}</span>
+                                        @if ($can->isEmpty())
+                                            <span class="block text-xs text-amber-700">No Articles permissions yet, so they’d see nothing. <a href="{{ route('admin.roles.edit', $role) }}" class="underline">Give it some</a></span>
+                                        @else
+                                            <span class="block text-xs text-slate-500">Can {{ $can->values()->join(', ', ' and ') }} articles · <a href="{{ route('admin.roles.edit', $role) }}" class="underline">Change</a></span>
+                                        @endif
+                                    </span>
+                                </label>
+                            @endforeach
+                        </div>
+                    </fieldset>
+                    <p class="rounded-lg bg-slate-50 p-3 text-xs text-slate-600">
+                        People whose roles only cover articles (writers and editors) land straight in the studio when they sign in.
+                        Others see an “Article studio” link in the main menu.
+                    </p>
+                </div>
+
+                <div class="mt-4 flex justify-end">
+                    <button class="btn-gold"><x-icon name="check" class="size-4" /> Save studio dashboard</button>
+                </div>
+            </section>
+        </form>
+    @endif
 </x-admin.layout>

@@ -38,6 +38,10 @@ class Setting extends Model
         'ai_key_groq' => 'services.ai.keys.groq',
         'ai_key_deepseek' => 'services.ai.keys.deepseek',
         'ai_key_custom' => 'services.ai.keys.custom',
+        // Where the article studio lives (Studio::separate()).
+        'studio_mode' => 'studio.mode',
+        'studio_path' => 'studio.path',
+        'studio_roles' => 'studio.roles',
     ];
 
     /** Stored encrypted with APP_KEY. */

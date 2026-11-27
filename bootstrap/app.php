@@ -28,6 +28,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role' => RoleMiddleware::class,
             'permission' => PermissionMiddleware::class,
+            'studio' => \App\Http\Middleware\EnsureStudioAccess::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
