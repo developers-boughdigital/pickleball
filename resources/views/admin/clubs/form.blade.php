@@ -14,7 +14,7 @@
 @endphp
 
 <x-admin.layout :title="$editing ? 'Edit '.$club->name : 'Add club'" :breadcrumb="['Clubs', $editing ? $club->name : 'Add club']">
-    <a href="{{ route('admin.clubs.index') }}" class="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-ink-950">
+    <a href="{{ route('admin.clubs.index') }}" class="inline-flex items-center gap-1 text-sm text-muted hover:text-ink-950">
         <x-icon name="chevron-left" class="size-4" /> Clubs
     </a>
 
@@ -32,8 +32,8 @@
         @endif
 
         <x-admin.form-heading icon="users">
-            <h1 class="truncate text-xl font-bold tracking-tight" x-text="name || 'New club'">{{ $club->name ?: 'New club' }}</h1>
-            <p class="truncate text-sm text-slate-500">
+            <h1 class="truncate font-display text-2xl leading-7 font-bold sm:text-[28px] sm:leading-8" x-text="name || 'New club'">{{ $club->name ?: 'New club' }}</h1>
+            <p class="truncate text-sm text-muted">
                 @if ($editing)
                     <span class="font-mono">/{{ $club->slug }}</span> · {{ $club->location() }}
                 @else
@@ -42,9 +42,9 @@
             </p>
         </x-admin.form-heading>
 
-        <section class="card p-4 sm:p-5">
-            <h2 class="mb-3 text-sm font-semibold">Club</h2>
-            <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <section class="card p-3 sm:p-4">
+            <h2 class="mb-3 font-display text-lg leading-6 font-bold">Club</h2>
+            <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 <div class="sm:col-span-2">
                     <x-admin.input name="name" label="Club name" icon="users" :value="$value('name')" x-model="name" required maxlength="255" placeholder="e.g. Pickleball ACT" />
                 </div>
@@ -61,9 +61,9 @@
             </div>
         </section>
 
-        <section class="card p-4 sm:p-5">
-            <h2 class="mb-3 text-sm font-semibold">Location & venues</h2>
-            <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <section class="card p-3 sm:p-4">
+            <h2 class="mb-3 font-display text-lg leading-6 font-bold">Location & venues</h2>
+            <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 <x-admin.input name="suburb" label="Suburb" :value="$value('suburb')" maxlength="100" />
                 <div class="grid grid-cols-2 gap-3">
                     <x-admin.field-select name="state" label="State" :options="Club::STATES" :selected="$value('state')" />
@@ -81,15 +81,15 @@
             </div>
         </section>
 
-        <section class="card p-4 sm:p-5">
-            <h2 class="mb-3 text-sm font-semibold">Play</h2>
-            <div class="space-y-4">
+        <section class="card p-3 sm:p-4">
+            <h2 class="mb-3 font-display text-lg leading-6 font-bold">Play</h2>
+            <div class="space-y-3">
                 <fieldset>
                     <legend class="mb-1.5 text-sm font-medium">Levels</legend>
                     <div class="flex flex-wrap gap-2">
                         @foreach (Club::LEVELS as $level => $label)
-                            <label class="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 px-3 py-1.5 text-sm has-checked:border-brand-300 has-checked:bg-brand-50">
-                                <input type="checkbox" name="levels[]" value="{{ $level }}" @checked(in_array($level, $levels)) class="rounded border-slate-300 accent-emerald-600">
+                            <label class="flex cursor-pointer items-center gap-2 rounded-lg border border-line px-3 py-1.5 text-sm has-checked:border-brand-300 has-checked:bg-brand-50">
+                                <input type="checkbox" name="levels[]" value="{{ $level }}" @checked(in_array($level, $levels)) class="rounded border-line-strong accent-emerald-600">
                                 {{ $label }}
                             </label>
                         @endforeach
@@ -97,7 +97,7 @@
                     @error('levels.*') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
                 </fieldset>
 
-                <div class="grid gap-4 sm:grid-cols-2">
+                <div class="grid gap-3 sm:grid-cols-2">
                     <x-admin.input name="session_types_text" label="Session types" :value="old('session_types_text', implode(', ', $club->session_types ?? []))" placeholder="social, competitive, womens" hint="Separated by commas." />
                     <x-admin.input name="leagues_text" label="Leagues" :value="$value('leagues_text')" maxlength="2000" placeholder="DUPR leagues, tournaments" />
                     <div class="sm:col-span-2">
@@ -119,9 +119,9 @@
             </div>
         </section>
 
-        <section class="card p-4 sm:p-5">
-            <h2 class="mb-3 text-sm font-semibold">Fees & booking</h2>
-            <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <section class="card p-3 sm:p-4">
+            <h2 class="mb-3 font-display text-lg leading-6 font-bold">Fees & booking</h2>
+            <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 <div>
                     <x-admin.input name="membership_fee" label="Membership (AUD per year)" type="number" step="0.01" min="0" :value="$dollars('membership_fee', 'membership_fee_cents')" placeholder="80.00" />
                     @error('membership_fee_cents') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
@@ -147,9 +147,9 @@
             </div>
         </section>
 
-        <section class="card p-4 sm:p-5">
-            <h2 class="mb-3 text-sm font-semibold">Contact & about</h2>
-            <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <section class="card p-3 sm:p-4">
+            <h2 class="mb-3 font-display text-lg leading-6 font-bold">Contact & about</h2>
+            <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 <div class="sm:col-span-2">
                     <x-admin.input name="email" label="Email" type="email" icon="mail" :value="$value('email')" maxlength="255" />
                 </div>
@@ -169,18 +169,18 @@
         <x-admin.seo-fields :listing="$club" :default-title="($club->name ?: 'Club name').($club->suburb ? ', '.$club->suburb : '')"
             :url="$editing ? route('explore.club', $club) : url('explore/clubs/…')" />
 
-        <section class="card p-4 sm:p-5">
-            <h2 class="mb-3 text-sm font-semibold">Verification & publishing</h2>
-            <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <section class="card p-3 sm:p-4">
+            <h2 class="mb-3 font-display text-lg leading-6 font-bold">Verification & publishing</h2>
+            <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 <x-admin.field-select name="record_status" label="Record status" :options="Club::RECORD_STATUSES" :selected="$value('record_status')" :placeholder="false" x-model="recordStatus" />
                 <div>
                     <x-admin.field-select name="status" label="Status" :options="Club::STATUSES" :selected="$value('status')" :placeholder="false" />
-                    <p x-show="recordStatus !== 'checked'" class="mt-1 text-xs text-slate-500">Can be published once the record status is Checked.</p>
+                    <p x-show="recordStatus !== 'checked'" class="mt-1 text-xs text-muted">Can be published once the record status is Checked.</p>
                 </div>
                 <x-admin.field-select name="claim_status" label="Claim status" :options="Club::CLAIM_STATUSES" :selected="$value('claim_status')" :placeholder="false" />
                 <div>
                     <x-admin.field-select name="listing_status" label="Listing status" :options="Club::LISTING_STATUSES" :selected="$value('listing_status') ?? 'unclaimed'" :placeholder="false" />
-                    <p class="mt-1 text-xs text-slate-500">Claims set this. Suspended stops claims and owner edits.</p>
+                    <p class="mt-1 text-xs text-muted">Claims set this. Suspended stops claims and owner edits.</p>
                 </div>
                 <x-admin.input name="profile_tier" label="Profile tier" type="number" min="1" max="9" :value="$value('profile_tier')" hint="1 basic, 2 enriched from the website." />
                 <x-admin.input name="source_type" label="Source type" :value="$value('source_type')" maxlength="255" placeholder="Own website" />
@@ -191,7 +191,7 @@
                 </div>
                 <x-admin.input name="checked_by" label="Checked by" :value="$value('checked_by')" maxlength="100" />
                 <div class="sm:col-span-2">
-                    <label for="enrichment_evidence" class="mb-1 block text-sm font-medium">Enrichment evidence <span class="text-xs font-normal text-slate-400">Admin only</span></label>
+                    <label for="enrichment_evidence" class="mb-1 block text-sm font-medium">Enrichment evidence <span class="text-xs font-normal text-line-strong">Admin only</span></label>
                     <textarea id="enrichment_evidence" name="enrichment_evidence" rows="3" maxlength="10000" class="field h-auto w-full py-2">{{ $value('enrichment_evidence') }}</textarea>
                     @error('enrichment_evidence') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
                 </div>

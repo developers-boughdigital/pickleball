@@ -6,14 +6,14 @@
 @endphp
 
 <x-admin.layout :title="$venue->name" :breadcrumb="['Venues', $venue->name]">
-    <a href="{{ route('admin.venues.index') }}" class="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-ink-950">
+    <a href="{{ route('admin.venues.index') }}" class="inline-flex items-center gap-1 text-sm text-muted hover:text-ink-950">
         <x-icon name="chevron-left" class="size-4" /> Venues
     </a>
 
-    <div class="mt-3 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+    <div class="mt-3 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <x-admin.form-heading icon="map-pin">
-            <h1 class="text-xl font-bold tracking-tight">{{ $venue->name }}</h1>
-            <p class="flex flex-wrap items-center gap-2 text-sm text-slate-500">
+            <h1 class="font-display text-2xl leading-7 font-bold sm:text-[28px] sm:leading-8">{{ $venue->name }}</h1>
+            <p class="flex flex-wrap items-center gap-2 text-sm text-muted">
                 <span class="font-mono">{{ $venue->ref }}</span>
                 <span class="{{ $venue->statusBadge() }}">{{ $venue->label('status') }}</span>
                 <span class="{{ $venue->recordStatusBadge() }}">{{ $venue->label('record_status') }}</span>
@@ -47,9 +47,9 @@
 
     <div class="mt-4 grid gap-3 xl:grid-cols-3">
         <div class="space-y-3 xl:col-span-2">
-            <section class="card p-4 sm:p-5">
+            <section class="card p-3 sm:p-4">
                 <div class="mb-3 flex items-center justify-between gap-3">
-                    <h2 class="text-sm font-semibold">Location</h2>
+                    <h2 class="font-display text-lg leading-6 font-bold">Location</h2>
                     @if ($venue->mapUrl())
                         <a href="{{ $venue->mapUrl() }}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-xs font-medium text-brand-600 hover:underline">
                             Open in Google Maps <x-icon name="external-link" class="size-3.5" />
@@ -64,8 +64,8 @@
                         'Coordinates' => $venue->latitude !== null ? "{$venue->latitude}, {$venue->longitude}" : null,
                         'Google place ID' => $venue->google_place_id,
                     ]) as $label => $text)
-                        <div class="flex justify-between gap-3 border-b border-slate-100 pb-2">
-                            <dt class="text-slate-500">{{ $label }}</dt>
+                        <div class="flex justify-between gap-3 border-b border-line pb-2">
+                            <dt class="text-muted">{{ $label }}</dt>
                             <dd class="truncate text-right">{{ $text }}</dd>
                         </div>
                     @endforeach
@@ -74,12 +74,12 @@
 
             <x-admin.location-pages :listing="$venue" />
 
-            <section class="card p-4 sm:p-5">
-                <h2 class="mb-3 text-sm font-semibold">Courts & facilities</h2>
+            <section class="card p-3 sm:p-4">
+                <h2 class="mb-3 font-display text-lg leading-6 font-bold">Courts & facilities</h2>
                 <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
                     @foreach (['Courts' => $venue->court_count, 'Indoor/outdoor' => $venue->label('indoor_outdoor'), 'Surface' => $venue->label('surface'), 'Court lines' => $venue->label('court_lines')] as $label => $text)
-                        <div class="rounded-lg bg-slate-50 p-3">
-                            <p class="text-xs text-slate-500">{{ $label }}</p>
+                        <div class="rounded-lg bg-surface p-3">
+                            <p class="text-xs text-muted">{{ $label }}</p>
                             <p class="mt-0.5 text-sm font-semibold">{{ $text ?? '—' }}</p>
                         </div>
                     @endforeach
@@ -92,7 +92,7 @@
                             'inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium ring-1',
                             'bg-emerald-50 text-emerald-700 ring-emerald-200' => $has === true,
                             'bg-red-50 text-red-600 ring-red-200 line-through' => $has === false,
-                            'bg-white text-slate-500 ring-slate-200' => $has === null,
+                            'bg-white text-muted ring-slate-200' => $has === null,
                         ]) title="{{ $label }}: {{ $yesNo($has) }}">
                             @if ($has === true) <x-icon name="check" class="size-3" /> @endif
                             {{ $label }}{{ $has === null ? '?' : '' }}
@@ -101,8 +101,8 @@
                 </ul>
             </section>
 
-            <section class="card p-4 sm:p-5">
-                <h2 class="mb-3 text-sm font-semibold">Booking & contact</h2>
+            <section class="card p-3 sm:p-4">
+                <h2 class="mb-3 font-display text-lg leading-6 font-bold">Booking & contact</h2>
                 <dl class="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
                     @php($links = ['Website' => $venue->website, 'Booking link' => $venue->booking_url])
                     @forelse ($details([
@@ -112,8 +112,8 @@
                         'Phone' => $venue->phone,
                         ...$links,
                     ]) as $label => $text)
-                        <div class="flex justify-between gap-3 border-b border-slate-100 pb-2">
-                            <dt class="shrink-0 text-slate-500">{{ $label }}</dt>
+                        <div class="flex justify-between gap-3 border-b border-line pb-2">
+                            <dt class="shrink-0 text-muted">{{ $label }}</dt>
                             <dd class="min-w-0 text-right">
                                 @if (isset($links[$label]))
                                     <a href="{{ $text }}" target="_blank" rel="noopener" class="block truncate text-brand-600 hover:underline">{{ preg_replace('~^https?://(www\.)?~', '', rtrim($text, '/')) }}</a>
@@ -125,29 +125,29 @@
                             </dd>
                         </div>
                     @empty
-                        <p class="text-slate-500">No booking or contact details yet.</p>
+                        <p class="text-muted">No booking or contact details yet.</p>
                     @endforelse
                 </dl>
             </section>
 
-            <section class="card p-4 sm:p-5">
-                <h2 class="mb-3 text-sm font-semibold">Clubs that play here</h2>
+            <section class="card p-3 sm:p-4">
+                <h2 class="mb-3 font-display text-lg leading-6 font-bold">Clubs that play here</h2>
                 @forelse ($venue->clubs as $club)
-                    <div class="flex items-center justify-between gap-3 border-b border-slate-100 py-2 text-sm last:border-0">
+                    <div class="flex items-center justify-between gap-3 border-b border-line py-2 text-sm last:border-0">
                         <div class="min-w-0">
                             @can('clubs.view')
                                 <a href="{{ route('admin.clubs.show', $club) }}" class="font-medium hover:underline">{{ $club->name }}</a>
                             @else
                                 <span class="font-medium">{{ $club->name }}</span>
                             @endcan
-                            <span class="ml-1 font-mono text-xs text-slate-500">{{ $club->ref }}</span>
+                            <span class="ml-1 font-mono text-xs text-muted">{{ $club->ref }}</span>
                         </div>
                         @if ($club->pivot->is_primary)
                             <span class="badge-success shrink-0">Main venue</span>
                         @endif
                     </div>
                 @empty
-                    <p class="text-sm text-slate-500">No clubs linked yet. Import club_venue.csv, or add this venue on a club.</p>
+                    <p class="text-sm text-muted">No clubs linked yet. Import club_venue.csv, or add this venue on a club.</p>
                 @endforelse
             </section>
         </div>
@@ -155,8 +155,8 @@
         <div class="space-y-3 self-start">
         <x-admin.listing-managers :listing="$venue" />
 
-        <section class="card p-4 sm:p-5">
-            <h2 class="mb-3 text-sm font-semibold">Verification</h2>
+        <section class="card p-3 sm:p-4">
+            <h2 class="mb-3 font-display text-lg leading-6 font-bold">Verification</h2>
             <dl class="space-y-2 text-sm">
                 @foreach ([
                     'Record status' => $venue->label('record_status'),
@@ -168,8 +168,8 @@
                     'Date enriched' => $venue->enriched_at?->format('j M Y'),
                     'Last updated' => $venue->updated_at?->diffForHumans(),
                 ] as $label => $text)
-                    <div class="flex justify-between gap-3 border-b border-slate-100 pb-2">
-                        <dt class="shrink-0 text-slate-500">{{ $label }}</dt>
+                    <div class="flex justify-between gap-3 border-b border-line pb-2">
+                        <dt class="shrink-0 text-muted">{{ $label }}</dt>
                         <dd class="text-right">{{ $text ?? '—' }}</dd>
                     </div>
                 @endforeach
@@ -179,7 +179,7 @@
                     View source <x-icon name="external-link" class="size-3.5" />
                 </a>
             @elseif ($venue->source_url)
-                <p class="mt-3 text-xs text-slate-500">Source: {{ $venue->source_url }}</p>
+                <p class="mt-3 text-xs text-muted">Source: {{ $venue->source_url }}</p>
             @endif
             @if ($venue->notes)
                 <p class="mt-3 rounded-lg bg-amber-50 p-3 text-xs break-words whitespace-pre-line text-amber-900">{{ $venue->notes }}</p>

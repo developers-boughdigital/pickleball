@@ -20,41 +20,41 @@
 
     <div class="card mt-3 overflow-hidden">
         <div class="overflow-x-auto">
-            <table class="w-full min-w-[720px] text-left text-sm">
-                <thead class="bg-slate-50 text-slate-500">
+            <table class="w-full min-w-[720px] text-left">
+                <thead class="border-b border-line text-muted">
                     <tr>
-                        <th class="px-4 py-2.5 font-medium">Name</th>
-                        <th class="px-4 py-2.5 font-medium">Email</th>
-                        <th class="px-4 py-2.5 font-medium">Roles</th>
-                        <th class="px-4 py-2.5 font-medium">Joined</th>
-                        <th class="px-4 py-2.5 text-right font-medium">Actions</th>
+                        <th class="px-3 py-2 font-bold">Name</th>
+                        <th class="px-3 py-2 font-bold">Email</th>
+                        <th class="px-3 py-2 font-bold">Roles</th>
+                        <th class="px-3 py-2 font-bold">Joined</th>
+                        <th class="px-3 py-2 text-right font-bold">Actions</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-200 border-t border-slate-200">
+                <tbody class="divide-y divide-line border-t border-line">
                     @forelse ($users as $user)
                         @php($isMe = $user->is(auth()->user()))
-                        <tr class="transition hover:bg-slate-50/60">
-                            <td class="px-4 py-2.5">
+                        <tr class="transition hover:bg-surface">
+                            <td class="px-3 py-2">
                                 <div class="flex items-center gap-3">
                                     <x-admin.avatar :initials="$user->initials()" :tone="$isMe ? 'solid' : 'gray'" />
                                     <div>
                                         <a href="{{ route('admin.users.show', $user) }}" class="font-medium hover:underline">{{ $user->name }}</a>
                                         @if ($isMe)
-                                            <span class="ml-1 text-xs text-slate-500">(you)</span>
+                                            <span class="ml-1 text-xs text-muted">(you)</span>
                                         @endif
                                     </div>
                                 </div>
                             </td>
-                            <td class="px-4 py-2.5 text-slate-600">{{ $user->email }}</td>
-                            <td class="px-4 py-2.5">
+                            <td class="px-3 py-2 text-muted">{{ $user->email }}</td>
+                            <td class="px-3 py-2">
                                 @forelse ($user->roles as $role)
                                     <span class="{{ $role->isProtected() ? 'badge-gold' : 'badge-muted' }} mr-1">{{ $role->name }}</span>
                                 @empty
-                                    <span class="text-slate-400">No role</span>
+                                    <span class="text-line-strong">No role</span>
                                 @endforelse
                             </td>
-                            <td class="px-4 py-2.5 text-slate-500" title="{{ $user->created_at?->format('j M Y, g:i A') }}">{{ $user->created_at?->format('j M Y') }}</td>
-                            <td class="px-4 py-2.5">
+                            <td class="px-3 py-2 text-muted" title="{{ $user->created_at?->format('j M Y, g:i A') }}">{{ $user->created_at?->format('j M Y') }}</td>
+                            <td class="px-3 py-2">
                                 <div class="flex justify-end gap-1.5">
                                     <a href="{{ route('admin.users.show', $user) }}" class="icon-btn-view" title="View {{ $user->name }}">
                                         <x-icon name="eye" class="size-4" />
@@ -84,7 +84,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" class="px-4 py-8 text-center text-slate-500">
+                            <td colspan="5" class="px-3 py-6 text-center text-muted">
                                 @if (array_filter($filters))
                                     No users match your filters.
                                 @else

@@ -10,17 +10,17 @@
 @endphp
 
 <section {{ $attributes->class('card p-4 sm:p-5') }}>
-    <h2 class="mb-1 text-sm font-semibold">Location pages</h2>
-    <p class="mb-3 text-xs text-slate-500">{{ $live ? 'Listed on these pages.' : 'Listed on these pages once it’s published. The links preview it as a draft.' }}</p>
+    <h2 class="mb-1 font-display text-lg leading-6 font-bold">Location pages</h2>
+    <p class="mb-3 text-xs text-muted">{{ $live ? 'Listed on these pages.' : 'Listed on these pages once it’s published. The links preview it as a draft.' }}</p>
 
     @forelse ($steps as $step)
         @php($href = $step->url($live ? [] : ['drafts' => 1]))
-        <a href="{{ $href }}" target="_blank" data-reload class="flex items-center justify-between gap-3 border-b border-slate-100 py-1.5 text-sm last:border-0 hover:text-brand-600">
-            <span><span class="text-slate-500">{{ ucfirst($step->level()) }}</span> · {{ $step->name() }}</span>
-            <span class="truncate font-mono text-xs text-slate-500">{{ parse_url($step->url(), PHP_URL_PATH) }}</span>
+        <a href="{{ $href }}" target="_blank" data-reload class="flex items-center justify-between gap-3 border-b border-line py-1.5 text-sm last:border-0 hover:text-brand-600">
+            <span><span class="text-muted">{{ ucfirst($step->level()) }}</span> · {{ $step->name() }}</span>
+            <span class="truncate font-mono text-xs text-muted">{{ parse_url($step->url(), PHP_URL_PATH) }}</span>
         </a>
     @empty
-        <p class="text-sm text-slate-500">No state yet, so it isn’t on any location page.</p>
+        <p class="text-sm text-muted">No state yet, so it isn’t on any location page.</p>
     @endforelse
 
     @if ($missing->isNotEmpty() && $steps)

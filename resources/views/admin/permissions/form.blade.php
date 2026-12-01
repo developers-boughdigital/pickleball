@@ -1,7 +1,7 @@
 @php($editing = $permission->exists)
 
 <x-admin.layout :title="$editing ? 'Edit '.$permission->name : 'Add permission'" :breadcrumb="['Permissions', $editing ? $permission->name : 'Add permission']">
-    <a href="{{ route('admin.permissions.index') }}" class="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-ink-950">
+    <a href="{{ route('admin.permissions.index') }}" class="inline-flex items-center gap-1 text-sm text-muted hover:text-ink-950">
         <x-icon name="chevron-left" class="size-4" /> Permissions
     </a>
 
@@ -22,10 +22,10 @@
         @endif
 
         <x-admin.form-heading icon="key">
-            <h1 class="truncate font-mono text-xl font-bold tracking-tight" x-text="name || 'New permission'">{{ $permission->name ?: 'New permission' }}</h1>
+            <h1 class="truncate font-mono text-2xl leading-7 font-bold sm:text-[28px] sm:leading-8" x-text="name || 'New permission'">{{ $permission->name ?: 'New permission' }}</h1>
         </x-admin.form-heading>
 
-        <div class="card space-y-4 p-4 sm:p-5">
+        <div class="card space-y-3 p-3 sm:p-4">
             <div>
                 <x-admin.input
                     name="module"
@@ -52,7 +52,7 @@
                                 type="button"
                                 @click="pickModule(@js($module))"
                                 class="rounded-full border px-2.5 py-0.5 text-xs font-medium transition"
-                                :class="module === @js($module) ? 'border-brand-400 bg-brand-50 text-brand-700' : 'border-slate-200 text-slate-600 hover:bg-slate-50'"
+                                :class="module === @js($module) ? 'border-brand-400 bg-brand-50 text-brand-700' : 'border-line text-muted hover:bg-surface'"
                             >{{ $module }}</button>
                         @endforeach
                     </div>

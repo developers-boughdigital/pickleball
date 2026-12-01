@@ -40,7 +40,7 @@
     </div>
 
     <label class="grid gap-1 text-sm lg:col-span-2">
-        <span class="font-medium">Name <span class="font-normal text-slate-500">(optional)</span></span>
+        <span class="font-medium">Name <span class="font-normal text-muted">(optional)</span></span>
         <input name="name" value="{{ $value('name') }}" class="field" placeholder="Social play, Come and try, Drills" maxlength="80">
     </label>
     <label class="grid gap-1 text-sm">
@@ -53,15 +53,15 @@
         </select>
     </label>
     <label class="grid gap-1 text-sm">
-        <span class="font-medium">Places <span class="font-normal text-slate-500">(optional)</span></span>
+        <span class="font-medium">Places <span class="font-normal text-muted">(optional)</span></span>
         <input type="number" name="capacity" value="{{ $value('capacity') }}" min="1" max="500" class="field" placeholder="16">
     </label>
 
     <fieldset class="text-sm lg:col-span-2">
-        <legend class="font-medium">Levels <span class="font-normal text-slate-500">(none ticked means all levels)</span></legend>
+        <legend class="font-medium">Levels <span class="font-normal text-muted">(none ticked means all levels)</span></legend>
         <div class="mt-1.5 flex flex-wrap gap-x-4 gap-y-1.5">
             @foreach (Club::LEVELS as $key => $label)
-                <label class="inline-flex items-center gap-1.5"><input type="checkbox" name="levels[]" value="{{ $key }}" @checked(in_array($key, $levels)) class="rounded border-slate-300"> {{ $label }}</label>
+                <label class="inline-flex items-center gap-1.5"><input type="checkbox" name="levels[]" value="{{ $key }}" @checked(in_array($key, $levels)) class="rounded border-line-strong"> {{ $label }}</label>
             @endforeach
         </div>
     </fieldset>
@@ -75,17 +75,17 @@
     </div>
 
     <label class="grid gap-1 text-sm lg:col-span-2">
-        <span class="font-medium">Booking link <span class="font-normal text-slate-500">(if different from the club’s)</span></span>
+        <span class="font-medium">Booking link <span class="font-normal text-muted">(if different from the club’s)</span></span>
         <input type="url" name="booking_url" value="{{ $value('booking_url') }}" class="field" placeholder="{{ $club->booking_url ?: 'https://' }}">
     </label>
     <label class="grid gap-1 text-sm lg:col-span-2">
-        <span class="font-medium">Notes <span class="font-normal text-slate-500">(optional, shown on the venue page)</span></span>
+        <span class="font-medium">Notes <span class="font-normal text-muted">(optional, shown on the venue page)</span></span>
         <input name="notes" value="{{ $value('notes') }}" class="field" maxlength="500" placeholder="Paddles lent. Not on public holidays.">
     </label>
 
     <label class="inline-flex items-center gap-2 text-sm lg:col-span-4">
         <input type="hidden" name="is_active" value="0">
-        <input type="checkbox" name="is_active" value="1" @checked($value('is_active', true)) class="rounded border-slate-300">
-        Running now <span class="text-slate-500">(untick to hide it for a break without deleting it)</span>
+        <input type="checkbox" name="is_active" value="1" @checked($value('is_active', true)) class="rounded border-line-strong">
+        Running now <span class="text-muted">(untick to hide it for a break without deleting it)</span>
     </label>
 </div>

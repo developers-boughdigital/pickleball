@@ -11,19 +11,19 @@
         <fieldset @disabled(! $canEdit) class="space-y-3">
             <section class="card overflow-hidden">
                 <div class="p-4">
-                    <h2 class="text-sm font-semibold">Shortcodes</h2>
-                    <p class="text-xs text-slate-500">A shortcode that’s off, or whose tool isn’t built yet, shows a short “coming soon” card instead of breaking the page.</p>
+                    <h2 class="font-display text-lg leading-6 font-bold">Shortcodes</h2>
+                    <p class="text-xs text-muted">A shortcode that’s off, or whose tool isn’t built yet, shows a short “coming soon” card instead of breaking the page.</p>
                 </div>
-                <table class="w-full text-left text-sm">
-                    <thead class="bg-slate-50 text-slate-500">
-                        <tr><th class="px-4 py-2 font-medium">Shortcode</th><th class="px-4 py-2 font-medium">What it shows</th><th class="px-4 py-2 font-medium">Live</th></tr>
+                <table class="w-full text-left">
+                    <thead class="border-b border-line text-muted">
+                        <tr><th class="px-3 py-2 font-bold">Shortcode</th><th class="px-3 py-2 font-bold">What it shows</th><th class="px-3 py-2 font-bold">Live</th></tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-200 border-t border-slate-200">
+                    <tbody class="divide-y divide-line border-t border-line">
                         @foreach ($shortcodes as $name => $code)
                             <tr>
-                                <td class="px-4 py-2"><span class="font-medium">{{ $code['label'] }}</span><span class="block font-mono text-xs text-slate-500">{{ $code['insert'] }}</span></td>
-                                <td class="px-4 py-2 text-slate-700">{{ $code['about'] }}</td>
-                                <td class="px-4 py-2">
+                                <td class="px-3 py-1.5"><span class="font-medium">{{ $code['label'] }}</span><span class="block font-mono text-xs text-muted">{{ $code['insert'] }}</span></td>
+                                <td class="px-3 py-1.5 text-navy">{{ $code['about'] }}</td>
+                                <td class="px-3 py-1.5">
                                     @if ($code['built'])
                                         <input type="hidden" name="shortcodes[{{ $name }}]" value="0">
                                         <label class="inline-flex items-center gap-2"><input type="checkbox" name="shortcodes[{{ $name }}]" value="1" class="size-4 accent-brand-500" @checked(\App\Support\Articles\Shortcodes::isOn($name))> On</label>
@@ -39,7 +39,7 @@
 
             <section class="card p-4">
                 <label for="banned_words" class="text-sm font-semibold">Banned words</label>
-                <p class="mb-2 text-xs text-slate-500">One word or phrase per line. {{ $ai }} is told never to use them, and the editor flags any that slip in. Em dashes are always flagged.</p>
+                <p class="mb-2 text-xs text-muted">One word or phrase per line. {{ $ai }} is told never to use them, and the editor flags any that slip in. Em dashes are always flagged.</p>
                 <textarea id="banned_words" name="banned_words" rows="8" class="field h-auto w-full py-2 font-mono text-xs" placeholder="delve&#10;game-changer&#10;in today's world">{{ old('banned_words', $bannedWords) }}</textarea>
             </section>
         </fieldset>
@@ -52,8 +52,8 @@
     </form>
 
     <section class="card mt-3 p-4">
-        <h2 class="text-sm font-semibold">Launch batch</h2>
-        <p class="text-sm text-slate-700">
+        <h2 class="font-display text-lg leading-6 font-bold">Launch batch</h2>
+        <p class="text-sm text-navy">
             {{ $launchCount }} {{ str('article')->plural($launchCount) }} {{ $launchCount === 1 ? 'is' : 'are' }} waiting to go live with the site{{ $launchAt ? ', on '.$launchAt->format('l j F Y, g:i a') : '. The launch time isn’t set yet' }}.
         </p>
         @if ($canEdit)
@@ -66,7 +66,7 @@
                 <button class="btn-gold">Set the launch time</button>
             </form>
             @error('launch_at') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
-            <p class="mt-2 text-xs text-slate-500">Every article in the batch is scheduled for this moment. Articles added to the batch later get the same time.</p>
+            <p class="mt-2 text-xs text-muted">Every article in the batch is scheduled for this moment. Articles added to the batch later get the same time.</p>
         @endif
     </section>
 </x-admin.layout>

@@ -6,20 +6,27 @@
 @source '../**/*.js';
 
 @theme {
-    --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+    /*
+     * The dashboard follows the article studio backend design (The Dink Circle design system):
+     * Atkinson Hyperlegible to read, Barlow Semi Condensed for headings, court blue for
+     * structure and links, ball yellow only on the main action of a screen.
+     */
+    --font-sans: 'Atkinson Hyperlegible', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
 
-    --color-brand-50: #fef8e8;
-    --color-brand-100: #fdefc6;
-    --color-brand-200: #fbe08c;
-    --color-brand-300: #f9d35c;
-    --color-brand-400: #f5c22c;
-    --color-brand-500: #eeb008;
-    --color-brand-600: #c98f00;
-    --color-brand-700: #a07000;
+    /* "brand" is the admin's accent: court blue, light to deep. */
+    --color-brand-50: #f0f5fd;
+    --color-brand-100: #e6eefb;
+    --color-brand-200: #c9d8f4;
+    --color-brand-300: #9db8ea;
+    --color-brand-400: #5f86cf;
+    --color-brand-500: #1f4fa3;
+    --color-brand-600: #1f4fa3;
+    --color-brand-700: #163b7a;
+    --color-brand-800: #112f62;
 
-    --color-ink-900: #111821;
-    --color-ink-950: #0a1017;
+    --color-ink-900: #1a2740;
+    --color-ink-950: #0f1b2d;
 
     /* Public site (design/Dink Circle City page and Coach index.html) */
     --font-display: 'Barlow Semi Condensed', 'Arial Narrow', ui-sans-serif, sans-serif;
@@ -63,101 +70,145 @@
     display: none !important;
 }
 
-@layer components {
-    .card {
-        @apply rounded-xl border border-slate-200 bg-white shadow-[0_1px_3px_rgb(15_23_42/0.06)];
+@layer base {
+    /* Browsers size a fieldset to its widest content, which pushes forms off a phone screen. */
+    fieldset {
+        @apply min-w-0;
     }
 
+    /* A hidden label in a table cell stays inside the scrolling table instead of widening the page. */
+    :where([data-layout='admin'], [data-layout='studio']) :is(th, td) {
+        @apply relative;
+    }
+}
+
+@layer components {
+    /*
+     * Dashboard parts, from the article studio backend design: white cards with a soft
+     * shadow, 44px controls, ball yellow for the main action, court blue outlines for the rest.
+     */
+    .card {
+        @apply rounded-xl bg-white shadow-[0_4px_12px_rgb(15_27_45/0.10)];
+    }
+
+    /* The main action. In a page header it grows to the design's 56px (x-admin.page-header). */
     .btn-gold {
-        @apply inline-flex items-center justify-center gap-1.5 h-8 rounded-lg bg-linear-to-r from-brand-500 to-brand-300 px-3 text-sm font-semibold whitespace-nowrap text-ink-950 shadow-[0_4px_10px_-4px_rgb(238_176_8/0.6)] ring-1 ring-brand-500/60 transition hover:brightness-105;
+        @apply inline-flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg border-2 border-ball bg-ball px-3.5 text-sm font-bold whitespace-nowrap text-navy no-underline transition hover:border-[#f5bb22] hover:bg-[#f5bb22] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-court;
     }
 
     .btn-outline {
-        @apply inline-flex items-center justify-center gap-1.5 h-8 rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium whitespace-nowrap text-ink-950 transition hover:bg-slate-50;
+        @apply inline-flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg border-[1.5px] border-court bg-white px-3.5 text-sm font-bold whitespace-nowrap text-court no-underline transition hover:border-court-deep hover:text-court-deep focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-court;
+    }
+
+    /* A text-only action, as in the design's bulk bar. */
+    .btn-quiet {
+        @apply inline-flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg border-2 border-transparent px-3 text-sm font-bold whitespace-nowrap text-court no-underline transition hover:bg-court-soft hover:text-court-deep focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-court;
     }
 
     .btn-gold:disabled,
-    .btn-outline:disabled {
-        @apply cursor-not-allowed opacity-50 shadow-none hover:brightness-100;
+    .btn-outline:disabled,
+    .btn-quiet:disabled {
+        @apply cursor-not-allowed opacity-50;
     }
 
     .field {
-        @apply h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-sm text-ink-950 placeholder:text-slate-400 focus:border-brand-400 focus:ring-2 focus:ring-brand-100 focus:outline-none;
+        @apply h-9 rounded-md border border-line-strong bg-white px-2.5 text-sm text-navy placeholder:text-muted/70 focus:border-court focus:outline-3 focus:outline-offset-2 focus:outline-court;
     }
 
+    textarea.field {
+        @apply h-auto py-2;
+    }
+
+    /* Ticked boxes and radios in court blue, the design's 22px. */
+    [data-layout='admin'] input[type='checkbox'],
+    [data-layout='studio'] input[type='checkbox'],
+    [data-layout='admin'] input[type='radio'],
+    [data-layout='studio'] input[type='radio'] {
+        @apply accent-court;
+    }
+
+    /* Status tabs over a list (Articles, Claims, Reports): the design's pills, the chosen one in court blue. */
+    .admin-tab {
+        @apply inline-flex min-h-8 items-center gap-1.5 rounded-full border border-line-strong bg-white px-3 text-sm font-bold whitespace-nowrap text-navy no-underline transition hover:border-court hover:text-court-deep focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-court;
+    }
+
+    .admin-tab-on {
+        @apply border-court bg-court text-white hover:text-white;
+    }
+
+    /* The current page in the sidebar: white on the court blue. */
     .nav-active {
-        @apply bg-linear-to-r from-brand-500 to-brand-300 text-ink-950 shadow-[0_6px_18px_-8px_rgb(238_176_8/0.8)];
+        @apply bg-white text-court-deep;
     }
 
-    /* Row actions in tables */
+    /* Row actions in tables: 40px targets, coloured by what they do. */
     .icon-btn-view,
     .icon-btn-edit,
     .icon-btn-delete,
-    .icon-btn-locked {
-        @apply grid size-8 place-items-center transition;
+    .icon-btn-locked,
+    .icon-btn-publish,
+    .icon-btn-hide {
+        /* relative: keeps the hidden label inside the scrolling table, or it widens the page on phones. */
+        @apply relative grid size-8 cursor-pointer place-items-center rounded-md transition focus-visible:outline-3 focus-visible:outline-offset-1 focus-visible:outline-court;
     }
 
     .icon-btn-view {
-        @apply text-slate-500 hover:text-ink-950;
+        @apply text-muted hover:bg-surface hover:text-navy;
     }
 
     .icon-btn-edit {
-        @apply text-sky-600 hover:text-sky-800;
+        @apply text-court hover:bg-court-soft hover:text-court-deep;
     }
 
     .icon-btn-delete {
-        @apply text-red-600 hover:text-red-800;
+        @apply text-[#b42318] hover:bg-red-50 hover:text-[#8a1c12];
     }
 
     .icon-btn-locked {
-        @apply cursor-not-allowed text-slate-300;
-    }
-
-    .icon-btn-publish,
-    .icon-btn-hide {
-        @apply grid size-8 cursor-pointer place-items-center transition;
+        @apply cursor-not-allowed text-line-strong/60;
     }
 
     .icon-btn-publish {
-        @apply text-emerald-600 hover:text-emerald-800;
+        @apply text-gum-text hover:bg-gum-soft;
     }
 
     .icon-btn-hide {
-        @apply text-amber-600 hover:text-amber-800;
+        @apply text-amber-700 hover:bg-ball-soft;
     }
 
+    /* Status pills, as the design's Draft / In review / Scheduled / Published. */
     .badge-gold,
     .badge-muted,
     .badge-danger,
     .badge-success,
     .badge-pending,
     .badge-review {
-        @apply inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-medium whitespace-nowrap;
+        @apply inline-flex items-center gap-1 rounded-full px-2 py-px text-xs font-bold whitespace-nowrap;
     }
 
     .badge-gold {
-        @apply bg-linear-to-r from-brand-500 to-brand-300 text-ink-950 ring-1 ring-brand-500/40;
+        @apply bg-ball text-navy;
     }
 
     .badge-muted {
-        @apply bg-slate-100 text-slate-700 ring-1 ring-slate-300;
+        @apply bg-[#eef2f8] text-navy;
     }
 
     .badge-danger {
-        @apply bg-red-600 text-white;
+        @apply bg-[#b42318] text-white;
     }
 
     .badge-success {
-        @apply bg-emerald-100 text-emerald-700 ring-1 ring-emerald-300;
+        @apply bg-gum-soft text-gum-text;
     }
 
     .badge-pending {
-        @apply bg-amber-100 text-amber-800 ring-1 ring-amber-300;
+        @apply bg-ball-soft text-navy;
     }
 
     /* An article waiting for an editor. */
     .badge-review {
-        @apply bg-sky-100 text-sky-800 ring-1 ring-sky-300;
+        @apply bg-court-soft text-court-deep;
     }
 
     /* Public site */

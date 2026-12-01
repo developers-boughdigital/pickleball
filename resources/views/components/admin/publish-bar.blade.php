@@ -9,7 +9,7 @@
     <form id="bulk-{{ $type }}" method="POST" action="{{ route("admin.{$type}.status", array_filter($filters)) }}"
         x-show="selected.length" x-cloak
         @submit="all && ! confirm(@js('Change every '.$noun.' that matches your filters ('.number_format($paginator->total()).')?')) && $event.preventDefault()"
-        class="flex flex-wrap items-center gap-2 border-b border-slate-200 bg-brand-50 px-4 py-2 text-sm">
+        class="flex flex-wrap items-center gap-2 border-b border-line bg-brand-50 px-3 py-1.5 text-sm">
         @csrf
         <input type="hidden" name="all" value="1" :disabled="! all">
 
@@ -20,7 +20,7 @@
                 Select all {{ number_format($paginator->total()) }} matching
             </button>
         @endif
-        <button type="button" @click="selected = []; all = false" class="text-slate-500 hover:text-ink-950">Clear</button>
+        <button type="button" @click="selected = []; all = false" class="text-muted hover:text-ink-950">Clear</button>
 
         <span class="ml-auto flex flex-wrap gap-1.5">
             <button name="status" value="published" class="btn-outline text-emerald-700" title="Only checked {{ str($noun)->plural() }} are published; the rest are skipped">

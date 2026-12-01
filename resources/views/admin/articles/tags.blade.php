@@ -20,25 +20,25 @@
 
     <div class="mt-4 grid gap-3 lg:grid-cols-[13rem_minmax(0,1fr)_22rem] lg:items-start">
         <nav class="card p-1.5" aria-label="Tag groups">
-            <p class="px-2.5 pt-1.5 pb-1 text-xs font-semibold tracking-wide text-slate-500 uppercase">Tag groups</p>
+            <p class="px-2.5 pt-1.5 pb-1 text-xs font-semibold tracking-wide text-muted uppercase">Tag groups</p>
             @foreach ($groups as $key => $info)
                 <a href="{{ route('admin.articles.tags', ['group' => $key]) }}" @class([
                     'flex items-center justify-between rounded-lg px-2.5 py-1.5 text-sm',
                     'bg-court text-white' => $key === $group,
-                    'hover:bg-slate-50' => $key !== $group,
+                    'hover:bg-surface' => $key !== $group,
                 ]) @if ($key === $group) aria-current="page" @endif>
-                    {{ $info[0] }} <span class="text-xs tabular-nums {{ $key === $group ? 'text-white/80' : 'text-slate-500' }}">{{ $info['count'] }}</span>
+                    {{ $info[0] }} <span class="text-xs tabular-nums {{ $key === $group ? 'text-white/80' : 'text-muted' }}">{{ $info['count'] }}</span>
                 </a>
             @endforeach
         </nav>
 
         <section class="card overflow-hidden" x-data="{ find: '' }">
-            <div class="border-b border-slate-200 p-3">
-                <h2 class="text-sm font-semibold">{{ ArticleTag::GROUPS[$group][0] }}</h2>
-                <p class="text-xs text-slate-500">{{ ArticleTag::GROUPS[$group][1] }}</p>
+            <div class="border-b border-line p-3">
+                <h2 class="font-display text-lg leading-6 font-bold">{{ ArticleTag::GROUPS[$group][0] }}</h2>
+                <p class="text-xs text-muted">{{ ArticleTag::GROUPS[$group][1] }}</p>
                 <input type="search" x-model="find" placeholder="Find a tag" aria-label="Find a tag" class="field mt-2 w-full">
             </div>
-            <ul class="divide-y divide-slate-100">
+            <ul class="divide-y divide-line">
                 @forelse ($tags as $tag)
                     <li x-show="! find || @js(mb_strtolower($tag->path)).includes(find.toLowerCase())" @class(['bg-brand-50' => $selected->is($tag)])>
                         <div class="flex items-center justify-between gap-2 py-2 pr-3" style="padding-left: {{ 0.75 + $tag->depth * 1.75 }}rem">
@@ -47,7 +47,7 @@
                                 <span class="truncate font-medium">{{ $tag->name }}</span>
                                 @if ($tag->type) <span class="badge-muted">{{ $types[$tag->type] ?? $tag->type }}</span> @endif
                             </a>
-                            <span class="flex shrink-0 items-center gap-2 text-xs text-slate-500">
+                            <span class="flex shrink-0 items-center gap-2 text-xs text-muted">
                                 {{ $tag->articles_count }} {{ str('article')->plural($tag->articles_count) }}
                                 @if ($canEdit)
                                     <a href="{{ route('admin.articles.tags', ['group' => $group, 'new' => 1, 'parent' => $tag->id]) }}" class="font-medium text-brand-600 hover:underline" title="Add a tag inside {{ $tag->name }}">+ Child</a>
@@ -56,7 +56,7 @@
                         </div>
                     </li>
                 @empty
-                    <li class="px-4 py-10 text-center text-sm text-slate-500">No {{ strtolower(ArticleTag::GROUPS[$group][0]) }} tags yet.</li>
+                    <li class="px-3 py-6 text-center text-sm text-muted">No {{ strtolower(ArticleTag::GROUPS[$group][0]) }} tags yet.</li>
                 @endforelse
             </ul>
         </section>
@@ -65,7 +65,7 @@
             @csrf
             @if ($editing) @method('PUT') @endif
             <input type="hidden" name="slug" value="{{ $selected->slug }}">
-            <h2 class="text-sm font-semibold">{{ $editing ? 'Edit tag' : 'New tag' }}</h2>
+            <h2 class="font-display text-lg leading-6 font-bold">{{ $editing ? 'Edit tag' : 'New tag' }}</h2>
 
             <fieldset @disabled(! $canEdit) class="space-y-3">
                 <x-admin.input name="name" label="Name" :value="old('name', $selected->name)" required maxlength="80" />
@@ -112,13 +112,13 @@
                 @endif
 
                 @if ($editing)
-                    <div class="rounded-lg bg-slate-50 p-3 text-sm">
+                    <div class="rounded-lg bg-surface p-3 text-sm">
                         <p class="font-medium">Shows articles on</p>
                         @if ($link)
                             <a href="{{ $link }}" target="_blank" rel="noopener" data-reload class="font-mono text-xs break-all text-brand-700 hover:underline">{{ parse_url($link, PHP_URL_PATH) }}</a>
-                            <p class="mt-1 text-xs text-slate-500">Linked to the matching directory page, so tagged articles appear there.</p>
+                            <p class="mt-1 text-xs text-muted">Linked to the matching directory page, so tagged articles appear there.</p>
                         @else
-                            <p class="text-xs text-slate-500">
+                            <p class="text-xs text-muted">
                                 {{ match ($group) {
                                     'location' => 'Set the type (state, city, council or suburb), and put it inside its state, to link it to a /play page.',
                                     'venue', 'club' => 'Pick the '.$group.' above to link it to its page.',
@@ -137,7 +137,7 @@
             </fieldset>
 
             @if ($canEdit)
-                <div class="flex items-center justify-between gap-2 border-t border-slate-100 pt-3">
+                <div class="flex items-center justify-between gap-2 border-t border-line pt-3">
                     <button class="btn-gold"><x-icon name="check" class="size-4" /> Save tag</button>
                     @if ($editing)
                         <button form="delete-tag" class="text-sm font-medium text-red-600 hover:text-red-800"
@@ -157,15 +157,15 @@
             <form method="POST" action="{{ route('admin.articles.tags.merge') }}" class="space-y-3 p-5" x-data="{ find: '' }">
                 @csrf
                 <div class="flex items-center justify-between">
-                    <h2 class="text-lg font-bold">Merge tags</h2>
+                    <h2 class="font-display text-lg leading-6 font-bold">Merge tags</h2>
                     <button type="button" class="grid size-8 place-items-center rounded-lg hover:bg-slate-100" @click="$el.closest('dialog').close()" aria-label="Close"><x-icon name="x" class="size-4" /></button>
                 </div>
-                <p class="text-sm text-slate-600">Tick the duplicates. Their articles move to the tag you keep, then they’re deleted.</p>
+                <p class="text-sm text-muted">Tick the duplicates. Their articles move to the tag you keep, then they’re deleted.</p>
                 <input type="search" x-model="find" placeholder="Find a tag" aria-label="Find a tag" class="field w-full">
-                <ul class="max-h-56 space-y-0.5 overflow-y-auto rounded-lg border border-slate-200 p-2">
+                <ul class="max-h-56 space-y-0.5 overflow-y-auto rounded-lg border border-line p-2">
                     @foreach ($tags as $tag)
                         <li x-show="! find || @js(mb_strtolower($tag->path)).includes(find.toLowerCase())">
-                            <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="merge[]" value="{{ $tag->id }}" class="size-4 accent-brand-500"> {{ $tag->path }} <span class="text-xs text-slate-500">({{ $tag->articles_count }})</span></label>
+                            <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="merge[]" value="{{ $tag->id }}" class="size-4 accent-brand-500"> {{ $tag->path }} <span class="text-xs text-muted">({{ $tag->articles_count }})</span></label>
                         </li>
                     @endforeach
                 </ul>

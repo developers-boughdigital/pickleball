@@ -4,8 +4,8 @@
     @method('PUT')
 
     <x-admin.form-heading icon="bot">
-        <h1 class="truncate text-xl font-bold tracking-tight">{{ $article->title }}</h1>
-        <p class="text-sm text-slate-500">{{ $ai }} couldn’t finish this draft.</p>
+        <h1 class="truncate font-display text-2xl leading-7 font-bold sm:text-[28px] sm:leading-8">{{ $article->title }}</h1>
+        <p class="text-sm text-muted">{{ $ai }} couldn’t finish this draft.</p>
     </x-admin.form-heading>
 
     <p class="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
@@ -13,7 +13,7 @@
         {{ $article->writing_error ?? 'Something went wrong while writing.' }}
     </p>
 
-    <section class="card space-y-4 p-4 sm:p-5">
+    <section class="card space-y-3 p-3 sm:p-4">
         @include('admin.articles.partials.brief-fields', ['brief' => $article->brief])
     </section>
 

@@ -19,17 +19,17 @@
                 <button type="button" @click="open = ! open" class="btn-outline">
                     <x-icon name="download" class="size-4" />
                     Export
-                    <x-icon name="chevron-down" class="size-3.5 text-slate-500" />
+                    <x-icon name="chevron-down" class="size-3.5 text-muted" />
                 </button>
 
                 <div x-show="open" x-transition.origin.top.right x-cloak @click.outside="open = false" class="card absolute right-0 z-20 mt-2 w-60 p-1.5">
                     @foreach (['xlsx' => 'Excel (.xlsx)', 'csv' => 'CSV (.csv)'] as $format => $label)
-                        <a href="{{ route('admin.venues.export', [...$exportQuery, 'format' => $format]) }}" download @click="open = false" class="flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm hover:bg-slate-50">
+                        <a href="{{ route('admin.venues.export', [...$exportQuery, 'format' => $format]) }}" download @click="open = false" class="flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm hover:bg-surface">
                             <x-icon name="file-spreadsheet" class="size-4 text-emerald-600" />
                             {{ $label }}
                         </a>
                     @endforeach
-                    <p class="border-t border-slate-100 px-2.5 pt-1.5 pb-1 text-xs text-slate-500">
+                    <p class="border-t border-line px-2.5 pt-1.5 pb-1 text-xs text-muted">
                         {{ $exportQuery ? 'Only venues matching your filters.' : 'All venues.' }}
                     </p>
                 </div>
@@ -65,55 +65,55 @@
     <div class="card mt-3 overflow-hidden" x-data="publishing(@js($venues->pluck('id')))">
         <x-admin.publish-bar type="venues" noun="venue" :paginator="$venues" :filters="$filters" />
         <div class="overflow-x-auto">
-            <table class="w-full min-w-[900px] text-left text-sm">
-                <thead class="bg-slate-50 text-slate-500">
+            <table class="w-full min-w-[900px] text-left">
+                <thead class="border-b border-line text-muted">
                     <tr>
                         @can('venues.publish')
-                            <th class="w-10 py-2.5 pl-4">
+                            <th class="w-10 py-2 pl-3">
                                 <input type="checkbox" class="size-4 accent-brand-500" aria-label="Select every venue on this page"
                                     :checked="page.length && selected.length === page.length" @change="togglePage($event.target.checked)">
                             </th>
                         @endcan
-                        <th class="px-4 py-2.5 font-medium">Venue</th>
-                        <th class="px-4 py-2.5 font-medium">Location</th>
-                        <th class="px-4 py-2.5 font-medium">Courts</th>
-                        <th class="px-4 py-2.5 font-medium">Record</th>
-                        <th class="px-4 py-2.5 font-medium">Status</th>
-                        <th class="px-4 py-2.5 text-right font-medium">Actions</th>
+                        <th class="px-3 py-2 font-bold">Venue</th>
+                        <th class="px-3 py-2 font-bold">Location</th>
+                        <th class="px-3 py-2 font-bold">Courts</th>
+                        <th class="px-3 py-2 font-bold">Record</th>
+                        <th class="px-3 py-2 font-bold">Status</th>
+                        <th class="px-3 py-2 text-right font-bold">Actions</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-200 border-t border-slate-200">
+                <tbody class="divide-y divide-line border-t border-line">
                     @forelse ($venues as $venue)
-                        <tr class="transition hover:bg-slate-50/60" :class="(all || selected.includes(@js($venue->id))) && 'bg-brand-50/60'">
+                        <tr class="transition hover:bg-surface" :class="(all || selected.includes(@js($venue->id))) && 'bg-brand-50/60'">
                             @can('venues.publish')
-                                <td class="py-2.5 pl-4">
+                                <td class="py-2 pl-3">
                                     <input type="checkbox" form="bulk-venues" name="ids[]" value="{{ $venue->id }}" x-model="selected" class="size-4 accent-brand-500" aria-label="Select {{ $venue->name }}">
                                 </td>
                             @endcan
-                            <td class="max-w-80 px-4 py-2.5">
+                            <td class="max-w-80 px-3 py-2">
                                 <a href="{{ route('admin.venues.show', $venue) }}" class="font-medium hover:underline">{{ $venue->name }}</a>
                                 @if ($venue->name_needs_confirming)
                                     <span class="badge-pending ml-1" title="The map only gave the club’s name for this venue">Name to confirm</span>
                                 @endif
-                                <p class="truncate text-xs text-slate-500">
+                                <p class="truncate text-xs text-muted">
                                     <span class="font-mono">{{ $venue->ref }}</span>
                                     @if ($venue->clubs_count) · {{ $venue->clubs_count }} {{ str('club')->plural($venue->clubs_count) }} @endif
                                     @if ($venue->street_address) · {{ $venue->street_address }} @endif
                                 </p>
                             </td>
-                            <td class="px-4 py-2.5">
-                                <span class="text-slate-700">{{ $venue->suburb ?? '—' }}</span>
-                                <span class="ml-1 text-xs text-slate-500">{{ $venue->state }} {{ $venue->postcode }}</span>
+                            <td class="px-3 py-2">
+                                <span class="text-navy">{{ $venue->suburb ?? '—' }}</span>
+                                <span class="ml-1 text-xs text-muted">{{ $venue->state }} {{ $venue->postcode }}</span>
                             </td>
-                            <td class="px-4 py-2.5 text-slate-600">
+                            <td class="px-3 py-2 text-muted">
                                 <span class="font-medium text-ink-950 tabular-nums">{{ $venue->court_count ?? '—' }}</span>
                                 @if ($venue->indoor_outdoor)
-                                    <span class="ml-1 text-xs text-slate-500">{{ $venue->label('indoor_outdoor') }}</span>
+                                    <span class="ml-1 text-xs text-muted">{{ $venue->label('indoor_outdoor') }}</span>
                                 @endif
                             </td>
-                            <td class="px-4 py-2.5"><span class="{{ $venue->recordStatusBadge() }}">{{ $venue->label('record_status') }}</span></td>
-                            <td class="px-4 py-2.5"><span class="{{ $venue->statusBadge() }}">{{ $venue->label('status') }}</span></td>
-                            <td class="px-4 py-2.5">
+                            <td class="px-3 py-2"><span class="{{ $venue->recordStatusBadge() }}">{{ $venue->label('record_status') }}</span></td>
+                            <td class="px-3 py-2"><span class="{{ $venue->statusBadge() }}">{{ $venue->label('status') }}</span></td>
+                            <td class="px-3 py-2">
                                 <div class="flex justify-end gap-1.5">
                                     <x-admin.publish-toggle type="venues" :listing="$venue" />
                                     <a href="{{ route('admin.venues.show', $venue) }}" class="icon-btn-view" title="View {{ $venue->name }}">
@@ -141,7 +141,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="{{ auth()->user()->can('venues.publish') ? 7 : 6 }}" class="px-4 py-8 text-center text-slate-500">
+                            <td colspan="{{ auth()->user()->can('venues.publish') ? 7 : 6 }}" class="px-3 py-6 text-center text-muted">
                                 @if (array_filter($filters))
                                     No venues match your filters.
                                 @else

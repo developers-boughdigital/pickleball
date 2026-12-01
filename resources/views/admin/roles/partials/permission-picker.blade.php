@@ -3,7 +3,7 @@
 
 <div x-data="permissionPicker" @change="refresh()">
     <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <p class="text-sm text-slate-600">
+        <p class="text-sm text-muted">
             <span class="font-semibold text-ink-950" x-text="selected">{{ count($granted) }}</span>
             of <span x-text="total">{{ $modules->flatten()->count() }}</span> selected
         </p>
@@ -28,19 +28,19 @@
                 @change="count = countChecked($el)"
                 @permissions-changed.window="count = countChecked($el)"
                 class="overflow-hidden rounded-xl border transition"
-                :class="count === total ? 'border-brand-300' : 'border-slate-200'"
+                :class="count === total ? 'border-brand-300' : 'border-line'"
             >
                 <legend class="sr-only">{{ $module }}</legend>
 
-                <div class="flex items-center gap-2 border-b border-slate-100 bg-slate-50/70 px-3 py-2">
+                <div class="flex items-center gap-2 border-b border-line bg-surface/70 px-3 py-2">
                     <span class="text-sm font-semibold">{{ $module }}</span>
                     <span
                         class="rounded-full px-1.5 py-0.5 text-[11px] font-medium tabular-nums"
-                        :class="count === total ? 'bg-brand-500 text-ink-950' : (count ? 'bg-brand-100 text-brand-700' : 'bg-slate-200 text-slate-600')"
+                        :class="count === total ? 'bg-court text-white' : (count ? 'bg-brand-100 text-brand-700' : 'bg-slate-200 text-muted')"
                         x-text="`${count} / ${total}`"
                     ></span>
 
-                    <label class="ml-auto flex cursor-pointer items-center gap-2 text-xs text-slate-500">
+                    <label class="ml-auto flex cursor-pointer items-center gap-2 text-xs text-muted">
                         Select all
                         <input
                             type="checkbox"
@@ -53,9 +53,9 @@
                     </label>
                 </div>
 
-                <div class="divide-y divide-slate-100">
+                <div class="divide-y divide-line">
                     @foreach ($permissions as $permission)
-                        <label @class(['flex items-start gap-2.5 px-3 py-2 transition has-checked:bg-brand-50/60', 'cursor-pointer hover:bg-slate-50' => ! $locked])>
+                        <label @class(['flex items-start gap-2.5 px-3 py-2 transition has-checked:bg-brand-50/60', 'cursor-pointer hover:bg-surface' => ! $locked])>
                             <input
                                 type="checkbox"
                                 name="permissions[]"
@@ -66,14 +66,14 @@
                             >
                             <span class="min-w-0">
                                 <span class="block text-sm">{{ $permission->description ?: $permission->name }}</span>
-                                <code class="block text-[11px] text-slate-400">{{ $permission->name }}</code>
+                                <code class="block text-[11px] text-line-strong">{{ $permission->name }}</code>
                             </span>
                         </label>
                     @endforeach
                 </div>
             </fieldset>
         @empty
-            <p class="rounded-lg border border-dashed border-slate-300 px-3 py-6 text-center text-sm text-slate-500 lg:col-span-2 2xl:col-span-3">
+            <p class="rounded-lg border border-dashed border-line-strong px-3 py-6 text-center text-sm text-muted lg:col-span-2 2xl:col-span-3">
                 No permissions yet. <a href="{{ route('admin.permissions.create') }}" class="font-medium text-brand-600 hover:underline">Add one</a>.
             </p>
         @endforelse

@@ -7,14 +7,14 @@
 @endphp
 
 <x-admin.layout :title="$club->name" :breadcrumb="['Clubs', $club->name]">
-    <a href="{{ route('admin.clubs.index') }}" class="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-ink-950">
+    <a href="{{ route('admin.clubs.index') }}" class="inline-flex items-center gap-1 text-sm text-muted hover:text-ink-950">
         <x-icon name="chevron-left" class="size-4" /> Clubs
     </a>
 
-    <div class="mt-3 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+    <div class="mt-3 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <x-admin.form-heading icon="users">
-            <h1 class="text-xl font-bold tracking-tight">{{ $club->name }}</h1>
-            <p class="flex flex-wrap items-center gap-2 text-sm text-slate-500">
+            <h1 class="font-display text-2xl leading-7 font-bold sm:text-[28px] sm:leading-8">{{ $club->name }}</h1>
+            <p class="flex flex-wrap items-center gap-2 text-sm text-muted">
                 <span class="font-mono">{{ $club->ref }}</span>
                 <span class="{{ $club->statusBadge() }}">{{ $club->label('status') }}</span>
                 <span class="{{ $club->recordStatusBadge() }}">{{ $club->label('record_status') }}</span>
@@ -48,38 +48,38 @@
             @if ($club->short_description || $club->description)
                 <section class="card space-y-2 p-4 text-sm sm:p-5">
                     @if ($club->short_description) <p class="font-medium">{{ $club->short_description }}</p> @endif
-                    @if ($club->description) <p class="whitespace-pre-line text-slate-600">{{ $club->description }}</p> @endif
+                    @if ($club->description) <p class="whitespace-pre-line text-muted">{{ $club->description }}</p> @endif
                 </section>
             @endif
 
             <x-admin.location-pages :listing="$club" />
 
-            <section class="card p-4 sm:p-5">
-                <h2 class="mb-3 text-sm font-semibold">Where they play</h2>
+            <section class="card p-3 sm:p-4">
+                <h2 class="mb-3 font-display text-lg leading-6 font-bold">Where they play</h2>
                 @forelse ($club->venues as $venue)
-                    <div class="flex items-center justify-between gap-3 border-b border-slate-100 py-2 text-sm last:border-0">
+                    <div class="flex items-center justify-between gap-3 border-b border-line py-2 text-sm last:border-0">
                         <div class="min-w-0">
                             @can('venues.view')
                                 <a href="{{ route('admin.venues.show', $venue) }}" class="font-medium hover:underline">{{ $venue->name }}</a>
                             @else
                                 <span class="font-medium">{{ $venue->name }}</span>
                             @endcan
-                            <span class="ml-1 font-mono text-xs text-slate-500">{{ $venue->ref }}</span>
-                            <p class="truncate text-xs text-slate-500">{{ $venue->fullAddress() }}</p>
+                            <span class="ml-1 font-mono text-xs text-muted">{{ $venue->ref }}</span>
+                            <p class="truncate text-xs text-muted">{{ $venue->fullAddress() }}</p>
                         </div>
                         @if ($venue->pivot->is_primary)
                             <span class="badge-success shrink-0">Main venue</span>
                         @endif
                     </div>
                 @empty
-                    <p class="text-sm text-slate-500">No venues linked yet. Import club_venue.csv, or add venue refs when editing the club.</p>
+                    <p class="text-sm text-muted">No venues linked yet. Import club_venue.csv, or add venue refs when editing the club.</p>
                 @endforelse
             </section>
 
             {{-- Weekly sessions: the venue pages build "Next sessions" and "Week at a glance" from these. --}}
-            <section id="sessions" class="card scroll-mt-4 p-4 sm:p-5" x-data="{ adding: @js(old('session_form') === 'new') }">
+            <section id="sessions" class="card scroll-mt-4 p-3 sm:p-4" x-data="{ adding: @js(old('session_form') === 'new') }">
                 <div class="mb-3 flex items-center justify-between gap-3">
-                    <h2 class="text-sm font-semibold">Weekly sessions <span class="font-normal text-slate-500">({{ $club->sessions->count() }})</span></h2>
+                    <h2 class="font-display text-lg leading-6 font-bold">Weekly sessions <span class="font-normal text-muted">({{ $club->sessions->count() }})</span></h2>
                     @can('clubs.update')
                         @if ($club->venues->isNotEmpty())
                             <button type="button" class="btn-gold" @click="adding = ! adding" x-show="! adding"><x-icon name="plus" class="size-4" /> Add session</button>
@@ -106,15 +106,15 @@
                 @endif
 
                 @forelse ($club->sessions as $session)
-                    <div class="border-b border-slate-100 py-2.5 text-sm last:border-0" x-data="{ editing: @js(old('session_form') === $session->id) }">
+                    <div class="border-b border-line py-2.5 text-sm last:border-0" x-data="{ editing: @js(old('session_form') === $session->id) }">
                         <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                             <div class="min-w-0">
                                 <p class="font-medium">
                                     {{ \App\Models\ClubSession::WEEKDAYS[$session->weekday] }}, {{ $session->timeRange() }}
-                                    @if ($session->name) <span class="text-slate-500">· {{ $session->name }}</span> @endif
+                                    @if ($session->name) <span class="text-muted">· {{ $session->name }}</span> @endif
                                     @unless ($session->is_active) <span class="badge-muted ml-1">On a break</span> @endunless
                                 </p>
-                                <p class="text-xs text-slate-500">
+                                <p class="text-xs text-muted">
                                     {{ $session->venue?->name }}
                                     @if ($session->setting) · {{ \App\Models\ClubSession::SETTINGS[$session->setting] }} @endif
                                     · {{ $session->levelLabel() }}
@@ -135,7 +135,7 @@
                             @endcan
                         </div>
                         @can('clubs.update')
-                            <form method="POST" action="{{ route('admin.clubs.sessions.update', [$club, $session]) }}" x-show="editing" x-cloak class="mt-2.5 rounded-lg border border-slate-200 bg-slate-50 p-3 sm:p-4">
+                            <form method="POST" action="{{ route('admin.clubs.sessions.update', [$club, $session]) }}" x-show="editing" x-cloak class="mt-2.5 rounded-lg border border-line bg-surface p-3 sm:p-4">
                                 @csrf
                                 @method('PUT')
                                 @include('admin.clubs.partials.session-fields', ['club' => $club, 'session' => $session])
@@ -147,7 +147,7 @@
                         @endcan
                     </div>
                 @empty
-                    <p class="text-sm text-slate-500">
+                    <p class="text-sm text-muted">
                         @if ($club->venues->isEmpty())
                             Link a venue to the club first; each session is at one of its venues.
                         @else
@@ -157,8 +157,8 @@
                 @endforelse
             </section>
 
-            <section class="card p-4 sm:p-5">
-                <h2 class="mb-3 text-sm font-semibold">Play</h2>
+            <section class="card p-3 sm:p-4">
+                <h2 class="mb-3 font-display text-lg leading-6 font-bold">Play</h2>
                 <dl class="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
                     @foreach ($details([
                         'Levels' => $club->levelNames(),
@@ -167,14 +167,14 @@
                         'Coaches' => $club->coach_names_text,
                         'State affiliation' => $club->state_affiliation,
                     ]) as $label => $text)
-                        <div class="flex justify-between gap-3 border-b border-slate-100 pb-2">
-                            <dt class="shrink-0 text-slate-500">{{ $label }}</dt>
+                        <div class="flex justify-between gap-3 border-b border-line pb-2">
+                            <dt class="shrink-0 text-muted">{{ $label }}</dt>
                             <dd class="text-right">{{ $text }}</dd>
                         </div>
                     @endforeach
                 </dl>
                 @if ($club->session_times_text)
-                    <p class="mt-3 rounded-lg bg-slate-50 p-3 text-sm whitespace-pre-line">{{ $club->session_times_text }}</p>
+                    <p class="mt-3 rounded-lg bg-surface p-3 text-sm whitespace-pre-line">{{ $club->session_times_text }}</p>
                 @endif
 
                 <ul class="mt-3 flex flex-wrap gap-1.5">
@@ -184,7 +184,7 @@
                             'inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium ring-1',
                             'bg-emerald-50 text-emerald-700 ring-emerald-200' => $has === true,
                             'bg-red-50 text-red-600 ring-red-200 line-through' => $has === false,
-                            'bg-white text-slate-500 ring-slate-200' => $has === null,
+                            'bg-white text-muted ring-slate-200' => $has === null,
                         ]) title="{{ $label }}: {{ $yesNo($has) }}">
                             @if ($has === true) <x-icon name="check" class="size-3" /> @endif
                             {{ $label }}{{ $has === null ? '?' : '' }}
@@ -193,8 +193,8 @@
                 </ul>
             </section>
 
-            <section class="card p-4 sm:p-5">
-                <h2 class="mb-3 text-sm font-semibold">Fees & booking</h2>
+            <section class="card p-3 sm:p-4">
+                <h2 class="mb-3 font-display text-lg leading-6 font-bold">Fees & booking</h2>
                 <dl class="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
                     @forelse ($details([
                         'Membership (per year)' => $club->money('membership_fee_cents'),
@@ -202,16 +202,16 @@
                         'Court hire (per hour)' => $club->money('court_hire_cents'),
                         'Booking' => $club->label('booking_method'),
                     ]) as $label => $text)
-                        <div class="flex justify-between gap-3 border-b border-slate-100 pb-2">
-                            <dt class="shrink-0 text-slate-500">{{ $label }}</dt>
+                        <div class="flex justify-between gap-3 border-b border-line pb-2">
+                            <dt class="shrink-0 text-muted">{{ $label }}</dt>
                             <dd class="text-right">{{ $text }}</dd>
                         </div>
                     @empty
-                        <p class="text-slate-500">No fees or booking details yet.</p>
+                        <p class="text-muted">No fees or booking details yet.</p>
                     @endforelse
                 </dl>
                 @if ($club->membership_notes)
-                    <p class="mt-3 text-sm text-slate-600">{{ $club->membership_notes }}</p>
+                    <p class="mt-3 text-sm text-muted">{{ $club->membership_notes }}</p>
                 @endif
                 <div class="mt-3 flex flex-wrap gap-3 text-xs font-medium">
                     @foreach ($details(['Book a session' => $club->booking_url, 'Calendar' => $club->calendar_url]) as $label => $url)
@@ -222,8 +222,8 @@
         </div>
 
         <div class="space-y-3">
-            <section class="card p-4 sm:p-5">
-                <h2 class="mb-3 text-sm font-semibold">Contact</h2>
+            <section class="card p-3 sm:p-4">
+                <h2 class="mb-3 font-display text-lg leading-6 font-bold">Contact</h2>
                 <dl class="space-y-2 text-sm">
                     @forelse ($details([
                         'Email' => $club->email,
@@ -232,8 +232,8 @@
                         'Founded' => $club->year_established,
                         'Members' => $club->member_count ? number_format($club->member_count) : null,
                     ]) as $label => $text)
-                        <div class="flex justify-between gap-3 border-b border-slate-100 pb-2">
-                            <dt class="shrink-0 text-slate-500">{{ $label }}</dt>
+                        <div class="flex justify-between gap-3 border-b border-line pb-2">
+                            <dt class="shrink-0 text-muted">{{ $label }}</dt>
                             <dd class="min-w-0 text-right">
                                 @if (in_array($label, Club::SOCIALS))
                                     <a href="{{ $text }}" target="_blank" rel="noopener" class="block truncate text-brand-600 hover:underline">{{ $short($text) }}</a>
@@ -247,15 +247,15 @@
                             </dd>
                         </div>
                     @empty
-                        <p class="text-slate-500">No contact details yet.</p>
+                        <p class="text-muted">No contact details yet.</p>
                     @endforelse
                 </dl>
             </section>
 
             <x-admin.listing-managers :listing="$club" />
 
-            <section class="card p-4 sm:p-5">
-                <h2 class="mb-3 text-sm font-semibold">Verification</h2>
+            <section class="card p-3 sm:p-4">
+                <h2 class="mb-3 font-display text-lg leading-6 font-bold">Verification</h2>
                 <dl class="space-y-2 text-sm">
                     @foreach ([
                         'Record status' => $club->label('record_status'),
@@ -267,8 +267,8 @@
                         'Date enriched' => $club->enriched_at?->format('j M Y'),
                         'Last updated' => $club->updated_at?->diffForHumans(),
                     ] as $label => $text)
-                        <div class="flex justify-between gap-3 border-b border-slate-100 pb-2">
-                            <dt class="shrink-0 text-slate-500">{{ $label }}</dt>
+                        <div class="flex justify-between gap-3 border-b border-line pb-2">
+                            <dt class="shrink-0 text-muted">{{ $label }}</dt>
                             <dd class="text-right">{{ $text ?? '—' }}</dd>
                         </div>
                     @endforeach
@@ -278,12 +278,12 @@
                         View source <x-icon name="external-link" class="size-3.5" />
                     </a>
                 @elseif ($club->source_url)
-                    <p class="mt-3 text-xs text-slate-500">Source: {{ $club->source_url }}</p>
+                    <p class="mt-3 text-xs text-muted">Source: {{ $club->source_url }}</p>
                 @endif
                 @if ($club->enrichment_evidence)
                     <details class="mt-3 text-xs">
-                        <summary class="cursor-pointer font-medium text-slate-600">Enrichment evidence (admin only)</summary>
-                        <p class="mt-2 rounded-lg bg-slate-50 p-3 break-words whitespace-pre-line text-slate-600">{{ $club->enrichment_evidence }}</p>
+                        <summary class="cursor-pointer font-medium text-muted">Enrichment evidence (admin only)</summary>
+                        <p class="mt-2 rounded-lg bg-surface p-3 break-words whitespace-pre-line text-muted">{{ $club->enrichment_evidence }}</p>
                     </details>
                 @endif
                 @if ($club->notes)

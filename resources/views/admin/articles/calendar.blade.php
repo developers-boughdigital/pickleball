@@ -21,12 +21,12 @@
     @if ($canEdit)
         <form method="POST" action="{{ route('admin.articles.calendar.store') }}" class="card mt-4 p-4">
             @csrf
-            <h2 class="mb-3 text-sm font-semibold">Plan an article</h2>
+            <h2 class="mb-3 font-display text-lg leading-6 font-bold">Plan an article</h2>
             <div class="grid gap-3 md:grid-cols-[10rem_minmax(0,1fr)_12rem]">
                 <x-admin.input name="planned_for" label="Publish on" type="date" :value="old('planned_for', ($isThisMonth ? now() : $month)->format('Y-m-d'))" required />
                 <x-admin.input name="topic" label="Topic" :value="old('topic')" required maxlength="200" placeholder="Keyword or working title" />
                 <div>
-                    <label for="plan-category" class="mb-1 flex items-baseline justify-between text-sm font-medium">Category <span class="text-xs font-normal text-slate-400">Optional</span></label>
+                    <label for="plan-category" class="mb-1 flex items-baseline justify-between text-sm font-medium">Category <span class="text-xs font-normal text-line-strong">Optional</span></label>
                     <select id="plan-category" name="article_category_id" class="field w-full">
                         <option value="">None</option>
                         @foreach ($categories as $category)
@@ -37,7 +37,7 @@
             </div>
             <div class="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end">
                 <div class="min-w-0 flex-1">
-                    <label for="plan-notes" class="mb-1 flex items-baseline justify-between text-sm font-medium">Notes for the writer <span class="text-xs font-normal text-slate-400">Optional</span></label>
+                    <label for="plan-notes" class="mb-1 flex items-baseline justify-between text-sm font-medium">Notes for the writer <span class="text-xs font-normal text-line-strong">Optional</span></label>
                     <input id="plan-notes" name="notes" value="{{ old('notes') }}" maxlength="3000" class="field w-full" placeholder="Angle, audience, things to cover. These become the AI’s instructions.">
                 </div>
                 <button class="btn-gold"><x-icon name="plus" class="size-4" /> Add to calendar</button>
@@ -58,7 +58,7 @@
                     {{-- The date, like a page from a desk calendar --}}
                     <div @class(['flex shrink-0 items-center gap-3 sm:w-28 sm:flex-col sm:items-start sm:gap-0', 'text-red-600' => $overdue])>
                         <p class="text-2xl leading-none font-bold tabular-nums">{{ $date->format('j') }}</p>
-                        <p class="text-xs text-slate-500">{{ $date->format('D') }}{{ $article && $article->status !== 'draft' ? ', '.$date->format('g:i A') : '' }}</p>
+                        <p class="text-xs text-muted">{{ $date->format('D') }}{{ $article && $article->status !== 'draft' ? ', '.$date->format('g:i A') : '' }}</p>
                     </div>
 
                     <div class="min-w-0 flex-1">
@@ -69,11 +69,11 @@
                             @else
                                 <span class="{{ $overdue ? 'badge-danger' : 'badge-muted' }}">{{ $overdue ? 'Overdue' : 'Planned' }}</span>
                             @endif
-                            @if ($row['category']) <span class="text-xs text-slate-500">{{ $row['category']->name }}</span> @endif
+                            @if ($row['category']) <span class="text-xs text-muted">{{ $row['category']->name }}</span> @endif
                         </p>
-                        @if ($plan?->notes) <p class="mt-0.5 line-clamp-2 text-sm text-slate-600">{{ $plan->notes }}</p> @endif
+                        @if ($plan?->notes) <p class="mt-0.5 line-clamp-2 text-sm text-muted">{{ $plan->notes }}</p> @endif
                         @if ($article && $plan && $article->status === 'draft')
-                            <p class="mt-0.5 text-xs text-slate-500">Drafted, not scheduled yet. Planned for {{ $plan->planned_for->format('j M') }}.</p>
+                            <p class="mt-0.5 text-xs text-muted">Drafted, not scheduled yet. Planned for {{ $plan->planned_for->format('j M') }}.</p>
                         @endif
                     </div>
 
@@ -95,7 +95,7 @@
                 </div>
 
                 @if ($plan && $canEdit)
-                    <form method="POST" action="{{ route('admin.articles.calendar.update', $plan) }}" x-show="editing" x-cloak class="mt-3 grid gap-3 border-t border-slate-100 pt-3 md:grid-cols-[10rem_minmax(0,1fr)_12rem_auto] md:items-end">
+                    <form method="POST" action="{{ route('admin.articles.calendar.update', $plan) }}" x-show="editing" x-cloak class="mt-3 grid gap-3 border-t border-line pt-3 md:grid-cols-[10rem_minmax(0,1fr)_12rem_auto] md:items-end">
                         @csrf
                         @method('PUT')
                         <x-admin.input name="planned_for" :id="'date-'.$plan->id" label="Publish on" type="date" :value="$plan->planned_for->format('Y-m-d')" required />
@@ -118,7 +118,7 @@
                 @endif
             </article>
         @empty
-            <div class="card px-4 py-10 text-center text-sm text-slate-500">
+            <div class="card px-3 py-6 text-center text-sm text-muted">
                 Nothing planned for {{ $month->format('F') }}. {{ $canEdit ? 'Add a topic above to start the month.' : '' }}
             </div>
         @endforelse

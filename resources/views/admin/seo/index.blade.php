@@ -12,21 +12,21 @@
 
     <div class="mt-4 grid grid-cols-1 gap-3 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <section class="card min-w-0 overflow-hidden">
-            <div class="flex items-center justify-between gap-3 p-4 pb-3 sm:px-5">
-                <h2 class="text-base font-semibold">Custom titles and descriptions</h2>
-                <span class="text-xs text-slate-500">{{ $pages->count() }} {{ str('page')->plural($pages->count()) }}</span>
+            <div class="flex items-center justify-between gap-3 p-4 pb-3 sm:px-4">
+                <h2 class="font-display text-lg leading-6 font-bold">Custom titles and descriptions</h2>
+                <span class="text-xs text-muted">{{ $pages->count() }} {{ str('page')->plural($pages->count()) }}</span>
             </div>
-            <ul class="divide-y divide-slate-200 border-t border-slate-200">
+            <ul class="divide-y divide-line border-t border-line">
                 @forelse ($pages as $page)
-                    <li x-data="{ editing: false }" class="p-4 sm:px-5">
+                    <li x-data="{ editing: false }" class="p-4 sm:px-4">
                         <div x-show="! editing" class="flex items-start justify-between gap-3">
                             <div class="min-w-0 space-y-0.5 text-sm">
                                 <p class="flex flex-wrap items-center gap-2">
-                                    <a href="{{ url($page->path) }}" target="_blank" data-reload class="font-mono text-xs text-slate-500 hover:underline">{{ $page->path === '/' ? '/' : '/'.$page->path }}</a>
+                                    <a href="{{ url($page->path) }}" target="_blank" data-reload class="font-mono text-xs text-muted hover:underline">{{ $page->path === '/' ? '/' : '/'.$page->path }}</a>
                                     @if ($page->noindex) <span class="badge-pending">Hidden from search</span> @endif
                                 </p>
                                 <p class="font-medium text-[#1a0dab]">{{ $page->title ?: 'Page’s own title' }}</p>
-                                <p class="text-slate-600">{{ $page->description ?: 'Page’s own description' }}</p>
+                                <p class="text-muted">{{ $page->description ?: 'Page’s own description' }}</p>
                             </div>
                             @can('settings.update')
                                 <div class="flex shrink-0 gap-1.5">
@@ -54,15 +54,15 @@
                         @endcan
                     </li>
                 @empty
-                    <li class="px-4 py-10 text-center text-sm text-slate-500">No custom entries. Every page is using the title and description it writes from its data.</li>
+                    <li class="px-3 py-6 text-center text-sm text-muted">No custom entries. Every page is using the title and description it writes from its data.</li>
                 @endforelse
             </ul>
         </section>
 
         <div class="space-y-3">
             @can('settings.update')
-                <section class="card p-4 sm:p-5">
-                    <h2 class="text-base font-semibold">Add a page</h2>
+                <section class="card p-3 sm:p-4">
+                    <h2 class="font-display text-lg leading-6 font-bold">Add a page</h2>
                     <form method="POST" action="{{ route('admin.seo.store') }}" class="mt-3 space-y-3">
                         @csrf
                         @include('admin.seo.fields', ['page' => null])
@@ -72,8 +72,8 @@
             @endcan
 
             <section class="card p-4 text-sm sm:p-5">
-                <h2 class="text-base font-semibold">How pages get found</h2>
-                <ul class="mt-2 list-disc space-y-1.5 pl-4 text-slate-600">
+                <h2 class="font-display text-lg leading-6 font-bold">How pages get found</h2>
+                <ul class="mt-2 list-disc space-y-1.5 pl-4 text-muted">
                     <li>Venues and clubs have their own search title and description on their edit form.</li>
                     <li>Every page carries structured data (schema.org) built from the directory: venues as sports locations, clubs as sports clubs, plus breadcrumbs and FAQs.</li>
                     <li>The sitemap lists every published listing and location page, and updates as soon as something is published or hidden.</li>

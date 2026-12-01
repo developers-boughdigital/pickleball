@@ -27,8 +27,8 @@
         class="mx-auto max-w-2xl px-4 py-8 sm:py-10"
     >
         <header class="flex items-center justify-center gap-3">
-            <x-admin.brand-mark class="size-11" />
-            <span class="text-2xl font-extrabold tracking-tight text-white">Pickle<span class="text-brand-400">Ball</span></span>
+            <x-admin.brand-mark on-dark class="size-11" />
+            <span class="font-display text-3xl font-bold text-white">Pickle<span class="text-ball">Ball</span></span>
         </header>
 
         {{-- Progress --}}
@@ -37,7 +37,7 @@
                 <li class="flex flex-1 items-center gap-2" :aria-current="index === step ? 'step' : null">
                     <span
                         class="grid size-9 shrink-0 place-items-center rounded-full text-sm font-semibold transition"
-                        :class="index < step ? 'bg-brand-500 text-ink-950' : index === step ? 'bg-white text-ink-950' : 'bg-white/10 text-slate-400'"
+                        :class="index < step ? 'bg-court text-white' : index === step ? 'bg-white text-ink-950' : 'bg-white/10 text-slate-400'"
                     >
                         <span x-show="index >= step" x-text="index + 1"></span>
                         <x-icon name="check" class="size-4" x-show="index < step" x-cloak stroke-width="3" />

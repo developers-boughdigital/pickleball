@@ -15,50 +15,50 @@
         <form method="POST" action="{{ route('admin.articles.categories.order') }}" class="card overflow-hidden" x-data="categoryOrder">
             @csrf
             <div class="overflow-x-auto">
-                <table class="w-full min-w-[560px] text-left text-sm">
-                    <thead class="bg-slate-50 text-slate-500">
+                <table class="w-full min-w-[560px] text-left">
+                    <thead class="border-b border-line text-muted">
                         <tr>
-                            <th class="w-16 px-4 py-2.5 font-medium">Order</th>
-                            <th class="px-4 py-2.5 font-medium">Name</th>
-                            <th class="px-4 py-2.5 font-medium">Articles</th>
-                            <th class="px-4 py-2.5 font-medium">In menu</th>
-                            <th class="px-4 py-2.5 text-right font-medium">Actions</th>
+                            <th class="w-16 px-3 py-2 font-bold">Order</th>
+                            <th class="px-3 py-2 font-bold">Name</th>
+                            <th class="px-3 py-2 font-bold">Articles</th>
+                            <th class="px-3 py-2 font-bold">In menu</th>
+                            <th class="px-3 py-2 text-right font-bold">Actions</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-200 border-t border-slate-200">
+                    <tbody class="divide-y divide-line border-t border-line">
                         @forelse ($categories as $category)
                             <tr data-id="{{ $category->id }}" data-depth="{{ $category->depth }}" @if ($canEdit) draggable="true" @dragstart="start($event)" @dragover="over($event)" @dragend="end()" @endif
-                                @class(['transition', 'bg-brand-50' => $selected->is($category), 'hover:bg-slate-50/60' => ! $selected->is($category)])>
-                                <td class="px-4 py-2">
+                                @class(['transition', 'bg-brand-50' => $selected->is($category), 'hover:bg-surface' => ! $selected->is($category)])>
+                                <td class="px-3 py-1.5">
                                     <input type="hidden" name="ids[]" value="{{ $category->id }}">
                                     @if ($canEdit)
-                                        <span class="flex items-center gap-0.5 text-slate-400">
+                                        <span class="flex items-center gap-0.5 text-line-strong">
                                             <span class="cursor-grab select-none" aria-hidden="true" title="Drag to reorder">⋮⋮</span>
                                             <button type="button" class="grid size-6 place-items-center hover:text-ink-950" @click="step($el, -1)" aria-label="Move {{ $category->name }} up"><x-icon name="chevron-down" class="size-3.5 rotate-180" /></button>
                                             <button type="button" class="grid size-6 place-items-center hover:text-ink-950" @click="step($el, 1)" aria-label="Move {{ $category->name }} down"><x-icon name="chevron-down" class="size-3.5" /></button>
                                         </span>
                                     @endif
                                 </td>
-                                <td class="px-4 py-2" style="padding-left: {{ 1 + $category->depth * 1.75 }}rem">
+                                <td class="px-3 py-1.5" style="padding-left: {{ 1 + $category->depth * 1.75 }}rem">
                                     <a href="{{ route('admin.articles.categories', ['category' => $category->id]) }}" class="font-medium hover:underline">{{ $category->name }}</a>
-                                    <p class="font-mono text-xs text-slate-500">{{ $category->path() }}</p>
+                                    <p class="font-mono text-xs text-muted">{{ $category->path() }}</p>
                                 </td>
-                                <td class="px-4 py-2 tabular-nums">
+                                <td class="px-3 py-1.5 tabular-nums">
                                     <a href="{{ route('admin.articles.index', ['category' => $category->id]) }}" class="hover:underline">{{ $category->articles_count }}</a>
                                 </td>
-                                <td class="px-4 py-2 text-slate-700">{{ $category->depth ? 'Under parent' : ($category->in_menu ? 'Yes' : 'No') }}</td>
-                                <td class="px-4 py-2 text-right">
+                                <td class="px-3 py-1.5 text-navy">{{ $category->depth ? 'Under parent' : ($category->in_menu ? 'Yes' : 'No') }}</td>
+                                <td class="px-3 py-1.5 text-right">
                                     <a href="{{ route('admin.articles.categories', ['category' => $category->id]) }}" class="btn-outline h-7 px-2.5 text-xs">Edit</a>
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="5" class="px-4 py-10 text-center text-slate-500">No categories yet. Run the Article Categories seeder (Admin › Database) to add the 17 from the editorial calendar, or add your own.</td></tr>
+                            <tr><td colspan="5" class="px-3 py-6 text-center text-muted">No categories yet. Run the Article Categories seeder (Admin › Database) to add the 17 from the editorial calendar, or add your own.</td></tr>
                         @endforelse
                     </tbody>
                 </table>
             </div>
             @if ($canEdit && $categories->isNotEmpty())
-                <div x-show="changed" x-cloak class="flex items-center justify-between gap-2 border-t border-slate-200 bg-brand-50 px-4 py-2 text-sm">
+                <div x-show="changed" x-cloak class="flex items-center justify-between gap-2 border-t border-line bg-brand-50 px-3 py-1.5 text-sm">
                     <span>The order has changed.</span>
                     <span class="flex gap-2">
                         <a href="{{ route('admin.articles.categories') }}" class="btn-outline h-7 px-2.5 text-xs">Undo</a>
@@ -73,7 +73,7 @@
             x-data="{ name: @js(old('name', $selected->name) ?? ''), metaTitle: @js(old('meta_title', $selected->meta_title) ?? ''), metaText: @js(old('meta_description', $selected->meta_description) ?? '') }">
             @csrf
             @if ($editing) @method('PUT') @endif
-            <h2 class="text-sm font-semibold">{{ $editing ? 'Edit category' : 'New category' }}</h2>
+            <h2 class="font-display text-lg leading-6 font-bold">{{ $editing ? 'Edit category' : 'New category' }}</h2>
 
             <fieldset @disabled(! $canEdit) class="space-y-3">
                 <x-admin.input name="name" label="Name" x-model="name" required maxlength="80" />
@@ -92,11 +92,11 @@
                 <div>
                     <label for="slug" class="mb-1 block text-sm font-medium">URL</label>
                     <div class="flex items-center gap-1 text-xs">
-                        <span class="font-mono text-slate-500">/{{ \App\Support\Articles\Studio::section() }}/{{ $selected->parent ? $selected->parent->slug.'/' : '' }}</span>
+                        <span class="font-mono text-muted">/{{ \App\Support\Articles\Studio::section() }}/{{ $selected->parent ? $selected->parent->slug.'/' : '' }}</span>
                         <input id="slug" name="slug" value="{{ old('slug', $selected->slug) }}" maxlength="100" @readonly($selected->slugLocked()) :placeholder="name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')"
-                            class="field h-7 min-w-0 flex-1 font-mono text-xs read-only:bg-slate-50 read-only:text-slate-500">
+                            class="field h-7 min-w-0 flex-1 font-mono text-xs read-only:bg-surface read-only:text-muted">
                     </div>
-                    <p class="mt-1 text-xs text-slate-500">Locked once the category has a published article.</p>
+                    <p class="mt-1 text-xs text-muted">Locked once the category has a published article.</p>
                     @error('slug') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
                 </div>
 
@@ -106,18 +106,18 @@
                 </div>
 
                 <div>
-                    <label for="description" class="mb-1 block text-sm font-medium">What belongs here <span class="font-normal text-slate-500">(for the team and {{ $ai }})</span></label>
+                    <label for="description" class="mb-1 block text-sm font-medium">What belongs here <span class="font-normal text-muted">(for the team and {{ $ai }})</span></label>
                     <textarea id="description" name="description" rows="2" maxlength="255" class="field h-auto w-full py-2">{{ old('description', $selected->description) }}</textarea>
                 </div>
 
                 <div>
                     <x-admin.input name="meta_title" label="Meta title" x-model="metaTitle" maxlength="60" />
-                    <p class="mt-0.5 text-right text-xs text-slate-400" x-text="metaTitle.length + ' of 60 characters'"></p>
+                    <p class="mt-0.5 text-right text-xs text-line-strong" x-text="metaTitle.length + ' of 60 characters'"></p>
                 </div>
                 <div>
                     <label for="meta_description" class="mb-1 block text-sm font-medium">Meta description</label>
                     <textarea id="meta_description" name="meta_description" rows="2" maxlength="155" x-model="metaText" class="field h-auto w-full py-2"></textarea>
-                    <p class="mt-0.5 text-right text-xs text-slate-400" x-text="metaText.length + ' of 155 characters'"></p>
+                    <p class="mt-0.5 text-right text-xs text-line-strong" x-text="metaText.length + ' of 155 characters'"></p>
                 </div>
 
                 <label class="flex items-center gap-2 text-sm">
@@ -128,7 +128,7 @@
             </fieldset>
 
             @if ($canEdit)
-                <div class="flex items-center justify-between gap-2 border-t border-slate-100 pt-3">
+                <div class="flex items-center justify-between gap-2 border-t border-line pt-3">
                     <button class="btn-gold"><x-icon name="check" class="size-4" /> Save category</button>
                     @if ($editing)
                         <button form="delete-category" class="text-sm font-medium text-red-600 hover:text-red-800" @disabled($selected->articles_count)
@@ -136,7 +136,7 @@
                     @endif
                 </div>
                 @if ($editing && $selected->articles_count)
-                    <p class="text-xs text-slate-500">A category with articles can’t be deleted until they move to another one.</p>
+                    <p class="text-xs text-muted">A category with articles can’t be deleted until they move to another one.</p>
                 @endif
             @endif
         </form>

@@ -1,7 +1,7 @@
 @php($editing = $role->exists)
 
 <x-admin.layout :title="$editing ? 'Edit '.$role->name : 'Create role'" :breadcrumb="['Roles & Permissions', $editing ? $role->name : 'Create role']">
-    <a href="{{ route('admin.roles.index') }}" class="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-ink-950">
+    <a href="{{ route('admin.roles.index') }}" class="inline-flex items-center gap-1 text-sm text-muted hover:text-ink-950">
         <x-icon name="chevron-left" class="size-4" /> Roles
     </a>
 
@@ -19,10 +19,10 @@
         @endif
 
         <x-admin.form-heading :icon="$role->isProtected() ? 'shield-check' : 'key'">
-            <h1 class="truncate text-xl font-bold tracking-tight" x-text="name || 'New role'">{{ $role->name ?: 'New role' }}</h1>
+            <h1 class="truncate font-display text-2xl leading-7 font-bold sm:text-[28px] sm:leading-8" x-text="name || 'New role'">{{ $role->name ?: 'New role' }}</h1>
         </x-admin.form-heading>
 
-        <div class="card grid gap-4 p-4 sm:grid-cols-2 sm:p-5">
+        <div class="card grid gap-3 p-4 sm:grid-cols-2 sm:p-5">
             <x-admin.input
                 name="name"
                 label="Role name"
@@ -34,7 +34,7 @@
                 placeholder="e.g. Support"
                 :readonly="$role->isProtected()"
                 :hint="$role->isProtected() ? 'This role can’t be renamed.' : null"
-                :class="$role->isProtected() ? 'bg-slate-50 text-slate-500' : ''"
+                :class="$role->isProtected() ? 'bg-surface text-muted' : ''"
             />
             <x-admin.input
                 name="description"
@@ -47,7 +47,7 @@
             />
         </div>
 
-        <div class="card p-4 sm:p-5">
+        <div class="card p-3 sm:p-4">
             <p class="mb-2 text-sm font-medium">Permissions</p>
             @error('permissions.*') <p class="mb-2 text-sm text-red-600">{{ $message }}</p> @enderror
 

@@ -36,16 +36,12 @@
         @error('launch_at') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
     @endif
 
-    <nav class="mt-4 flex flex-wrap gap-1.5" aria-label="Article status">
+    <nav class="mt-4 flex flex-wrap gap-2" aria-label="Article status">
         @foreach ($tabs as $key => [$label, $count])
             @php($on = $filters['status'] === (string) $key)
-            <a href="{{ route('admin.articles.index', [...$keep, ...($key !== '' ? ['status' => $key] : [])]) }}" @class([
-                'inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-sm font-medium transition',
-                'bg-ink-950 text-white' => $on,
-                'bg-white text-slate-600 ring-1 ring-slate-200 hover:text-ink-950' => ! $on,
-            ]) @if ($on) aria-current="page" @endif>
+            <a href="{{ route('admin.articles.index', [...$keep, ...($key !== '' ? ['status' => $key] : [])]) }}" @class(['admin-tab', 'admin-tab-on' => $on]) @if ($on) aria-current="page" @endif>
                 {{ $label }}
-                <span @class(['rounded-full px-1.5 text-xs tabular-nums', 'bg-white/20' => $on, 'bg-slate-100' => ! $on])>{{ $count }}</span>
+                <span class="font-normal tabular-nums">{{ $count }}</span>
             </a>
         @endforeach
     </nav>
@@ -63,7 +59,7 @@
 
     <div class="card mt-3 overflow-hidden" x-data="articleLibrary(@js($articles->pluck('id')))">
         @if ($canBulk)
-            <div x-show="selected.length" x-cloak class="flex flex-wrap items-center gap-2 border-b border-brand-200 bg-brand-50 px-4 py-2 text-sm">
+            <div x-show="selected.length" x-cloak class="flex flex-wrap items-center gap-2 border-b border-brand-200 bg-brand-50 px-3 py-1.5 text-sm">
                 <span class="font-semibold" x-text="selected.length + ' selected'"></span>
                 <select name="bulk" form="bulk-articles" x-model="action" class="field h-7 text-xs" aria-label="What to do with the ticked articles">
                     <option value="">Choose an action…</option>
@@ -84,46 +80,46 @@
                 </span>
                 <button form="bulk-articles" class="btn-gold h-7 px-2.5 text-xs" :disabled="! action"
                     @click="action === 'bin' && ! confirm('Move ' + selected.length + ' articles to the bin?') && $event.preventDefault()">Apply</button>
-                <button type="button" class="text-xs font-medium text-slate-600 hover:text-ink-950" @click="selected = []">Clear</button>
+                <button type="button" class="text-xs font-medium text-muted hover:text-ink-950" @click="selected = []">Clear</button>
             </div>
         @endif
-        @if ($errors->any()) <p class="border-b border-red-200 bg-red-50 px-4 py-2 text-sm text-red-700">{{ $errors->first() }}</p> @endif
+        @if ($errors->any()) <p class="border-b border-red-200 bg-red-50 px-3 py-1.5 text-sm text-red-700">{{ $errors->first() }}</p> @endif
 
         <div class="overflow-x-auto">
-            <table class="w-full min-w-[960px] text-left text-sm">
-                <thead class="bg-slate-50 text-slate-500">
+            <table class="w-full min-w-[960px] text-left">
+                <thead class="border-b border-line text-muted">
                     <tr>
                         @if ($canBulk)
-                            <th class="w-10 py-2.5 pl-4">
+                            <th class="w-10 py-2 pl-3">
                                 <input type="checkbox" class="size-4 accent-brand-500" aria-label="Select every article on this page"
                                     :checked="ids.length && selected.length === ids.length" @change="togglePage($event.target.checked)">
                             </th>
                         @endif
-                        <th class="px-4 py-2.5 font-medium">Title and URL</th>
-                        <th class="px-4 py-2.5 font-medium">Category</th>
-                        <th class="px-4 py-2.5 font-medium">Tags</th>
-                        <th class="px-4 py-2.5 font-medium">Level</th>
-                        <th class="px-4 py-2.5 font-medium">Status</th>
-                        <th class="px-4 py-2.5 font-medium">Date</th>
-                        <th class="px-4 py-2.5 font-medium">Calendar</th>
-                        <th class="px-4 py-2.5 text-right font-medium">Actions</th>
+                        <th class="px-3 py-2 font-bold">Title and URL</th>
+                        <th class="px-3 py-2 font-bold">Category</th>
+                        <th class="px-3 py-2 font-bold">Tags</th>
+                        <th class="px-3 py-2 font-bold">Level</th>
+                        <th class="px-3 py-2 font-bold">Status</th>
+                        <th class="px-3 py-2 font-bold">Date</th>
+                        <th class="px-3 py-2 font-bold">Calendar</th>
+                        <th class="px-3 py-2 text-right font-bold">Actions</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-200 border-t border-slate-200">
+                <tbody class="divide-y divide-line border-t border-line">
                     @forelse ($articles as $article)
-                        <tr class="transition hover:bg-slate-50/60" :class="selected.includes(@js((string) $article->id)) && 'bg-brand-50/60'">
+                        <tr class="transition hover:bg-surface" :class="selected.includes(@js((string) $article->id)) && 'bg-brand-50/60'">
                             @if ($canBulk)
-                                <td class="py-2.5 pl-4">
+                                <td class="py-2 pl-3">
                                     <input type="checkbox" form="bulk-articles" name="ids[]" value="{{ $article->id }}" x-model="selected" class="size-4 accent-brand-500" aria-label="Select {{ $article->title }}">
                                 </td>
                             @endif
-                            <td class="max-w-96 px-4 py-2.5">
+                            <td class="max-w-96 px-3 py-2">
                                 @if ($bin)
                                     <span class="font-medium">{{ $article->title }}</span>
                                 @else
                                     <a href="{{ route('admin.articles.edit', $article) }}" class="font-medium text-court hover:underline">{{ $article->title }}</a>
                                 @endif
-                                <p class="flex flex-wrap items-center gap-x-2 text-xs text-slate-500">
+                                <p class="flex flex-wrap items-center gap-x-2 text-xs text-muted">
                                     <span class="truncate font-mono">{{ $article->path() }}</span>
                                     @if ($article->isBeingWritten())
                                         <span class="badge-pending">{{ $ai }} is writing</span>
@@ -132,22 +128,22 @@
                                     @endif
                                 </p>
                             </td>
-                            <td class="px-4 py-2.5 text-slate-700">{{ $article->category?->name ?? '—' }}</td>
-                            <td class="max-w-48 px-4 py-2.5">
+                            <td class="px-3 py-2 text-navy">{{ $article->category?->name ?? '—' }}</td>
+                            <td class="max-w-48 px-3 py-2">
                                 <span class="flex flex-wrap gap-1">
                                     @forelse ($article->tags->take(3) as $tag) <span class="badge-muted">{{ $tag->name }}</span> @empty — @endforelse
-                                    @if ($article->tags->count() > 3) <span class="text-xs text-slate-500">+{{ $article->tags->count() - 3 }}</span> @endif
+                                    @if ($article->tags->count() > 3) <span class="text-xs text-muted">+{{ $article->tags->count() - 3 }}</span> @endif
                                 </span>
                             </td>
-                            <td class="px-4 py-2.5">
+                            <td class="px-3 py-2">
                                 @if ($article->levelLabel())
                                     <span class="inline-flex rounded-full px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-white" style="background: {{ $article->levelColour() }}">{{ $article->levelLabel() }}</span>
                                 @else — @endif
                             </td>
-                            <td class="px-4 py-2.5"><span class="{{ $article->statusBadge() }}">{{ $article->statusLabel() }}</span></td>
-                            <td class="px-4 py-2.5 text-xs whitespace-nowrap text-slate-600">{{ $bin ? 'Binned '.$article->deleted_at->diffForHumans() : $article->dateLabel() }}</td>
-                            <td class="px-4 py-2.5 font-mono text-xs text-slate-500">{{ $article->calendar_id ?? '—' }}</td>
-                            <td class="px-4 py-2.5">
+                            <td class="px-3 py-2"><span class="{{ $article->statusBadge() }}">{{ $article->statusLabel() }}</span></td>
+                            <td class="px-3 py-2 text-xs whitespace-nowrap text-muted">{{ $bin ? 'Binned '.$article->deleted_at->diffForHumans() : $article->dateLabel() }}</td>
+                            <td class="px-3 py-2 font-mono text-xs text-muted">{{ $article->calendar_id ?? '—' }}</td>
+                            <td class="px-3 py-2">
                                 <div class="flex justify-end gap-1.5">
                                     @if ($bin)
                                         @if ($canDelete)
@@ -170,7 +166,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="9" class="px-4 py-10 text-center text-slate-500">
+                            <td colspan="9" class="px-3 py-6 text-center text-muted">
                                 @if ($bin)
                                     The bin is empty.
                                 @elseif (array_filter($filters))

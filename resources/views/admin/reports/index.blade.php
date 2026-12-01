@@ -5,15 +5,11 @@
 <x-admin.layout title="Reports" :breadcrumb="['Directory', 'Reports']">
     <x-admin.page-header title="Reports" subtitle="Courts visitors told us about and listings they say are wrong. Check each one, update the directory, then mark it resolved." />
 
-    <nav class="mt-4 flex gap-1.5" aria-label="Report status">
+    <nav class="mt-4 flex flex-wrap gap-2" aria-label="Report status">
         @foreach (['open' => 'Open', 'resolved' => 'Resolved'] as $key => $label)
-            <a href="{{ route('admin.reports.index', ['status' => $key]) }}" @class([
-                'inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-sm font-medium transition',
-                'bg-ink-950 text-white' => $status === $key,
-                'bg-white text-slate-600 ring-1 ring-slate-200 hover:text-ink-950' => $status !== $key,
-            ])>
+            <a href="{{ route('admin.reports.index', ['status' => $key]) }}" @class(['admin-tab', 'admin-tab-on' => $status === $key]) @if ($status === $key) aria-current="page" @endif>
                 {{ $label }}
-                <span @class(['rounded-full px-1.5 text-xs tabular-nums', 'bg-white/20' => $status === $key, 'bg-slate-100' => $status !== $key])>{{ $counts[$key] ?? 0 }}</span>
+                <span class="font-normal tabular-nums">{{ $counts[$key] ?? 0 }}</span>
             </a>
         @endforeach
     </nav>
@@ -29,10 +25,10 @@
                         @elseif ($report->area)
                             <span class="font-medium">{{ $report->area }}</span>
                         @endif
-                        @if ($report->state) <span class="text-xs text-slate-500">{{ $report->state }}</span> @endif
+                        @if ($report->state) <span class="text-xs text-muted">{{ $report->state }}</span> @endif
                     </p>
                     <p class="text-sm whitespace-pre-line text-ink-950">{{ $report->details }}</p>
-                    <p class="text-xs text-slate-500">
+                    <p class="text-xs text-muted">
                         {{ $report->name ?: 'Anonymous' }}
                         @if ($report->email) · <a href="mailto:{{ $report->email }}" class="hover:underline">{{ $report->email }}</a> @endif
                         · <span title="{{ $report->created_at->format('j M Y, g:i A') }}">{{ $report->created_at->diffForHumans() }}</span>
@@ -52,7 +48,7 @@
                 @endcan
             </article>
         @empty
-            <div class="card px-4 py-10 text-center text-sm text-slate-500">
+            <div class="card px-3 py-6 text-center text-sm text-muted">
                 {{ $status === 'open' ? 'Nothing to check. Reports from the “Know a court we’re missing?” form on location pages land here.' : 'No resolved reports yet.' }}
             </div>
         @endforelse

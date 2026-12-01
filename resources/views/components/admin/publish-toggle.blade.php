@@ -24,7 +24,7 @@
             </button>
         </form>
     @elseif ($labelled)
-        <span class="btn-outline cursor-not-allowed text-slate-400" title="Set the record status to Checked before publishing">
+        <span class="btn-outline cursor-not-allowed text-line-strong" title="Set the record status to Checked before publishing">
             <x-icon name="lock" class="size-4" /> Check before publishing
         </span>
     @else

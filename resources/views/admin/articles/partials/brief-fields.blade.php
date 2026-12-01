@@ -21,7 +21,7 @@
     ];
 @endphp
 
-<div x-data="{ mode: @js($mode), add(text) { const box = $refs.instructions; box.value = (box.value.trim() ? box.value.trim() + ' ' : '') + text; box.dispatchEvent(new Event('input', { bubbles: true })); } }" class="space-y-4">
+<div x-data="{ mode: @js($mode), add(text) { const box = $refs.instructions; box.value = (box.value.trim() ? box.value.trim() + ' ' : '') + text; box.dispatchEvent(new Event('input', { bubbles: true })); } }" class="space-y-3">
     <input type="hidden" name="mode" :value="mode" value="{{ $mode }}">
 
     <fieldset>
@@ -29,7 +29,7 @@
         <div class="inline-flex flex-wrap gap-1 rounded-lg bg-slate-100 p-1" role="tablist">
             @foreach (['keyword' => 'Keyword or title', 'urls' => 'Source URLs', 'paste' => 'Paste text'] as $key => $label)
                 <button type="button" role="tab" :aria-selected="mode === @js($key)" @click="mode = @js($key)"
-                    class="rounded-md px-3 py-1.5 text-sm font-medium" :class="mode === @js($key) ? 'bg-white text-ink-950 shadow-sm' : 'text-slate-600'">{{ $label }}</button>
+                    class="rounded-md px-3 py-1.5 text-sm font-medium" :class="mode === @js($key) ? 'bg-white text-ink-950 shadow-sm' : 'text-muted'">{{ $label }}</button>
             @endforeach
         </div>
     </fieldset>
@@ -44,11 +44,11 @@
 
     <div x-show="mode === 'urls'" x-cloak>
         <p class="mb-1 text-sm font-medium">Source links</p>
-        <p class="mb-2 text-xs text-slate-500">Add 1 to 3 pages. {{ $ai }} reads each one, uses the facts, credits the source and writes it in our words. It never copies.</p>
+        <p class="mb-2 text-xs text-muted">Add 1 to 3 pages. {{ $ai }} reads each one, uses the facts, credits the source and writes it in our words. It never copies.</p>
         <div class="space-y-2">
             @foreach ($sources as $i => $source)
                 <div>
-                    <label for="source-{{ $i }}" class="mb-0.5 block text-xs text-slate-500">Source {{ $i + 1 }}{{ $i === 2 ? ' (optional)' : '' }}</label>
+                    <label for="source-{{ $i }}" class="mb-0.5 block text-xs text-muted">Source {{ $i + 1 }}{{ $i === 2 ? ' (optional)' : '' }}</label>
                     <input id="source-{{ $i }}" type="url" name="sources[]" value="{{ $source }}" maxlength="500" placeholder="https://"
                         @class(['field w-full', 'border-red-400' => $errors->has("sources.$i")])>
                     @error("sources.$i") <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
@@ -61,7 +61,7 @@
         <label for="pasted" class="mb-1 block text-sm font-medium">Paste results, a press release or your notes</label>
         <textarea id="pasted" name="pasted" rows="6" maxlength="30000" class="field h-auto w-full py-2"
             placeholder="Men’s doubles final: Smith and Lee def. Nguyen and Brown 11-7, 9-11, 11-6. 64 players, 3 courts, Saturday 14 Nov.">{{ old('pasted', $brief['pasted'] ?? '') }}</textarea>
-        <p class="mt-1 text-xs text-slate-500">For paywalled stories, paste only what you’re allowed to use.</p>
+        <p class="mt-1 text-xs text-muted">For paywalled stories, paste only what you’re allowed to use.</p>
         @error('pasted') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
     </div>
 
@@ -70,15 +70,15 @@
         <textarea id="instructions" name="instructions" x-ref="instructions" rows="5" maxlength="3000" class="field h-auto w-full py-2"
             placeholder="Who it’s for, the angle, what to cover or leave out. For example: the complete guide to serving rules for Australian club players, with a table of common faults.">{{ old('instructions', $brief['instructions'] ?? '') }}</textarea>
         <p class="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs">
-            <span class="text-slate-500">Quick adds:</span>
+            <span class="text-muted">Quick adds:</span>
             @foreach ($quickAdds as $label => $text)
-                <button type="button" class="rounded-full border border-slate-200 bg-white px-2.5 py-1 font-medium hover:border-brand-400" @click="add(@js($text))">{{ $label }}</button>
+                <button type="button" class="rounded-full border border-line bg-white px-2.5 py-1 font-medium hover:border-brand-400" @click="add(@js($text))">{{ $label }}</button>
             @endforeach
         </p>
         @error('instructions') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
     </div>
 
-    <div class="grid gap-4 sm:grid-cols-2">
+    <div class="grid gap-3 sm:grid-cols-2">
         <fieldset>
             <legend class="mb-1 text-sm font-medium">Length</legend>
             <div class="space-y-1">

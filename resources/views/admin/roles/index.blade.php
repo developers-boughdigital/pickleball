@@ -1,7 +1,7 @@
 <x-admin.layout title="Roles & Permissions" :breadcrumb="['Admin', 'User & Security']">
     <x-admin.page-header title="Roles & Permissions" subtitle="Roles decide what people can view, create, edit and approve.">
         <a href="{{ route('admin.permissions.index') }}" class="btn-outline">
-            <x-icon name="key" class="text-slate-600" />
+            <x-icon name="key" class="text-muted" />
             Manage permissions
         </a>
         <a href="{{ route('admin.roles.create') }}" class="btn-gold">
@@ -23,27 +23,27 @@
 
     <div class="card mt-3 overflow-hidden">
         <div class="overflow-x-auto">
-            <table class="w-full min-w-[760px] text-left text-sm">
-                <thead class="bg-slate-50 text-slate-500">
+            <table class="w-full min-w-[760px] text-left">
+                <thead class="border-b border-line text-muted">
                     <tr>
-                        <th class="px-4 py-2.5 font-medium">Role</th>
-                        <th class="px-4 py-2.5 font-medium">Description</th>
-                        <th class="px-4 py-2.5 font-medium">People</th>
-                        <th class="px-4 py-2.5 font-medium">Updated</th>
-                        <th class="px-4 py-2.5 text-right font-medium">Actions</th>
+                        <th class="px-3 py-2 font-bold">Role</th>
+                        <th class="px-3 py-2 font-bold">Description</th>
+                        <th class="px-3 py-2 font-bold">People</th>
+                        <th class="px-3 py-2 font-bold">Updated</th>
+                        <th class="px-3 py-2 text-right font-bold">Actions</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-200 border-t border-slate-200">
+                <tbody class="divide-y divide-line border-t border-line">
                     @forelse ($roles as $role)
-                        <tr class="transition hover:bg-slate-50/60">
-                            <td class="px-4 py-2.5">
+                        <tr class="transition hover:bg-surface">
+                            <td class="px-3 py-2">
                                 <a href="{{ route('admin.roles.edit', $role) }}" class="font-medium hover:underline">{{ $role->name }}</a>
-                                <p class="text-sm text-slate-500">{{ $role->permissions_count }} {{ str('permission')->plural($role->permissions_count) }}</p>
+                                <p class="text-sm text-muted">{{ $role->permissions_count }} {{ str('permission')->plural($role->permissions_count) }}</p>
                             </td>
-                            <td class="px-4 py-2.5 text-slate-500">{{ $role->description ?: '—' }}</td>
-                            <td class="px-4 py-2.5 tabular-nums">{{ number_format($role->users_count) }}</td>
-                            <td class="px-4 py-2.5 text-slate-500">{{ $role->updated_at?->diffForHumans() }}</td>
-                            <td class="px-4 py-2.5">
+                            <td class="px-3 py-2 text-muted">{{ $role->description ?: '—' }}</td>
+                            <td class="px-3 py-2 tabular-nums">{{ number_format($role->users_count) }}</td>
+                            <td class="px-3 py-2 text-muted">{{ $role->updated_at?->diffForHumans() }}</td>
+                            <td class="px-3 py-2">
                                 <div class="flex justify-end gap-1.5">
                                     <a href="{{ route('admin.roles.edit', $role) }}" class="icon-btn-edit" title="Edit {{ $role->name }}">
                                         <x-icon name="pencil" class="size-4" />
@@ -73,7 +73,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" class="px-3 py-6 text-center text-slate-500">
+                            <td colspan="5" class="px-3 py-6 text-center text-muted">
                                 @if ($search)
                                     No roles match “{{ $search }}”.
                                 @else

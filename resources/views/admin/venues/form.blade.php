@@ -8,7 +8,7 @@
 @endphp
 
 <x-admin.layout :title="$editing ? 'Edit '.$venue->name : 'Add venue'" :breadcrumb="['Venues', $editing ? $venue->name : 'Add venue']">
-    <a href="{{ route('admin.venues.index') }}" class="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-ink-950">
+    <a href="{{ route('admin.venues.index') }}" class="inline-flex items-center gap-1 text-sm text-muted hover:text-ink-950">
         <x-icon name="chevron-left" class="size-4" /> Venues
     </a>
 
@@ -26,8 +26,8 @@
         @endif
 
         <x-admin.form-heading icon="map-pin">
-            <h1 class="truncate text-xl font-bold tracking-tight" x-text="name || 'New venue'">{{ $venue->name ?: 'New venue' }}</h1>
-            <p class="truncate text-sm text-slate-500">
+            <h1 class="truncate font-display text-2xl leading-7 font-bold sm:text-[28px] sm:leading-8" x-text="name || 'New venue'">{{ $venue->name ?: 'New venue' }}</h1>
+            <p class="truncate text-sm text-muted">
                 @if ($editing)
                     <span class="font-mono">/{{ $venue->slug }}</span> · {{ $venue->fullAddress() }}
                 @else
@@ -36,14 +36,14 @@
             </p>
         </x-admin.form-heading>
 
-        <section class="card p-4 sm:p-5">
-            <h2 class="mb-3 text-sm font-semibold">Venue</h2>
-            <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <section class="card p-3 sm:p-4">
+            <h2 class="mb-3 font-display text-lg leading-6 font-bold">Venue</h2>
+            <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 <div class="sm:col-span-2">
                     <x-admin.input name="name" label="Venue name" icon="map-pin" :value="$value('name')" x-model="name" required maxlength="255" placeholder="e.g. Pickledome" />
-                    <label class="mt-2 flex items-center gap-2 text-sm text-slate-600">
+                    <label class="mt-2 flex items-center gap-2 text-sm text-muted">
                         <input type="hidden" name="name_needs_confirming" value="0">
-                        <input type="checkbox" name="name_needs_confirming" value="1" @checked($value('name_needs_confirming')) class="rounded border-slate-300 accent-amber-500">
+                        <input type="checkbox" name="name_needs_confirming" value="1" @checked($value('name_needs_confirming')) class="rounded border-line-strong accent-amber-500">
                         Name needs confirming (the map only gave the club’s name)
                     </label>
                 </div>
@@ -52,9 +52,9 @@
             </div>
         </section>
 
-        <section class="card p-4 sm:p-5">
-            <h2 class="mb-3 text-sm font-semibold">Location</h2>
-            <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <section class="card p-3 sm:p-4">
+            <h2 class="mb-3 font-display text-lg leading-6 font-bold">Location</h2>
+            <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 <div class="sm:col-span-2">
                     <x-admin.input name="street_address" label="Street address" :value="$value('street_address')" maxlength="255" placeholder="56 Coyne Street" />
                 </div>
@@ -73,9 +73,9 @@
             </div>
         </section>
 
-        <section class="card p-4 sm:p-5">
-            <h2 class="mb-3 text-sm font-semibold">Courts & facilities</h2>
-            <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <section class="card p-3 sm:p-4">
+            <h2 class="mb-3 font-display text-lg leading-6 font-bold">Courts & facilities</h2>
+            <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 <x-admin.input name="court_count" label="Number of courts" type="number" min="0" max="500" :value="$value('court_count')" />
                 <x-admin.field-select name="indoor_outdoor" label="Indoor/outdoor" :options="Venue::SETTINGS" :selected="$value('indoor_outdoor')" />
                 <x-admin.field-select name="surface" label="Surface" :options="Venue::SURFACES" :selected="$value('surface')" />
@@ -89,9 +89,9 @@
             </div>
         </section>
 
-        <section class="card p-4 sm:p-5">
-            <h2 class="mb-3 text-sm font-semibold">Booking & contact</h2>
-            <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <section class="card p-3 sm:p-4">
+            <h2 class="mb-3 font-display text-lg leading-6 font-bold">Booking & contact</h2>
+            <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 <div>
                     <x-admin.input name="court_hire" label="Court hire (AUD per hour)" type="number" step="0.01" min="0" :value="$courtHire" placeholder="13.00" />
                     @error('court_hire_cents') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
@@ -115,18 +115,18 @@
         <x-admin.seo-fields :listing="$venue" :default-title="($venue->name ?: 'Venue name').' pickleball courts'.($venue->suburb ? ', '.$venue->suburb : '')"
             :url="$editing ? route('explore.venue', $venue) : url('explore/venues/…')" />
 
-        <section class="card p-4 sm:p-5">
-            <h2 class="mb-3 text-sm font-semibold">Verification & publishing</h2>
-            <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <section class="card p-3 sm:p-4">
+            <h2 class="mb-3 font-display text-lg leading-6 font-bold">Verification & publishing</h2>
+            <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 <x-admin.field-select name="record_status" label="Record status" :options="Venue::RECORD_STATUSES" :selected="$value('record_status')" :placeholder="false" x-model="recordStatus" />
                 <div>
                     <x-admin.field-select name="status" label="Status" :options="Venue::STATUSES" :selected="$value('status')" :placeholder="false" />
-                    <p x-show="recordStatus !== 'checked'" class="mt-1 text-xs text-slate-500">Can be published once the record status is Checked.</p>
+                    <p x-show="recordStatus !== 'checked'" class="mt-1 text-xs text-muted">Can be published once the record status is Checked.</p>
                 </div>
                 <x-admin.field-select name="claim_status" label="Claim status" :options="Venue::CLAIM_STATUSES" :selected="$value('claim_status')" :placeholder="false" />
                 <div>
                     <x-admin.field-select name="listing_status" label="Listing status" :options="Venue::LISTING_STATUSES" :selected="$value('listing_status') ?? 'unclaimed'" :placeholder="false" />
-                    <p class="mt-1 text-xs text-slate-500">Claims set this. Suspended stops claims and owner edits.</p>
+                    <p class="mt-1 text-xs text-muted">Claims set this. Suspended stops claims and owner edits.</p>
                 </div>
                 <x-admin.input name="profile_tier" label="Profile tier" type="number" min="1" max="9" :value="$value('profile_tier')" hint="1 basic, 2 enriched from the website." />
                 <x-admin.input name="source_type" label="Source type" :value="$value('source_type')" maxlength="255" placeholder="Own website" />

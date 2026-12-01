@@ -60,58 +60,57 @@
     x-transition.opacity
     x-cloak
     @click="sidebarOpen = false"
-    class="fixed inset-0 z-40 bg-ink-950/60 lg:hidden"
+    class="fixed inset-0 z-40 bg-navy/60 lg:hidden"
 ></div>
 
 {{--
-    Full sidebar: a drawer below lg, fixed on desktop. When collapsed on desktop it
-    narrows to icons only; labels fade and the sub-menu folds away.
+    Full sidebar, as the article studio backend design: court blue, 48px items, the
+    current page in white. A drawer below lg, fixed on desktop; collapsed on desktop
+    it narrows to icons only, labels fade and the sub-menu folds away.
 --}}
 <aside
     :class="{ '-translate-x-full': ! sidebarOpen }"
-    class="fixed inset-y-0 left-0 z-50 flex w-60 -translate-x-full flex-col overflow-hidden bg-ink-950 text-slate-200 transition-[translate,width] duration-300 ease-in-out lg:translate-x-0 lg:collapsed:w-20"
+    class="fixed inset-y-0 left-0 z-50 flex w-64 max-w-[85vw] -translate-x-full flex-col overflow-hidden bg-court-deep text-white transition-[translate,width] duration-300 ease-in-out lg:w-56 lg:translate-x-0 lg:collapsed:w-16"
 >
-    <div class="flex h-14 shrink-0 items-center justify-between border-b border-white/15 px-5">
-        <a href="{{ $home }}" class="group flex min-w-0 items-center gap-3" title="{{ config('app.name') }}{{ Studio::here() ? ' · Article studio' : '' }}">
-            <x-admin.brand-mark class="size-8 transition group-hover:rotate-12" />
+    <div class="flex shrink-0 items-center justify-between gap-2 px-3 pt-4 pb-3">
+        <a href="{{ $home }}" class="group flex min-w-0 items-center gap-2.5 rounded-lg px-1 text-white no-underline focus-visible:outline-3 focus-visible:outline-white" title="{{ config('app.name') }}{{ Studio::here() ? ' · Article studio' : '' }}">
+            <x-admin.brand-mark on-dark class="size-8" />
             <span class="grid min-w-0 transition-opacity duration-200 lg:collapsed:opacity-0">
-                <x-admin.brand-name class="truncate text-lg leading-none font-extrabold tracking-tight whitespace-nowrap text-white" />
-                @if (Studio::here())
-                    <span class="mt-0.5 text-[11px] font-semibold tracking-wider text-brand-300 uppercase">Article studio</span>
-                @endif
+                <x-admin.brand-name class="truncate font-display text-lg leading-5 font-bold whitespace-nowrap text-white" />
+                <span class="truncate text-xs text-court-soft">{{ Studio::here() ? 'Article studio' : 'Admin' }}</span>
             </span>
         </a>
-        <button type="button" @click="sidebarOpen = false" class="rounded-lg p-1.5 text-slate-400 hover:bg-white/10 lg:hidden" aria-label="Close menu">
-            <x-icon name="x" />
+        <button type="button" @click="sidebarOpen = false" class="grid size-9 shrink-0 place-items-center rounded-lg text-white hover:bg-white/15 lg:hidden" aria-label="Close menu">
+            <x-icon name="x" class="size-6" />
         </button>
     </div>
 
-    <nav id="sidebar-nav" data-swap class="flex-1 space-y-1 overflow-x-hidden overflow-y-auto px-3.5 py-3">
+    <nav id="sidebar-nav" data-swap aria-label="Admin" class="flex flex-1 flex-col gap-0.5 overflow-x-hidden overflow-y-auto px-2.5 pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         @foreach ($nav as $item)
             @php($active = $isActive($item))
-            <a href="{{ $href($item) }}" title="{{ $item['label'] }}" @class([
-                'flex items-center gap-3 rounded-lg px-4 py-2 text-sm transition',
+            <a href="{{ $href($item) }}" title="{{ $item['label'] }}" @if ($active) aria-current="page" @endif @class([
+                'flex min-h-10 shrink-0 items-center gap-2.5 rounded-lg px-3 font-bold no-underline transition focus-visible:outline-3 focus-visible:outline-offset-1 focus-visible:outline-white',
                 'nav-active' => $active,
-                'text-slate-200 hover:bg-white/5' => ! $active,
+                'text-white hover:bg-white/15' => ! $active,
             ])>
-                <x-icon :name="$item['icon']" :class="$active ? 'text-ink-950' : 'text-slate-400'" />
-                <span class="whitespace-nowrap transition-opacity duration-200 lg:collapsed:opacity-0">{{ $item['label'] }}</span>
+                <x-icon :name="$item['icon']" class="size-5 shrink-0" />
+                <span class="truncate whitespace-nowrap transition-opacity duration-200 lg:collapsed:opacity-0">{{ $item['label'] }}</span>
                 @if ($item['badge'] ?? 0)
-                    <span class="ml-auto rounded-full bg-brand-500 px-1.5 text-xs font-semibold text-ink-950 tabular-nums lg:collapsed:hidden" title="{{ $item['badge'] }} waiting">{{ $item['badge'] }}</span>
+                    <span @class(['ml-auto rounded-full px-1.5 text-xs font-bold tabular-nums lg:collapsed:hidden', 'bg-court-deep text-white' => $active, 'bg-ball text-navy' => ! $active]) title="{{ $item['badge'] }} waiting">{{ $item['badge'] }}</span>
                 @endif
             </a>
 
             @isset($item['children'])
                 {{-- grid-rows 1fr -> 0fr lets the sub-menu fold to zero height smoothly --}}
-                <div class="grid grid-rows-[1fr] transition-[grid-template-rows,opacity] duration-300 ease-in-out lg:collapsed:grid-rows-[0fr] lg:collapsed:opacity-0">
+                <div class="grid shrink-0 grid-rows-[1fr] transition-[grid-template-rows,opacity] duration-300 ease-in-out lg:collapsed:grid-rows-[0fr] lg:collapsed:opacity-0">
                     <div class="overflow-hidden">
-                        <div class="ml-8 space-y-1 border-l border-white/20 py-1 pl-3">
+                        <div class="ml-5 flex flex-col gap-0.5 border-l-2 border-white/25 py-0.5 pl-2.5">
                             @foreach ($item['children'] as $child)
                                 @php($childActive = request()->routeIs(...($child['active'] ?? [$child['route']])))
-                                <a href="{{ route($child['route']) }}" @class([
-                                    'block rounded-lg px-3 py-1.5 text-sm whitespace-nowrap transition',
-                                    'nav-active' => $childActive,
-                                    'text-slate-300 hover:bg-white/5 hover:text-white' => ! $childActive,
+                                <a href="{{ route($child['route']) }}" @if ($childActive) aria-current="page" @endif @class([
+                                    'flex min-h-8 items-center rounded-md px-2.5 whitespace-nowrap no-underline transition focus-visible:outline-3 focus-visible:outline-white',
+                                    'nav-active font-bold' => $childActive,
+                                    'text-court-soft hover:bg-white/15 hover:text-white' => ! $childActive,
                                 ])>{{ $child['label'] }}</a>
                             @endforeach
                         </div>
@@ -120,35 +119,46 @@
             @endisset
         @endforeach
     </nav>
+
+    {{-- Phones have no account menu in the top bar, so the drawer keeps a way to log out. --}}
+    @auth
+        <form method="POST" action="{{ route('logout') }}" class="shrink-0 border-t border-white/25 px-2.5 py-2 md:hidden">
+            @csrf
+            <button class="flex min-h-10 w-full items-center gap-2.5 rounded-lg px-3 font-bold text-white hover:bg-white/15">
+                <x-icon name="log-out" class="size-5" />
+                Log out
+            </button>
+        </form>
+    @endauth
 </aside>
 
 {{-- Compact rail: tablet only --}}
-<aside class="fixed inset-y-0 left-0 z-30 hidden w-24 flex-col bg-ink-950 text-slate-200 md:flex lg:hidden">
-    <a href="{{ $home }}" class="flex h-14 shrink-0 flex-col items-center justify-center gap-1 border-b border-white/15">
-        <x-admin.brand-mark class="size-7" />
-        <x-admin.brand-name accent="text-brand-400" class="max-w-full truncate px-1 text-xs leading-none font-extrabold tracking-tight text-white" />
+<aside class="fixed inset-y-0 left-0 z-30 hidden w-20 flex-col bg-court-deep text-white md:flex lg:hidden">
+    <a href="{{ $home }}" class="flex shrink-0 flex-col items-center justify-center gap-1 px-1 pt-3 pb-2 text-white no-underline" title="{{ config('app.name') }}">
+        <x-admin.brand-mark on-dark class="size-8" />
+        <x-admin.brand-name accent="text-ball" class="max-w-full truncate px-1 font-display text-sm leading-none font-bold text-white" />
     </a>
 
-    <nav id="rail-nav" data-swap class="flex-1 space-y-1 overflow-y-auto px-2 py-3">
+    <nav id="rail-nav" data-swap aria-label="Admin" class="flex flex-1 flex-col gap-0.5 overflow-y-auto px-1.5 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         @foreach ($nav as $item)
             @php($active = $isActive($item))
-            <a href="{{ $href($item) }}" title="{{ $item['label'] }}" @class([
-                'flex flex-col items-center gap-1.5 rounded-xl px-1 py-2 text-center text-[11px] leading-tight font-medium transition',
+            <a href="{{ $href($item) }}" title="{{ $item['label'] }}" @if ($active) aria-current="page" @endif @class([
+                'flex min-h-12 shrink-0 flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1 text-center text-xs leading-tight font-bold no-underline transition focus-visible:outline-3 focus-visible:outline-white',
                 'nav-active' => $active,
-                'text-slate-200 hover:bg-white/5' => ! $active,
+                'text-white hover:bg-white/15' => ! $active,
             ])>
-                <x-icon :name="$item['rail']" :class="$active ? 'text-ink-950' : 'text-slate-300'" />
+                <x-icon :name="$item['rail']" class="size-5" />
                 {{ $item['short'] }}{{ ($item['badge'] ?? 0) ? " ({$item['badge']})" : '' }}
             </a>
 
             @isset($item['children'])
-                <div class="ml-3 space-y-0.5 border-l border-white/20 py-1 pl-1.5">
+                <div class="ml-2 flex shrink-0 flex-col gap-0.5 border-l-2 border-white/25 py-1 pl-1">
                     @foreach ($item['children'] as $child)
                         @php($childActive = request()->routeIs(...($child['active'] ?? [$child['route']])))
                         <a href="{{ route($child['route']) }}" @class([
-                            'block rounded-md px-1.5 py-1.5 text-[10px] leading-tight transition',
-                            'nav-active' => $childActive,
-                            'text-slate-300 hover:text-white' => ! $childActive,
+                            'block rounded-md px-1.5 py-1.5 text-[11px] leading-tight no-underline transition',
+                            'nav-active font-bold' => $childActive,
+                            'text-court-soft hover:text-white' => ! $childActive,
                         ])>{{ $child['label'] }}</a>
                     @endforeach
                 </div>

@@ -1,5 +1,5 @@
 <x-admin.layout title="Permissions" :breadcrumb="['Roles & Permissions', 'Permissions']">
-    <a href="{{ route('admin.roles.index') }}" class="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-ink-950">
+    <a href="{{ route('admin.roles.index') }}" class="inline-flex items-center gap-1.5 text-sm text-muted hover:text-ink-950">
         <x-icon name="chevron-left" class="size-4" /> Back to roles
     </a>
 
@@ -19,32 +19,32 @@
 
     <div class="card mt-3 overflow-hidden">
         <div class="overflow-x-auto">
-            <table class="w-full min-w-[720px] text-left text-sm">
-                <thead class="bg-slate-50 text-slate-500">
+            <table class="w-full min-w-[720px] text-left">
+                <thead class="border-b border-line text-muted">
                     <tr>
-                        <th class="px-4 py-2.5 font-medium">Module</th>
-                        <th class="px-4 py-2.5 font-medium">Permission</th>
-                        <th class="px-4 py-2.5 font-medium">Purpose</th>
-                        <th class="px-4 py-2.5 font-medium">Roles</th>
-                        <th class="px-4 py-2.5 text-right font-medium">Actions</th>
+                        <th class="px-3 py-2 font-bold">Module</th>
+                        <th class="px-3 py-2 font-bold">Permission</th>
+                        <th class="px-3 py-2 font-bold">Purpose</th>
+                        <th class="px-3 py-2 font-bold">Roles</th>
+                        <th class="px-3 py-2 text-right font-bold">Actions</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-200 border-t border-slate-200">
+                <tbody class="divide-y divide-line border-t border-line">
                     @forelse ($permissions as $permission)
                         {{-- Show the module name once, on the first row of each group. --}}
                         @php($newModule = $loop->first || $permissions[$loop->index - 1]->module !== $permission->module)
-                        <tr @class(['transition hover:bg-slate-50/60', 'border-t-slate-300' => $newModule && ! $loop->first])>
-                            <td class="px-4 py-2.5 font-medium">
+                        <tr @class(['transition hover:bg-surface', 'border-t-slate-300' => $newModule && ! $loop->first])>
+                            <td class="px-3 py-2 font-medium">
                                 @if ($newModule)
                                     {{ $permission->module ?? 'Other' }}
                                 @endif
                             </td>
-                            <td class="px-4 py-2.5">
+                            <td class="px-3 py-2">
                                 <a href="{{ route('admin.permissions.edit', $permission) }}" class="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[13px] text-ink-950 hover:bg-brand-50 hover:text-brand-700">{{ $permission->name }}</a>
                             </td>
-                            <td class="px-4 py-2.5 text-slate-600">{{ $permission->description ?: '—' }}</td>
-                            <td class="px-4 py-2.5 tabular-nums">{{ $permission->roles_count }}</td>
-                            <td class="px-4 py-2.5">
+                            <td class="px-3 py-2 text-muted">{{ $permission->description ?: '—' }}</td>
+                            <td class="px-3 py-2 tabular-nums">{{ $permission->roles_count }}</td>
+                            <td class="px-3 py-2">
                                 <div class="flex justify-end gap-1.5">
                                     <a href="{{ route('admin.permissions.edit', $permission) }}" class="icon-btn-edit" title="Edit {{ $permission->name }}">
                                         <x-icon name="pencil" class="size-4" />
@@ -67,7 +67,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" class="px-4 py-8 text-center text-slate-500">
+                            <td colspan="5" class="px-3 py-6 text-center text-muted">
                                 @if (array_filter($filters))
                                     No permissions match your filters.
                                 @else
@@ -80,7 +80,7 @@
             </table>
         </div>
 
-        <p class="border-t border-slate-200 px-4 py-2.5 text-sm text-slate-500">
+        <p class="border-t border-line px-3 py-2 text-sm text-muted">
             Showing {{ $permissions->count() }} of {{ $total }} {{ str('permission')->plural($total) }}.
         </p>
     </div>

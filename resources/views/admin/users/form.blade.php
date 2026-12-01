@@ -1,7 +1,7 @@
 @php($editing = $user->exists)
 
 <x-admin.layout :title="$editing ? 'Edit '.$user->name : 'Add user'" :breadcrumb="['Users', $editing ? $user->name : 'Add user']">
-    <a href="{{ route('admin.users.index') }}" class="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-ink-950">
+    <a href="{{ route('admin.users.index') }}" class="inline-flex items-center gap-1 text-sm text-muted hover:text-ink-950">
         <x-icon name="chevron-left" class="size-4" /> Users
     </a>
 
@@ -20,11 +20,11 @@
 
         <x-admin.form-heading>
             <x-slot:tile><span x-text="initials">{{ $user->initials() ?: '?' }}</span></x-slot:tile>
-            <h1 class="truncate text-xl font-bold tracking-tight" x-text="name || 'New user'">{{ $user->name ?: 'New user' }}</h1>
-            <p class="truncate text-sm text-slate-500" x-text="email">{{ $user->email }}</p>
+            <h1 class="truncate font-display text-2xl leading-7 font-bold sm:text-[28px] sm:leading-8" x-text="name || 'New user'">{{ $user->name ?: 'New user' }}</h1>
+            <p class="truncate text-sm text-muted" x-text="email">{{ $user->email }}</p>
         </x-admin.form-heading>
 
-        <div class="card grid gap-4 p-4 sm:grid-cols-2 sm:p-5">
+        <div class="card grid gap-3 p-4 sm:grid-cols-2 sm:p-5">
             <x-admin.input name="name" label="Full name" icon="user" :value="old('name', $user->name)" x-model="name" required maxlength="255" autocomplete="off" placeholder="e.g. Megan Clarke" />
             <x-admin.input name="email" label="Email" type="email" icon="mail" :value="old('email', $user->email)" x-model="email" required maxlength="255" autocomplete="off" placeholder="name@example.com" />
 
@@ -44,7 +44,7 @@
                     <button
                         type="button"
                         @click="showPassword = ! showPassword"
-                        class="absolute top-1/2 right-1.5 grid size-6 -translate-y-1/2 place-items-center rounded text-slate-400 hover:text-ink-950"
+                        class="absolute top-1/2 right-1.5 grid size-6 -translate-y-1/2 place-items-center rounded text-line-strong hover:text-ink-950"
                         :aria-label="showPassword ? 'Hide password' : 'Show password'"
                     >
                         <x-icon name="eye" class="size-4" x-show="! showPassword" />
@@ -58,7 +58,7 @@
                             <span class="h-1 rounded-full transition" :class="strength.score >= {{ $bar }} ? strength.color : 'bg-slate-200'"></span>
                         @endforeach
                     </div>
-                    <span class="w-16 text-right text-xs text-slate-500" x-text="strength.label"></span>
+                    <span class="w-16 text-right text-xs text-muted" x-text="strength.label"></span>
                 </div>
             </div>
 
@@ -73,33 +73,33 @@
             />
         </div>
 
-        <div class="card p-4 sm:p-5">
+        <div class="card p-3 sm:p-4">
             <p class="mb-2 text-sm font-medium">Roles</p>
             @error('roles.*') <p class="mb-2 text-sm text-red-600">{{ $message }}</p> @enderror
 
             <div class="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
                 @forelse ($roles as $role)
-                    <label class="group flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 p-3 transition hover:border-slate-300 has-checked:border-brand-400 has-checked:bg-brand-50 has-checked:ring-1 has-checked:ring-brand-400 has-focus-visible:ring-2 has-focus-visible:ring-brand-300">
+                    <label class="group flex cursor-pointer items-start gap-3 rounded-xl border border-line p-3 transition hover:border-line-strong has-checked:border-brand-400 has-checked:bg-brand-50 has-checked:ring-1 has-checked:ring-brand-400 has-focus-visible:ring-2 has-focus-visible:ring-brand-300">
                         <input type="checkbox" name="roles[]" value="{{ $role->name }}" @checked(in_array($role->name, $assigned)) class="sr-only">
 
-                        <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-slate-100 text-slate-500 transition group-has-checked:bg-brand-500 group-has-checked:text-ink-950">
+                        <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-slate-100 text-muted transition group-has-checked:bg-court group-has-checked:text-white">
                             <x-icon :name="$role->isProtected() ? 'shield-check' : 'key'" class="size-4" />
                         </span>
 
                         <span class="min-w-0 flex-1">
                             <span class="block text-sm font-semibold">{{ $role->name }}</span>
                             @if ($role->description)
-                                <span class="block text-xs text-slate-500">{{ $role->description }}</span>
+                                <span class="block text-xs text-muted">{{ $role->description }}</span>
                             @endif
-                            <span class="mt-1 block text-xs text-slate-400">{{ $role->permissions_count }} {{ str('permission')->plural($role->permissions_count) }}</span>
+                            <span class="mt-1 block text-xs text-line-strong">{{ $role->permissions_count }} {{ str('permission')->plural($role->permissions_count) }}</span>
                         </span>
 
-                        <span class="grid size-5 shrink-0 place-items-center rounded-full border border-slate-300 bg-white text-transparent transition group-has-checked:border-brand-500 group-has-checked:bg-brand-500 group-has-checked:text-ink-950">
+                        <span class="grid size-5 shrink-0 place-items-center rounded-full border border-line-strong bg-white text-transparent transition group-has-checked:border-brand-500 group-has-checked:bg-court group-has-checked:text-white">
                             <x-icon name="check" class="size-3" stroke-width="3" />
                         </span>
                     </label>
                 @empty
-                    <p class="text-sm text-slate-500">No roles yet. <a href="{{ route('admin.roles.create') }}" class="font-medium text-brand-600 hover:underline">Create one</a>.</p>
+                    <p class="text-sm text-muted">No roles yet. <a href="{{ route('admin.roles.create') }}" class="font-medium text-brand-600 hover:underline">Create one</a>.</p>
                 @endforelse
             </div>
         </div>

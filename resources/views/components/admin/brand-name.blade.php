@@ -2,7 +2,7 @@
     The app name with its last part in gold: "PickleBall" -> Pickle + Ball,
     "Riverside Club" -> Riverside + Club. A single plain word stays white.
 --}}
-@props(['accent' => 'bg-linear-to-r from-brand-400 to-brand-300 bg-clip-text text-transparent'])
+@props(['accent' => 'text-ball'])
 
 @php
     $name = config('app.name');
