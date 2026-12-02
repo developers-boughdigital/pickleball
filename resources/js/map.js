@@ -13,7 +13,7 @@ const COLOURS = { venue: '#1f4fa3', club: '#5dc293', ball: '#ffc93c', navy: '#0f
 
 let leaflet = null;
 
-async function loadLeaflet() {
+export async function loadLeaflet() {
     leaflet ??= (async () => {
         const { default: L } = await import('leaflet');
         window.L = L; // the cluster plugin looks for a global L
@@ -59,7 +59,7 @@ function clusterIcon(L, cluster) {
     });
 }
 
-function escape(text) {
+export function escape(text) {
     return String(text ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 }
 

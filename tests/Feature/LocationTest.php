@@ -12,6 +12,7 @@ use App\Models\Venue;
 use App\Support\Geography;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
 class LocationTest extends TestCase
@@ -76,14 +77,16 @@ class LocationTest extends TestCase
     public function test_hub_and_state_pages(): void
     {
         $this->get('/play')->assertOk()
-            ->assertSee('Pickleball in Australia')
-            ->assertSeeInOrder(['Browse by place', 'State'])
+            ->assertSee('Where to play pickleball in Australia')
+            ->assertSeeInOrder(['Choose a state or territory', 'Victoria'])
+            ->assertSeeInOrder(['Australia at a glance', 'The Dink Circle lists 6 pickleball venues and 2 clubs across Australia.'])
             ->assertSee('href="'.url('/play/vic').'"', false)
             ->assertDontSee('Secret Greensborough Draft');
 
         $this->get('/play/vic')->assertOk()
             ->assertSee('Pickleball in Victoria')
-            ->assertSee('City or region')
+            ->assertSee('Choose a city or region')
+            ->assertSee('Melbourne has the most venues with 4, then Geelong with 1.')
             ->assertSee('href="'.url('/play/vic/melbourne').'"', false)
             ->assertSee('href="'.url('/play/vic/geelong').'"', false)
             ->assertSee('All of Australia');
@@ -93,14 +96,17 @@ class LocationTest extends TestCase
     {
         $this->get('/play/vic/melbourne')->assertOk()
             ->assertSee('Pickleball in Melbourne')
-            ->assertSee('Council area')
+            ->assertSee('Browse by council area')
             ->assertSee('href="'.url('/play/vic/melbourne/banyule').'"', false)
             ->assertSee('Northcote Stadium')
             ->assertDontSee('Geelong Arena');
 
         $this->get('/play/vic/melbourne/banyule')->assertOk()
             ->assertSeeInOrder(['Home', 'Play', 'Victoria', 'Melbourne', 'Banyule'])
-            ->assertSeeInOrder(['Council area', 'Banyule', 'Suburb', 'Greensborough'])
+            ->assertSeeInOrder(['Area path', 'Australia', 'Victoria', 'Melbourne', 'Banyule', 'Pick a suburb below'])
+            ->assertSeeInOrder(['Suburbs in Banyule', 'Greensborough'])
+            // Courts by type adds up to every venue once: 1 indoor, 1 outdoor, 1 not confirmed.
+            ->assertSeeInOrder(['Courts by type', 'Indoor', '1 · 33.3%', 'Outdoor', '1 · 33.3%', 'Not confirmed yet', '1 · 33.3%'])
             ->assertSee('Heidelberg Hall')
             ->assertDontSee('Northcote Stadium')
             ->assertSee('Distance')
@@ -116,7 +122,8 @@ class LocationTest extends TestCase
             ->assertSee('within 5 km of Greensborough')
             ->assertSee('Greensborough Leisure')
             ->assertSee('Briar Hill Courts') // about 1.8 km away, in the next suburb
-            ->assertSeeInOrder(['Courts near Greensborough', 'Heidelberg Hall']) // about 6 km, so only offered as nearby
+            ->assertSeeInOrder(['Next nearest places to play', 'Heidelberg Hall']) // about 6 km, so only offered as nearby
+            ->assertSee('The closest is Greensborough Leisure in Greensborough, 0.1 km away.')
             ->assertSee('Plays</span> Mon, Tue, Wed and Sat', false)
             ->assertSee('<link rel="canonical" href="'.url('/play/vic/melbourne/banyule/greensborough').'">', false)
             ->assertSee('"@type":"BreadcrumbList"', false)
@@ -129,10 +136,35 @@ class LocationTest extends TestCase
         // Listed in the suburb lookup, but nothing plays there yet.
         $this->get('/play/vic/melbourne/nillumbik/kangaroo-ground')->assertOk()
             ->assertSee('Pickleball in Kangaroo Ground')
-            ->assertSee('Courts near Kangaroo Ground')
-            ->assertSeeInOrder(['Courts near Kangaroo Ground', 'Briar Hill Courts', 'Greensborough Leisure'])
+            ->assertSee('We don’t list a place to play in Kangaroo Ground yet.', false)
+            ->assertSeeInOrder(['Next nearest places to play', 'Briar Hill Courts', 'Greensborough Leisure'])
             ->assertSee('Know a court we’re missing in Kangaroo Ground?', false)
-            ->assertSee('<details class="site-card p-6 sm:p-8"  open', false);
+            ->assertSee('<details class="rounded-xl border border-line bg-white p-4 sm:p-6"  open', false);
+    }
+
+    /** Sessions are worked out on each visit, so "Today" is right even when the rest comes from the cache. */
+    public function test_location_pages_show_this_weeks_sessions(): void
+    {
+        // Monday 30 November 2026, 9am in Melbourne.
+        Carbon::setTestNow(Carbon::create(2026, 11, 29, 22, 0, 0, 'UTC'));
+        $club = Club::firstWhere('name', 'Banyule Pickleball Club');
+        $leisure = Venue::firstWhere('name', 'Greensborough Leisure');
+        $club->sessions()->create(['venue_id' => $leisure->id, 'weekday' => 1, 'starts_at' => '10:00', 'ends_at' => '12:00', 'setting' => 'indoor', 'levels' => ['intermediate', 'advanced'], 'casual_cents' => 1300, 'member_cents' => 800]);
+        $club->sessions()->create(['venue_id' => $leisure->id, 'weekday' => 3, 'starts_at' => '19:00', 'ends_at' => '21:00', 'setting' => 'outdoor']);
+
+        $this->get('/play/vic/melbourne/banyule')->assertOk()
+            ->assertSeeInOrder(['Sessions this week in Banyule', 'Show sessions for', 'Next sessions', 'Week at a glance'])
+            ->assertSeeInOrder(['Today', '10am to 12pm', 'Banyule Pickleball Club · Greensborough Leisure · Indoor courts', 'Intermediate', 'Advanced', '$13', 'members $8'])
+            ->assertSeeInOrder(['Wed', '7pm to 9pm', 'Outdoor courts', 'Levels not listed yet'])
+            ->assertSee('7pm · Outdoor');
+
+        // Australia and state pages pick an area first; no sessions there.
+        $this->get('/play/vic')->assertOk()->assertDontSee('Sessions this week');
+
+        // A day later the cached page still says what's on today.
+        Carbon::setTestNow(Carbon::create(2026, 12, 1, 22, 0, 0, 'UTC'));
+        $this->get('/play/vic/melbourne/banyule')->assertSeeInOrder(['Today', '7pm to 9pm']);
+        Carbon::setTestNow();
     }
 
     public function test_unknown_places_are_not_found(): void
@@ -223,13 +255,12 @@ class LocationTest extends TestCase
         $this->get('/play/find?q=Dinkers')->assertRedirect(route('explore.clubs', ['q' => 'Dinkers']));
         $this->get('/play/find?lat=-37.7&lng=145.1')->assertRedirect(route('explore.clubs', ['lat' => '-37.7', 'lng' => '145.1']));
 
-        $this->get('/play')->assertSeeInOrder(['Browse by place', 'State', 'All', 'Victoria']);
-        // On a city page: the state and city tabs are chosen, and the councils are the next row.
-        $html = $this->get('/play/vic/melbourne')
-            ->assertSeeInOrder(['State', 'Victoria', 'City or region', 'Melbourne', 'Council area', 'All', 'Banyule', 'Darebin'])
-            ->getContent();
-        $this->assertMatchesRegularExpression('#href="'.preg_quote(url('/play/vic'), '#').'" data-keep-scroll="browse" data-prefetch\s+aria-current="true"#', $html);
-        $this->assertMatchesRegularExpression('#href="'.preg_quote(url('/play/vic/melbourne'), '#').'" data-keep-scroll="browse" data-prefetch\s+aria-current="page"#', $html);
+        // The area path links each level up; the ranking links one level down, most venues first.
+        $this->get('/play/vic/melbourne')
+            ->assertSeeInOrder(['Area path', 'Australia', 'Victoria', 'Melbourne', 'Pick a council area below'])
+            ->assertSee('href="'.url('/play/vic').'" data-prefetch', false)
+            ->assertSee('aria-current="page">Melbourne</span>', false)
+            ->assertSeeInOrder(['Browse by council area', 'Banyule', 'Darebin']);
     }
 
     public function test_listings_link_to_their_location_pages(): void

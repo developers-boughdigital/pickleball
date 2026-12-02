@@ -110,7 +110,13 @@ class Venue extends Model
     /** Session times are local: "10am" in Perth is Perth time. */
     public function timezone(): string
     {
-        return match ($this->state) {
+        return self::timezoneFor($this->state);
+    }
+
+    /** The time zone of a state; Sydney's for NSW, the ACT and anywhere unknown. */
+    public static function timezoneFor(?string $state): string
+    {
+        return match ($state) {
             'VIC' => 'Australia/Melbourne',
             'QLD' => 'Australia/Brisbane',
             'SA' => 'Australia/Adelaide',

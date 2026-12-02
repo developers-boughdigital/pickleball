@@ -168,7 +168,9 @@ class ExploreTest extends TestCase
         $this->actingAs(User::factory()->create()->assignRole(Role::SUPER_ADMIN));
 
         $this->get('/play')->assertSee('Preview drafts')->assertDontSee('Secret Draft Club');
-        $this->get('/play?drafts=1')->assertSee('Previewing drafts')->assertSee('Secret Draft Club')->assertSee('Draft');
+        // The play hub picks a state first (no club list there), so the drafts show in the counts and on the club list.
+        $this->get('/play?drafts=1')->assertSee('Previewing drafts')->assertSee('Show only published');
+        $this->get('/explore/clubs?drafts=1')->assertSee('Secret Draft Club');
         $this->get('/explore/clubs/secret-draft-club?drafts=1')->assertOk();
         $this->get('/explore/venues/secret-draft-venue?drafts=1')->assertOk();
     }

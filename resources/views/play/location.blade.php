@@ -1,10 +1,12 @@
 {{--
     A location page. The content comes ready-rendered (and usually from the cache,
-    see LocationController::page()); only the admin preview bar and the "tell us"
-    form are rendered for each visit, because they depend on who is looking.
+    see LocationController::page()); the admin preview bar, the sessions (they say
+    "Today") and the "tell us" form are made for each visit and go in at the markers.
 --}}
 @php
-    [$top, $rest] = explode('<!--preview-->', $content, 2);
+    [$top, $main] = explode('<!--preview-->', $content, 2);
+    [$beforeSessions, $main] = explode('<!--sessions-->', $main, 2);
+    [$afterSessions, $bottom] = explode('<!--tell-us-->', $main, 2);
     $level = $area->level();
     // The same trail as the breadcrumb on the page.
     $crumbs = [['Home', route('home')], ...collect($area->trail())->map(fn ($step) => [$step->level() === 'australia' ? 'Play' : $step->name(), $step->url()])->all()];
@@ -14,7 +16,7 @@
     {!! $top !!}
 
     @if ($canPreview)
-        <div class="site-wrap pt-6">
+        <div class="site-wrap mb-6">
             <div @class(['flex flex-wrap items-center justify-between gap-2 rounded-xl px-4 py-3', 'bg-ball-soft ring-1 ring-ball' => $drafts, 'bg-white ring-1 ring-line' => ! $drafts])>
                 <span>
                     @if ($drafts)
@@ -28,20 +30,26 @@
         </div>
     @endif
 
-    {!! $rest !!}
+    {!! $beforeSessions !!}
+
+    @if ($sessions->isNotEmpty())
+        @include('play.partials.sessions')
+    @endif
+
+    {!! $afterSessions !!}
 
     {{-- Tell us about a court --}}
-    <section id="tell-us" class="site-wrap scroll-mt-6 pt-16 pb-16">
+    <section id="tell-us" class="site-wrap scroll-mt-24 pb-8">
         @if (session('report_sent'))
-            <div class="rounded-[20px] bg-gum-soft p-6 sm:p-8" role="status">
-                <h2 class="site-h2">Thanks, we’ve got it.</h2>
+            <div class="rounded-xl bg-gum-soft p-4 sm:p-6" role="status">
+                <h2 class="area-h2 text-navy">Thanks, we’ve got it.</h2>
                 <p class="mt-2 text-lg">We check every message and add the court once we’ve confirmed it.</p>
             </div>
         @else
-            <details class="site-card p-6 sm:p-8" @if ($thin || $errors->any()) open @endif>
-                <summary class="site-h2 cursor-pointer list-none">Know a court we’re missing{{ $level === 'australia' ? '' : ' in '.$place }}?</summary>
+            <details class="rounded-xl border border-line bg-white p-4 sm:p-6" @if ($thin || $errors->any()) open @endif>
+                <summary class="area-h2 cursor-pointer">Know a court we’re missing{{ $level === 'australia' ? '' : ' in '.$place }}?</summary>
                 <p class="mt-2 text-muted">Tell us where it is and we’ll add it. You don’t need an account.</p>
-                <form method="POST" action="{{ route('reports.store') }}" class="mt-5 grid gap-4 sm:grid-cols-2">
+                <form method="POST" action="{{ route('reports.store') }}" class="mt-4 grid gap-4 sm:grid-cols-2">
                     @csrf
                     <input type="hidden" name="kind" value="new_court">
                     <input type="hidden" name="state" value="{{ $area->state }}">
@@ -68,4 +76,6 @@
             </details>
         @endif
     </section>
+
+    {!! $bottom !!}
 </x-site>

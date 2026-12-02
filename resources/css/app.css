@@ -309,6 +309,11 @@
         @apply font-bold text-court hover:text-court-deep hover:underline;
     }
 
+    /* Location pages (resources/views/play), from files/new_feedback/LocationPages.dc.html: every section heading. */
+    .area-h2 {
+        @apply font-display text-[26px] leading-8 font-bold text-court sm:text-[32px] sm:leading-[38px];
+    }
+
     /* Venue page (resources/views/explore/venue.blade.php), from the Narrandjeri design. */
     .venue-h2 {
         @apply font-display text-[28px] leading-[34px] font-bold text-balance sm:text-4xl sm:leading-[42px];
@@ -492,6 +497,41 @@
 }
 .map-cluster:hover span {
     background: var(--color-court-deep);
+}
+/* Location page map (resources/js/area-map.js): numbered pins that match the venue table, and area circles. */
+.map-num,
+.map-area {
+    background: none;
+    border: 0;
+}
+.map-num span,
+.map-area span {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    border-radius: 9999px;
+    border: 3px solid #fff;
+    background: var(--color-court);
+    color: #fff;
+    font-weight: 700;
+    font-size: 15px;
+    line-height: 1;
+    box-shadow: 0 1px 3px rgb(15 27 45 / 0.35);
+    transition: transform 0.15s ease;
+}
+.map-area span {
+    opacity: 0.92;
+}
+.map-num-here span,
+.map-num.is-hot span {
+    background: var(--color-ball);
+    color: var(--color-navy);
+}
+.map-num.is-hot span,
+.map-num:hover span,
+.map-area:hover span {
+    transform: scale(1.2);
 }
 .leaflet-container {
     font-family: var(--font-read);

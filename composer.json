@@ -51,6 +51,10 @@
             "@php artisan config:clear --ansi",
             "@php artisan test"
         ],
+        "warm-views": [
+            "Composer\\Config::disableProcessTimeout",
+            "@php artisan views:warm --ansi"
+        ],
         "post-autoload-dump": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
             "@php artisan package:discover --ansi"
