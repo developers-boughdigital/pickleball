@@ -11,11 +11,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 
-/**
- * /sitemap.xml and one sitemap per type, built from what's published. The cache
- * key changes whenever a listing is published, hidden, edited or deleted (see
- * DirectoryListing::directoryVersion()), so a new page shows up straight away.
- */
+/** Cached against the directory version, so listing changes show up straight away. */
 class SitemapController extends Controller
 {
     public const TYPES = ['pages', 'locations', 'venues', 'clubs', 'articles'];
@@ -34,7 +30,7 @@ class SitemapController extends Controller
     {
         abort_unless(in_array($type, self::TYPES), 404);
 
-        // Articles change on their own clock (one can go live on a schedule), so they aren't cached with the directory.
+        // Articles can go live on a schedule, so they aren't cached with the directory.
         if ($type === 'articles') {
             return $this->xml(view('sitemap.urls', ['urls' => $this->articles()])->render());
         }
@@ -53,7 +49,7 @@ class SitemapController extends Controller
 
     public function robots(): Response
     {
-        // Only the live site should be in search results; staging and laptops say keep out.
+        // Keep staging and local copies out of search results.
         $lines = app()->isProduction()
             ? ['User-agent: *', 'Disallow: /admin', 'Disallow: /dashboard', 'Disallow: /install', 'Disallow: /reports', '', 'Sitemap: '.route('sitemap')]
             : ['User-agent: *', 'Disallow: /'];
@@ -101,7 +97,7 @@ class SitemapController extends Controller
             ->when($articles->isNotEmpty(), fn (Collection $urls) => $urls->prepend(['loc' => route('university'), 'lastmod' => $articles->max('updated_at')?->toW3cString()]));
     }
 
-    /** The directory version (bumped on every save or delete), plus counts for changes made without model events. */
+    /** Directory version plus counts, to catch changes made without model events. */
     private function fingerprint(): string
     {
         return md5(Venue::directoryVersion().collect([Venue::class, Club::class])->map(fn (string $model) => $model::withTrashed()

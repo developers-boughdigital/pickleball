@@ -9,11 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
-/**
- * Publish, hide or return to draft one listing, the ticked rows, or every row
- * matching the list's filters. Only checked listings can be published
- * (files/IMPORT_GUIDE.md, rule 3); others are skipped and counted.
- */
+/** Only checked listings can be published; the rest are skipped and counted. */
 trait ChangesListingStatus
 {
     /** @param Builder $matching the list's query with its current filters */

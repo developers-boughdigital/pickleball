@@ -1,4 +1,4 @@
-{{-- Labelled input with optional icon, hint and error. The slot sits inside the box (e.g. a show/hide button). --}}
+{{-- The slot goes inside the box, e.g. a show/hide button. --}}
 @props(['name', 'label', 'type' => 'text', 'value' => null, 'icon' => null, 'hint' => null, 'optional' => false])
 
 @php

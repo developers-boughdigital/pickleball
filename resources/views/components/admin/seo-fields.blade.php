@@ -1,4 +1,4 @@
-{{-- "Search and sharing": search title and description for a venue or club, with a preview of the Google result. Blank uses the generated one. --}}
+{{-- Blank fields fall back to the generated title and description. --}}
 @props(['listing', 'defaultTitle', 'url'])
 
 <section class="card p-3 sm:p-4" x-data="{ title: @js((string) old('meta_title', $listing->meta_title)), text: @js((string) old('meta_description', $listing->meta_description)) }">

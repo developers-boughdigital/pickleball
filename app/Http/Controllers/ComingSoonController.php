@@ -4,11 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\View\View;
 
-/**
- * Pages the header and footer link to that aren't built yet. Each one already
- * has its final address (/calendar, /gear…), so when a page is built only its
- * route changes and every link keeps working. Not indexed until then.
- */
+/** Placeholders at their final addresses, so links keep working once the real page ships. Not indexed. */
 class ComingSoonController extends Controller
 {
     /** Address => [title, what the page will do]. */

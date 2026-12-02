@@ -62,7 +62,7 @@ class LoginTest extends TestCase
     {
         $this->checkCsrfTokens();
 
-        // e.g. the form was submitted twice: the first one already signed in.
+        // Double-submitted form: the first post already signed in.
         $this->actingAs(User::factory()->create())
             ->post('/login', ['_token' => 'stale'])
             ->assertRedirect('/dashboard');

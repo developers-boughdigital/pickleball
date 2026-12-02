@@ -7,19 +7,15 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use RuntimeException;
 
-/**
- * Article images: every upload is resized and saved as WebP (brief: "automatic
- * resizing and WebP"), and a featured image also gets a 1200 x 630 crop for
- * sharing on social media.
- */
+/** Uploads are resized and saved as WebP. Featured images also get a 1200x630 share crop. */
 class Images
 {
     public const FOLDER = 'uploads/articles';
 
-    /** Widest an image in an article is ever shown; anything bigger is shrunk. */
+    /** Widest an article image is ever shown. */
     public const MAX_WIDTH = 1600;
 
-    /** Saves the upload as WebP and returns its path from the public folder, e.g. uploads/articles/body-x.webp. */
+    /** Returns the path relative to public/. */
     public static function store(UploadedFile $file, string $prefix, bool $withShareCrop = false): string
     {
         $image = static::open($file);
@@ -36,7 +32,7 @@ class Images
         return $name;
     }
 
-    /** Deletes an image this class made (and its share crop). Never touches anything else. */
+    /** Only ever deletes files this class made, plus their share crop. */
     public static function delete(?string $path): void
     {
         if ($path && Str::startsWith($path, static::FOLDER.'/') && ! Str::contains($path, '..')) {
@@ -51,7 +47,7 @@ class Images
             throw new RuntimeException('That file couldn’t be read as an image.');
         }
 
-        // Photos from phones are often stored sideways with a note saying which way is up.
+        // Phone photos are often stored sideways with an EXIF orientation flag.
         if (function_exists('exif_read_data') && in_array($file->getMimeType(), ['image/jpeg', 'image/jpg'])) {
             $orientation = @exif_read_data($file->getRealPath())['Orientation'] ?? 1;
             $image = match ((int) $orientation) {

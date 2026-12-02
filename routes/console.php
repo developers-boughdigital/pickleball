@@ -12,12 +12,8 @@ Artisan::command('localities:import {file? : CSV to load instead of database/dat
     $this->info("Loaded {$count} suburbs.");
 })->purpose('Load the suburb, postcode, council and city lookup');
 
-/*
- * On Windows, Defender scans each newly compiled view the first time it's read, which can
- * take seconds per page. This compiles every view under the path the site itself uses
- * (view:cache uses a differently written path, so the site would compile them all again)
- * and reads each one, so the scan happens here rather than on someone's first click.
- */
+// Windows Defender scans each freshly compiled view on first read, which can take seconds.
+// view:cache writes them under a differently spelled path, so the site would recompile anyway.
 Artisan::command('views:warm', function () {
     $finder = app('view')->getFinder();
     $compiler = app('blade.compiler');

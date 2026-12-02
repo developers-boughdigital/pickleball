@@ -34,13 +34,13 @@ return [
         'redirect' => env('GOOGLE_REDIRECT_URI', '/auth/google/callback'),
     ],
 
-    // Claude writes article drafts in Admin › Articles. The key can also be set in System Settings.
+    // The key can also be set in System Settings.
     'anthropic' => [
         'key' => env('ANTHROPIC_API_KEY'),
         'model' => env('ANTHROPIC_MODEL', 'claude-opus-5-5'),
     ],
 
-    // Which AI writes the drafts: anthropic, gemini, openrouter, groq, deepseek or custom. Changed in System Settings.
+    // provider: anthropic, gemini, openrouter, groq, deepseek or custom. System Settings can change it.
     'ai' => [
         'provider' => env('AI_PROVIDER', 'anthropic'),
         'model' => env('AI_MODEL'),

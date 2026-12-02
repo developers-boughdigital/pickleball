@@ -10,7 +10,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
-/** A club's weekly sessions, added and changed on the club's admin page. */
 class ClubSessionController extends Controller
 {
     public function store(Request $request, Club $club): RedirectResponse
@@ -69,12 +68,12 @@ class ClubSessionController extends Controller
             'venue_id' => 'venue', 'starts_at' => 'start time', 'ends_at' => 'end time', 'casual' => 'casual price', 'member' => 'member price',
         ]);
 
-        // Prices are typed in dollars ("13" or "12.50") and kept in cents.
+        // Typed in dollars, stored in cents.
         $cents = fn ($dollars) => $dollars === null || $dollars === '' ? null : (int) round($dollars * 100);
 
         return [
             ...collect($data)->except(['casual', 'member', 'levels'])->all(),
-            // All five ticked is the same as none: every level.
+            // Every level ticked is stored as null, same as none.
             'levels' => count($data['levels'] ?? []) === count(Club::LEVELS) ? null : (array_values($data['levels'] ?? []) ?: null),
             'casual_cents' => $cents($data['casual'] ?? null),
             'member_cents' => $cents($data['member'] ?? null),

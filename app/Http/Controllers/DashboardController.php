@@ -28,15 +28,14 @@ class DashboardController extends Controller
             return redirect()->route('account');
         }
 
-        // Writers and editors whose work is all articles go straight to a separate studio.
+        // Article-only roles go straight to the studio.
         if (Studio::onlyStudio($request->user())) {
             return redirect()->route('admin.articles.index');
         }
 
         $hour = now()->hour;
 
-        // After a deploy the code can be ahead of the database. Don't touch the new
-        // tables until the migrations have run (Admin › Database), just say so.
+        // After a deploy the code can be ahead of the database, so skip new tables until migrations run.
         $pending = $this->pendingMigrations();
 
         return view('admin.dashboard', [
@@ -55,7 +54,6 @@ class DashboardController extends Controller
                 'eventsToday' => ActivityLog::where('created_at', '>=', today())->count(),
                 'failedToday' => ActivityLog::where('created_at', '>=', today())->where('succeeded', false)->count(),
             ],
-            // The directory at this stage: what's live, and whether location pages have what they need.
             'pendingMigrations' => $pending,
             'directory' => ! $pending && $request->user()->canAny(['venues.view', 'clubs.view']) ? [
                 'venues' => Venue::count(),
@@ -65,7 +63,6 @@ class DashboardController extends Controller
                 'locations' => Geography::coverage()['venues'],
                 'openReports' => ListingReport::where('status', 'open')->count(),
             ] : null,
-            // Step 14: who's asking to run a club or venue, and how many are run by their owners.
             'articles' => ! $pending && $request->user()->can('articles.view') ? [
                 'counts' => Article::query()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status'),
                 'next' => Article::where('status', 'scheduled')->where('published_at', '>', now())->oldest('published_at')->first(),

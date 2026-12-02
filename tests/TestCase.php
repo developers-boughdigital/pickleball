@@ -11,8 +11,7 @@ abstract class TestCase extends BaseTestCase
     {
         parent::setUp();
 
-        // Tests run as an installed app whether or not this checkout has a .env.
-        // InstallerTest swaps the real check back in.
+        // Run as installed even without a .env; InstallerTest puts the real check back.
         $this->app->instance(Installer::class, new class extends Installer
         {
             public function installed(): bool

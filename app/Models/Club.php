@@ -86,7 +86,6 @@ class Club extends Model
         return $this->belongsToMany(Venue::class)->withPivot('is_primary')->withTimestamps();
     }
 
-    /** Its regular weekly sessions, each at one of its venues. */
     public function sessions(): HasMany
     {
         return $this->hasMany(ClubSession::class);
@@ -97,15 +96,13 @@ class Club extends Model
         return $this->venues->firstWhere('pivot.is_primary', true);
     }
 
-    /** "Beginner, Advanced" */
     public function levelNames(): string
     {
         return collect($this->levels ?? [])->map(fn (string $level) => self::LEVELS[$level] ?? $level)->implode(', ');
     }
 
     /**
-     * The days the session text mentions, in week order: "Mon to Fri and Sun"
-     * gives Mon, Tue, Wed, Thu, Fri, Sun. Empty until sessions are real records.
+     * Parsed from the free-text session times: "Mon to Fri and Sun" gives Mon to Fri plus Sun.
      *
      * @return list<string>
      */
@@ -117,7 +114,7 @@ class Club extends Model
         $text = mb_strtolower((string) $this->session_times_text);
         $found = [];
 
-        // Ranges first: "Mon to Fri", "Mon–Fri", "Monday - Friday".
+        // Ranges first, e.g. "Mon to Fri" or "Monday - Friday".
         preg_match_all("/\b{$day}\s*(?:to|-|–|—)\s*{$day}\b/u", $text, $ranges, PREG_SET_ORDER);
         foreach ($ranges as [, $from, $to]) {
             $start = array_search(ucfirst($from), $week);

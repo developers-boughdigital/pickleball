@@ -10,11 +10,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
-/**
- * A place in the location hierarchy: Australia › state › city › council › suburb.
- * Each level is a real page at /play/{state}/{city}/{council}/{suburb}/
- * (brief: "Information architecture and taxonomy").
- */
+/** Australia, state, city, council or suburb. Each has a page at /play/{state}/{city}/{council}/{suburb}/. */
 final class Area
 {
     public const LEVELS = ['state', 'city', 'council', 'suburb'];
@@ -36,10 +32,7 @@ final class Area
         return new self($state, $state ? $city : null, $state && $city ? $council : null, $state && $city && $council ? $suburb : null);
     }
 
-    /**
-     * The area for URL segments, matching each one against the place names the
-     * directory and the suburb lookup know about. Null when a segment matches nothing.
-     */
+    /** Null when a segment matches no known place name. */
     public static function fromSlugs(string $state, ?string $city = null, ?string $council = null, ?string $suburb = null): ?self
     {
         $state = strtoupper($state);
@@ -50,7 +43,7 @@ final class Area
             return new self($state);
         }
 
-        // Each level is a few queries, on every location page, so a match is kept until the directory changes.
+        // A few queries per level on every location page, so cache until the directory changes.
         $key = 'area-slugs:'.Venue::directoryVersion().':'.implode('/', [$state, $city, $council, $suburb]);
         if ($names = Cache::get($key)) {
             return self::make(...$names);
@@ -81,13 +74,12 @@ final class Area
         return $area;
     }
 
-    /** The deepest level set: australia, state, city, council or suburb. */
+    /** The deepest level set. */
     public function level(): string
     {
         return collect(array_reverse(self::LEVELS))->first(fn (string $level) => $this->{$level} !== null) ?? 'australia';
     }
 
-    /** The level below this one, or null for a suburb. */
     public function childLevel(): ?string
     {
         return [
@@ -98,7 +90,6 @@ final class Area
         ][$this->level()] ?? null;
     }
 
-    /** "Australia", "Victoria", "Melbourne", "Banyule", "Greensborough". */
     public function name(): string
     {
         return match ($this->level()) {
@@ -150,7 +141,6 @@ final class Area
         return ['state' => $this->state, 'city' => $this->city, 'council' => $this->council, 'suburb' => $this->suburb];
     }
 
-    /** Query values for the club and venue lists: state=VIC&city=Melbourne… */
     public function query(): array
     {
         return array_filter($this->values());
@@ -165,7 +155,6 @@ final class Area
         return route('play.area', [...array_map(fn (?string $value) => $value === null ? null : Str::slug($value), $this->values()), ...$query]);
     }
 
-    /** Listings in this area. */
     public function scope(Builder $query): Builder
     {
         $table = $query->getModel()->getTable();
@@ -176,11 +165,7 @@ final class Area
         return $query;
     }
 
-    /**
-     * The names one level down: cities in a state, councils in a city, suburbs in
-     * a council. Taken from the directory and the suburb lookup together, so a
-     * place keeps its page even before anything is listed there.
-     */
+    /** Includes the suburb lookup so a place has a page before anything is listed there. */
     public function childNames(string $level): Collection
     {
         $names = collect([Venue::class, Club::class, Locality::class])
@@ -190,8 +175,7 @@ final class Area
     }
 
     /**
-     * The middle of the area, from the suburb lookup, or from its venues when the
-     * lookup has nothing. Null for Australia.
+     * Falls back to venue coordinates when the suburb lookup has none.
      *
      * @return array{lat: float, lng: float}|null
      */

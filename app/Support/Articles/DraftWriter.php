@@ -16,19 +16,10 @@ use App\Models\Venue;
 use Illuminate\Support\Str;
 use Throwable;
 
-/**
- * Writes the first draft of an article with the AI picked in System Settings
- * (Claude, Gemini and others; see Ai), from the brief saved on it:
- * a title or keyword, up to three source links or pasted text, and the
- * editor's instructions. It is also given the house style, the
- * directory's numbers, the articles it can link to and the shortcodes.
- *
- * It reports progress through $emit as it goes ("status", then "text" a few
- * words at a time), so the page can show the draft being written.
- */
+/** Writes a first draft from the article's brief, streaming progress through $emit. */
 class DraftWriter
 {
-    /** The "Include" ticks on the New article screen => what Claude is told. */
+    /** "Include" checkboxes => the instruction sent to the AI. */
     public const INCLUDES = [
         'tables' => ['Tables', 'Use a table wherever readers compare numbers or options.'],
         'faq' => ['FAQ', 'Write an FAQ of five to nine questions people actually search for.'],
@@ -208,7 +199,7 @@ class DraftWriter
             ->push('Australia: '.$venues->sum().', '.$clubs->sum())->implode("\n");
     }
 
-    /** Published and scheduled articles, so the draft can link to them; links to ones not yet live stay hidden until they are. */
+    /** Scheduled articles too: links to them stay hidden until they go live. */
     private function linkList(Article $article): string
     {
         return Article::whereIn('status', ['published', 'scheduled'])->whereKeyNot($article->id)
@@ -217,8 +208,7 @@ class DraftWriter
     }
 
     /**
-     * Split Claude's reply into the fields above the "---" line, the article,
-     * and the FAQ, sources, facts and images sections after it.
+     * Header fields above the "---" line, then the article, then the === sections.
      *
      * @return array{title: ?string, meta_title: ?string, meta_description: ?string, key_answer: ?string, excerpt: ?string, tags: array<int, string>, body: string, faq: array, sources: array, facts: array, images: array}
      */
@@ -227,7 +217,7 @@ class DraftWriter
         $raw = str_replace("\r\n", "\n", trim($raw));
         $fields = [];
 
-        // No separator means Claude skipped the header; treat the whole reply as the article.
+        // No separator means the model skipped the header, so the whole reply is the article.
         if (preg_match('/^(.*?)\n-{3,}[ \t]*\n(.*)$/s', $raw, $match) && preg_match('/^\s*TITLE:/mi', $match[1])) {
             preg_match_all('/^\s*(TITLE|META_TITLE|META_DESCRIPTION|KEY_ANSWER|EXCERPT|TAGS):[ \t]*(.+)$/mi', $match[1], $lines, PREG_SET_ORDER);
             foreach ($lines as $line) {
@@ -243,7 +233,7 @@ class DraftWriter
             $sections[strtolower($parts[$i])] = trim($parts[$i + 1]);
         }
 
-        // Markdown to HTML, with any raw HTML in it escaped, then through the same cleaner as the editor.
+        // Escape any raw HTML, then run the same cleaner the editor uses.
         $body = Html::clean(Str::markdown($raw, ['html_input' => 'escape', 'allow_unsafe_links' => false]));
 
         preg_match_all('/^Q:[ \t]*(.+?)\nA:[ \t]*(.+?)(?=\n\s*Q:|\z)/ms', $sections['faq'], $qa, PREG_SET_ORDER);
@@ -282,10 +272,10 @@ class DraftWriter
             'meta_description' => $draft['meta_description'],
             'writing_status' => 'done',
             'writing_error' => null,
-            // What Claude was given and what it flagged: kept with the article, as the brief asks.
+            // Keep what the AI was given and what it flagged.
             'brief' => [...($article->brief ?? []), 'facts' => $draft['facts'], 'images' => $draft['images'], 'model' => $this->claude->describe(), 'written_at' => now()->toIso8601String()],
         ]);
-        // The working title made the first slug; now there's a real headline, use that (unless it's already live).
+        // The first slug came from the working title; switch to the real headline unless it's live.
         $article->status === 'draft' && ! $article->calendar_id && $article->slug = Str::slug($article->title);
         $article->save();
 
@@ -311,7 +301,7 @@ class DraftWriter
 
     private function explain(Throwable $error): string
     {
-        // A DraftFailed is something for the editor to fix (no key, a dead link), not a fault to log.
+        // DraftFailed is for the editor to fix (no key, a dead link), not a fault to log.
         $error instanceof DraftFailed || report($error);
 
         return match (true) {

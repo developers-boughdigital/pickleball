@@ -6,15 +6,11 @@
 @source '../**/*.js';
 
 @theme {
-    /*
-     * The dashboard follows the article studio backend design (The Dink Circle design system):
-     * Atkinson Hyperlegible to read, Barlow Semi Condensed for headings, court blue for
-     * structure and links, ball yellow only on the main action of a screen.
-     */
+    /* Court blue for structure and links; ball yellow only for a screen's main action. */
     --font-sans: 'Atkinson Hyperlegible', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
 
-    /* "brand" is the admin's accent: court blue, light to deep. */
+    /* "brand" is the admin accent (court blue). */
     --color-brand-50: #f0f5fd;
     --color-brand-100: #e6eefb;
     --color-brand-200: #c9d8f4;
@@ -28,7 +24,7 @@
     --color-ink-900: #1a2740;
     --color-ink-950: #0f1b2d;
 
-    /* Public site (design/Dink Circle City page and Coach index.html) */
+    /* Public site */
     --font-display: 'Barlow Semi Condensed', 'Arial Narrow', ui-sans-serif, sans-serif;
     --font-read: 'Atkinson Hyperlegible', ui-sans-serif, system-ui, sans-serif;
 
@@ -83,15 +79,11 @@
 }
 
 @layer components {
-    /*
-     * Dashboard parts, from the article studio backend design: white cards with a soft
-     * shadow, 44px controls, ball yellow for the main action, court blue outlines for the rest.
-     */
     .card {
         @apply rounded-xl bg-white shadow-[0_4px_12px_rgb(15_27_45/0.10)];
     }
 
-    /* The main action. In a page header it grows to the design's 56px (x-admin.page-header). */
+    /* The main action; x-admin.page-header makes it taller. */
     .btn-gold {
         @apply inline-flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg border-2 border-ball bg-ball px-3.5 text-sm font-bold whitespace-nowrap text-navy no-underline transition hover:border-[#f5bb22] hover:bg-[#f5bb22] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-court;
     }
@@ -100,7 +92,6 @@
         @apply inline-flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg border-[1.5px] border-court bg-white px-3.5 text-sm font-bold whitespace-nowrap text-court no-underline transition hover:border-court-deep hover:text-court-deep focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-court;
     }
 
-    /* A text-only action, as in the design's bulk bar. */
     .btn-quiet {
         @apply inline-flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg border-2 border-transparent px-3 text-sm font-bold whitespace-nowrap text-court no-underline transition hover:bg-court-soft hover:text-court-deep focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-court;
     }
@@ -119,7 +110,6 @@
         @apply h-auto py-2;
     }
 
-    /* Ticked boxes and radios in court blue, the design's 22px. */
     [data-layout='admin'] input[type='checkbox'],
     [data-layout='studio'] input[type='checkbox'],
     [data-layout='admin'] input[type='radio'],
@@ -127,7 +117,7 @@
         @apply accent-court;
     }
 
-    /* Status tabs over a list (Articles, Claims, Reports): the design's pills, the chosen one in court blue. */
+    /* Status tabs over a list (Articles, Claims, Reports). */
     .admin-tab {
         @apply inline-flex min-h-8 items-center gap-1.5 rounded-full border border-line-strong bg-white px-3 text-sm font-bold whitespace-nowrap text-navy no-underline transition hover:border-court hover:text-court-deep focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-court;
     }
@@ -136,12 +126,11 @@
         @apply border-court bg-court text-white hover:text-white;
     }
 
-    /* The current page in the sidebar: white on the court blue. */
     .nav-active {
         @apply bg-white text-court-deep;
     }
 
-    /* Row actions in tables: 40px targets, coloured by what they do. */
+    /* Row actions in tables. */
     .icon-btn-view,
     .icon-btn-edit,
     .icon-btn-delete,
@@ -176,7 +165,6 @@
         @apply text-amber-700 hover:bg-ball-soft;
     }
 
-    /* Status pills, as the design's Draft / In review / Scheduled / Published. */
     .badge-gold,
     .badge-muted,
     .badge-danger,
@@ -270,7 +258,7 @@
         @apply border-court bg-court text-white hover:text-white;
     }
 
-    /* The chosen place shows at once, while its page loads (resources/js/router.js). */
+    /* A clicked tab shows as chosen while its page loads. */
     .site-tab[data-pending] span,
     .site-chip[data-pending] span {
         @apply text-white/80;
@@ -309,12 +297,12 @@
         @apply font-bold text-court hover:text-court-deep hover:underline;
     }
 
-    /* Location pages (resources/views/play), from files/new_feedback/LocationPages.dc.html: every section heading. */
+    /* Location page section headings. */
     .area-h2 {
         @apply font-display text-[26px] leading-8 font-bold text-court sm:text-[32px] sm:leading-[38px];
     }
 
-    /* Venue page (resources/views/explore/venue.blade.php), from the Narrandjeri design. */
+    /* Venue page */
     .venue-h2 {
         @apply font-display text-[28px] leading-[34px] font-bold text-balance sm:text-4xl sm:leading-[42px];
     }
@@ -468,7 +456,7 @@
     }
 }
 
-/* Venue maps (resources/js/map.js). Leaflet's own styles load with the map. */
+/* Venue maps. Leaflet's own CSS loads with the map. */
 .map-pin {
     background: none;
     border: 0;
@@ -498,7 +486,7 @@
 .map-cluster:hover span {
     background: var(--color-court-deep);
 }
-/* Location page map (resources/js/area-map.js): numbered pins that match the venue table, and area circles. */
+/* Location page map: numbered pins and area circles. */
 .map-num,
 .map-area {
     background: none;
@@ -570,11 +558,8 @@
     text-decoration: underline;
 }
 
-/*
- * Article text. Used by the editor in the admin, the history screen and the
- * public article page, so what an editor sees is what a reader gets. Blocks
- * made by shortcodes carry .not-prose and keep their own styling.
- */
+/* Article text, shared by the editor and the public page so they match.
+   Shortcode blocks carry .not-prose and keep their own styling. */
 .article-body {
     line-height: 1.7;
     overflow-wrap: anywhere;
@@ -656,7 +641,7 @@
     font-weight: 700;
 }
 
-/* Tables, images and YouTube videos in article text (the editor and the public page). */
+/* Tables, images and YouTube videos in article text. */
 .article-body :where(table):not(:where(.not-prose, .not-prose *)) {
     display: block;
     width: 100%;

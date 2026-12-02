@@ -1,4 +1,3 @@
-{{-- An article's saved versions: pick one on the left, read it on the right, restore it if it's the one you want. --}}
 <x-admin.layout :title="'History: '.$article->title" :breadcrumb="['Articles', 'History']">
     <x-admin.page-header :title="$article->title" subtitle="Every save that changed the words is kept here, newest first. Restoring one keeps the current version too, so it can be undone.">
         <a href="{{ route('admin.articles.edit', $article) }}" class="btn-outline"><x-icon name="chevron-left" class="size-4" /> Back to the editor</a>

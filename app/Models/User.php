@@ -16,30 +16,19 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasFactory, HasRoles, Notifiable;
 
-    /**
-     * The attributes that are mass assignable.
-     *
-     * @var list<string>
-     */
+    /** @var list<string> */
     protected $fillable = [
         'name',
         'email',
         'password',
     ];
 
-    /**
-     * The attributes that should be hidden for serialization.
-     *
-     * @var list<string>
-     */
+    /** @var list<string> */
     protected $hidden = [
         'password',
         'remember_token',
     ];
 
-    /**
-     * Up to two initials from the user's name, e.g. "Sokha Admin" => "SA".
-     */
     public function initials(): string
     {
         return Str::of($this->name)
@@ -61,21 +50,13 @@ class User extends Authenticatable
         return $this->hasMany(ListingRole::class);
     }
 
-    /**
-     * Staff have a role or a permission of some kind; they get the admin.
-     * Players and club people have neither (club admins are listing roles, not
-     * staff roles) and get their account page.
-     */
+    /** Club admins are listing roles, not staff roles, so they don't count here. */
     public function isStaff(): bool
     {
         return $this->roles->isNotEmpty() || $this->permissions->isNotEmpty();
     }
 
-    /**
-     * Get the attributes that should be cast.
-     *
-     * @return array<string, string>
-     */
+    /** @return array<string, string> */
     protected function casts(): array
     {
         return [

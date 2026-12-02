@@ -7,13 +7,7 @@ use App\Models\Role;
 use Illuminate\Database\Seeder;
 use Spatie\Permission\PermissionRegistrar;
 
-/**
- * Permissions for the parts of the admin that exist today, plus two starter roles.
- *
- * Safe to run more than once: permissions are created or have their module and
- * purpose refreshed; roles that already exist keep whatever was changed in the
- * admin, only missing roles are created.
- */
+// Safe to rerun: permissions are upserted, and existing roles keep any changes made in the admin.
 class RolesAndPermissionsSeeder extends Seeder
 {
     /**
@@ -97,7 +91,6 @@ class RolesAndPermissionsSeeder extends Seeder
         $roles = [
             Role::SUPER_ADMIN => ['Full access to everything, including roles and permissions', $all],
             'Viewer' => ['Can look around the admin but not change anything', $all->filter(fn (string $name) => str_ends_with($name, '.view'))],
-            // The studio's roles from the brief: editors publish, writers draft and send for review.
             'Editor' => ['Writes, edits, publishes and schedules articles', collect(['dashboard.view', 'articles.view', 'articles.create', 'articles.update', 'articles.publish', 'articles.delete'])],
             'Writer' => ['Writes and edits articles and sends them for review; can’t publish', collect(['dashboard.view', 'articles.view', 'articles.create', 'articles.update'])],
         ];
@@ -105,8 +98,7 @@ class RolesAndPermissionsSeeder extends Seeder
         foreach ($roles as $name => [$description, $permissions]) {
             $role = Role::firstOrNew(['name' => $name, 'guard_name' => 'web']);
 
-            // Leave roles someone may have customised alone, but Platform admin
-            // always has everything, including permissions added since.
+            // Existing roles may be customised, but Platform admin always gets new permissions.
             if ($role->exists) {
                 $role->isProtected() && $role->givePermissionTo($permissions->values()->all());
 

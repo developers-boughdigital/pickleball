@@ -1,16 +1,5 @@
-/**
- * The map in a location page's rail (TDC018 in files/new_feedback/LocationPages.dc.html).
- *
- *   <div x-data="areaMap(@js($config))"><div x-ref="map"></div></div>
- *
- * config holds any of:
- *   pins  [{ lat, lng, no, name, suburb, url, here }]  numbered to match the venue table
- *   dots  [{ lat, lng, name, suburb, url, io }]        the area's other venues, small
- *   areas [{ lat, lng, label, name, venues, url }]     Australia and state pages: a circle per area, sized by venues
- *   ring  { lat, lng, km }                             suburb pages: the 5 km the page takes in
- *
- * Like the venue map, Leaflet only loads once the map scrolls into view.
- */
+// Location page map. config: pins (numbered like the venue table), dots (other venues),
+// areas (one circle per area, sized by venue count), ring (suburb radius, { lat, lng, km }).
 import { escape, loadLeaflet } from './map';
 
 const DOT = { indoor: '#1f4fa3', outdoor: '#1e6b49', both: '#b45309' };
@@ -28,7 +17,7 @@ export default (config = {}) => {
     const dots = config.dots ?? [];
     const areas = config.areas ?? [];
 
-    // Kept out of Alpine's reach, as in map.js: Leaflet objects don't like being proxied.
+    // Outside the component: Leaflet objects break when Alpine proxies them.
     let map = null;
     let observer = null;
     const numbered = new Map();
@@ -53,7 +42,7 @@ export default (config = {}) => {
             }, { rootMargin: '200px' });
             observer.observe(this.$el);
 
-            // "Open the map" fills the screen; Leaflet has to be told the size changed.
+            // Leaflet doesn't notice the container resizing on its own.
             this.$watch('big', (big) => {
                 document.documentElement.classList.toggle('overflow-hidden', big);
                 this.$nextTick(() => map?.invalidateSize());
@@ -70,7 +59,7 @@ export default (config = {}) => {
             }
             if (!this.$refs.map?.isConnected) return;
 
-            // Zoom buttons on the right: the map's name sits top left, as in the design.
+            // Zoom goes top right because the map's title sits top left.
             map = L.map(this.$refs.map, { scrollWheelZoom: false, zoomControl: false });
             L.control.zoom({ position: 'topright' }).addTo(map);
             map.on('click focus', () => map.scrollWheelZoom.enable());
@@ -103,7 +92,7 @@ export default (config = {}) => {
                     .addTo(map);
             });
 
-            // Bigger areas get bigger circles: 30px up to 76px, by the square root so the small ones still show.
+            // Square root so small areas still get a visible circle.
             const most = Math.max(1, ...areas.map((area) => area.venues));
             areas.forEach((area) => {
                 const size = Math.round(30 + Math.sqrt(area.venues / most) * 46);
@@ -141,7 +130,7 @@ export default (config = {}) => {
             this.ready = true;
         },
 
-        /** A row in the venue table is under the pointer: lift its pin. */
+        // Called on hover over a venue table row.
         highlight(no, on) {
             const marker = numbered.get(String(no));
             if (!marker) return;

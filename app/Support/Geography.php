@@ -13,10 +13,7 @@ class Geography
 {
     public const DATA_FILE = 'database/data/localities.csv';
 
-    /**
-     * Replaces the localities table from a CSV with the columns
-     * postcode, suburb, state, council, sa4, sa3, latitude, longitude.
-     */
+    /** Replaces the whole localities table and returns the row count. */
     public static function importLocalities(?string $path = null): int
     {
         $path ??= base_path(self::DATA_FILE);
@@ -68,8 +65,6 @@ class Geography
     }
 
     /**
-     * Fills a blank city and council on every venue and club that has a postcode.
-     *
      * @return array{venues: int, clubs: int}
      */
     public static function fillDirectory(): array
@@ -92,8 +87,6 @@ class Geography
     }
 
     /**
-     * How many listings have each of the four location levels.
-     *
      * @return array<string, array{total: int, state: int, city: int, council: int, suburb: int, complete: int}>
      */
     public static function coverage(): array

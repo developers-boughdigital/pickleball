@@ -4,11 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-/**
- * A club's regular weekly sessions, each at one of its venues: "Mondays 10am to 12pm,
- * social play, all levels, $13". The venue page builds the next two weeks from them
- * (Narrandjeri design, TDC007 / TDC009 / TDC018).
- */
+// Weekly repeating sessions; the venue page builds the next two weeks from them.
 return new class extends Migration
 {
     public function up(): void
@@ -17,7 +13,7 @@ return new class extends Migration
             $table->uuid('id')->primary();
             $table->foreignUuid('club_id')->constrained()->cascadeOnDelete();
             $table->foreignUuid('venue_id')->constrained()->cascadeOnDelete();
-            $table->unsignedTinyInteger('weekday'); // 1 Monday … 7 Sunday (ISO)
+            $table->unsignedTinyInteger('weekday'); // ISO: 1 is Monday, 7 is Sunday
             $table->time('starts_at');
             $table->time('ends_at');
             $table->string('name')->nullable(); // "Social play", "Come and try"

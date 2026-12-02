@@ -1,4 +1,4 @@
-{{-- Home page. Kept simple for now; the location and explore pages hold the content. --}}
+{{-- Kept simple for now; the location and explore pages hold the content. --}}
 <x-site title="Pickleball clubs, courts and coaches in Australia" description="Find a pickleball club to join, a court near you or a coach to lift your game. Venues, sessions, levels and fees across Australia." :canonical="route('home')">
     <section class="border-b border-line bg-white">
         <div class="site-wrap flex flex-wrap items-end gap-10 py-12 sm:py-16">

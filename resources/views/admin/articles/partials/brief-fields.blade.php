@@ -1,9 +1,4 @@
-{{--
-    What the AI is asked for, as on the "New article with Claude" design: start
-    from a title or keyword, source links, or pasted text; then instructions,
-    length and what to include. Shared by New article and "Write again" in the
-    editor. $brief holds the saved values, if any.
---}}
+{{-- Shared by New article and "Write again" in the editor. $brief holds the saved values, if any. --}}
 @php
     use App\Models\Article;
     use App\Support\Articles\DraftWriter;

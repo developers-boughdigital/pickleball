@@ -19,12 +19,7 @@ use OpenSpout\Writer\XLSX\Writer as XlsxWriter;
 use RuntimeException;
 use Throwable;
 
-/**
- * A listings file from the directory import pack (venues.csv, clubs.csv), in and out.
- * The headers are the table's column names, so an export can be edited and imported
- * again. Rules from files/IMPORT_GUIDE.md: match on ref, set a slug once, store an
- * empty cell as NULL (unknown), and add new listings as drafts.
- */
+/** Headers are the table's column names, so an export can be edited and imported again. */
 abstract class DirectorySpreadsheet
 {
     /** @var class-string<Model> */
@@ -54,8 +49,7 @@ abstract class DirectorySpreadsheet
     protected const DATES = ['checked_at', 'enriched_at'];
 
     /**
-     * Insert new refs and update existing ones. Columns missing from the file are
-     * left alone.
+     * Matches on ref. Columns missing from the file are left alone.
      *
      * @return array{created: int, updated: int, skipped: int, drafts: int, checked: int, errors: list<string>}
      */
@@ -105,7 +99,7 @@ abstract class DirectorySpreadsheet
                 $isNew = ! $listing->exists;
                 $listing->fill($validator->validated());
 
-                // Same data as already stored: leave the row alone so "updated" only means a real change.
+                // Unchanged rows don't count as updated.
                 if (! $isNew && ! $listing->isDirty() && ! $listing->trashed()) {
                     $listing->status === 'draft' && $result['drafts']++;
                     $listing->record_status === 'checked' && $result['checked']++;
@@ -125,9 +119,6 @@ abstract class DirectorySpreadsheet
         return $result;
     }
 
-    /**
-     * Write listings to the browser as .xlsx or .csv.
-     */
     public function export(Builder $listings, string $format): void
     {
         static::write($format, static::COLUMNS, function (callable $add) use ($listings) {
@@ -138,8 +129,6 @@ abstract class DirectorySpreadsheet
     }
 
     /**
-     * Stream a sheet: a bold header row, then whatever $rows adds.
-     *
      * @param  callable(callable(array): void): void  $rows
      */
     public static function write(string $format, array $headers, callable $rows, ?string $sheet = null): void
@@ -159,7 +148,7 @@ abstract class DirectorySpreadsheet
     }
 
     /**
-     * Rows of an .xlsx (the tab called $sheetName when there is one) or .csv.
+     * Uses the .xlsx tab called $sheetName when there is one, else the first.
      *
      * @return \Generator<int, array<int, mixed>>
      */
@@ -186,7 +175,7 @@ abstract class DirectorySpreadsheet
     }
 
     /**
-     * Read the header row (lower case) and move on to the data.
+     * Lower-cases the header row and advances the generator past it.
      *
      * @param  list<string>  $required
      * @return list<string>
@@ -211,8 +200,6 @@ abstract class DirectorySpreadsheet
     }
 
     /**
-     * One row cleaned up into the shape the form sends.
-     *
      * @param  array<string, mixed>  $row
      * @return array<string, mixed>
      */
@@ -253,7 +240,7 @@ abstract class DirectorySpreadsheet
             $field === 'postcode' => is_numeric($value) ? str_pad((string) (int) $value, 4, '0', STR_PAD_LEFT) : $value,
             in_array($field, static::URLS) => preg_match('~^https?://~i', $value) ? $value : "https://{$value}",
             $field === 'state' => Str::upper($value),
-            // "club@gmail.com." — a full stop copied from the end of a sentence.
+            // Trailing full stops get copied from the end of a sentence.
             $field === 'email' => Str::lower(rtrim($value, '.,; ')),
             in_array($field, static::CODED) => $this->code($model::LISTS[$field], (string) $value),
             in_array($field, static::NUMERIC) => $value,

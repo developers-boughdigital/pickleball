@@ -1,4 +1,4 @@
-{{-- Claude couldn't write the draft and there's nothing to edit yet: show why, and let the brief be changed and sent again. --}}
+{{-- The draft failed with nothing to edit yet: show why and let the brief be sent again. --}}
 <form method="POST" action="{{ route('admin.articles.brief', $article) }}" class="mx-auto max-w-3xl space-y-3">
     @csrf
     @method('PUT')

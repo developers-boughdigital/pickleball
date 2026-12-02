@@ -8,14 +8,10 @@ use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
-/**
- * The studio's own settings (Articles › Studio settings), kept in the settings table,
- * and where the studio lives: in the main dashboard, or as a dashboard of its own at
- * an address the Platform admin picks (System Settings › Article studio dashboard).
- */
+/** Studio settings, and whether it runs inside the main dashboard or as its own. */
 class Studio
 {
-    /** First parts of addresses the site already uses, which a separate studio can't take. */
+    /** URL prefixes the site already uses. */
     public const RESERVED = [
         'admin', 'account', 'api', 'auth', 'build', 'claim', 'claims', 'dashboard', 'explore', 'install', 'learn', 'login',
         'logout', 'manage', 'play', 'register', 'reports', 'sitemaps', 'storage', 'up', 'uploads', 'vendor',
@@ -23,29 +19,25 @@ class Studio
 
     public const PATH_PATTERN = '/^[a-z0-9]+(?:-[a-z0-9]+)*$/';
 
-    /** The public addresses in the brief: /university, /university/{category}, /university/articles/{slug}. */
     public const DEFAULT_SECTION = 'university';
 
     public const DEFAULT_FOLDER = 'articles';
 
-    /** Author pages sit beside the articles: /university/authors/{slug}. */
+    /** Author pages live at /{section}/authors/{slug}. */
     public const AUTHORS = 'authors';
 
-    /** The public section's first address part: "university" in /university/articles/{slug}. */
     public static function section(): string
     {
         return static::usable(config('studio.public.section'), static::DEFAULT_SECTION, static::RESERVED);
     }
 
-    /** The part before an article's slug: "articles" in /university/articles/{slug}. */
     public static function folder(): string
     {
         return static::usable(config('studio.public.folder'), static::DEFAULT_FOLDER, [static::AUTHORS]);
     }
 
     /**
-     * Addresses the section had before, newest first, so old links still land
-     * (301) and links inside article bodies are still recognised.
+     * Past addresses, newest first, so old links still 301 and links in article bodies are still recognised.
      *
      * @return array<int, array{section: string, folder: string}>
      */
@@ -61,16 +53,12 @@ class Studio
             ->values()->all();
     }
 
-    /** "/university/articles/": what an article's address starts with. */
     public static function articlePrefix(): string
     {
         return '/'.static::section().'/'.static::folder().'/';
     }
 
-    /**
-     * A regex part matching the start of any article address, now or before,
-     * for finding links between articles in their HTML.
-     */
+    /** Regex fragment matching current and past article prefixes, for finding links between articles. */
     public static function articleLinkPattern(): string
     {
         $prefixes = collect([['section' => static::section(), 'folder' => static::folder()], ...static::history()])
@@ -92,10 +80,6 @@ class Studio
         return config('studio.mode') === 'separate';
     }
 
-    /**
-     * First address parts nothing new can take: the site's own, the "Coming soon"
-     * pages, and the public article section's addresses, now and before.
-     */
     public static function reserved(): array
     {
         return [
@@ -106,20 +90,18 @@ class Studio
         ];
     }
 
-    /** The separate dashboard's address, "studio" unless a usable one is set. */
     public static function path(): string
     {
         return static::usable(config('studio.path'), 'studio', static::reserved());
     }
 
-    /** The first part of every studio address: /admin/articles or /studio/articles. */
     public static function prefix(): string
     {
         return static::separate() ? static::path() : 'admin';
     }
 
     /**
-     * Roles picked to open the separate dashboard. The Platform admin always can.
+     * Roles allowed into the separate dashboard. The Platform admin always is.
      *
      * @return array<int, string>
      */
@@ -131,11 +113,7 @@ class Studio
         return array_values(array_filter((array) $roles, 'is_string'));
     }
 
-    /**
-     * Whether someone may open the studio at all. Inside the main dashboard that's
-     * down to their Articles permissions alone; a separate dashboard also needs one
-     * of the roles picked for it. What they can do there is still their permissions.
-     */
+    /** A separate studio also needs one of its roles. What they can do inside is still down to permissions. */
     public static function opens(?User $user): bool
     {
         if (! $user) {
@@ -148,10 +126,7 @@ class Studio
         return $user->roles->pluck('name')->intersect(static::roles())->isNotEmpty();
     }
 
-    /**
-     * Someone whose admin work is all articles (a writer or editor), so with a
-     * separate studio they go straight there instead of the main dashboard.
-     */
+    /** Writers and editors with only article permissions go straight to a separate studio. */
     public static function onlyStudio(User $user): bool
     {
         if (! static::separate() || ! static::opens($user) || $user->hasRole(Role::SUPER_ADMIN) || ! $user->can('articles.view')) {
@@ -161,15 +136,14 @@ class Studio
         return $user->getAllPermissions()->every(fn ($permission) => str_starts_with($permission->name, 'articles.') || $permission->name === 'dashboard.view');
     }
 
-    /** This page is a screen of the separate studio (its own menu and look). */
+    /** The current page belongs to the separate studio. */
     public static function here(): bool
     {
         return static::separate() && request()->routeIs('admin.articles*', 'studio.home');
     }
 
     /**
-     * Words and phrases the house style rules out. Checked before publishing
-     * and given to Claude. The team owns the list; it starts empty.
+     * Checked before publishing and passed to the AI.
      *
      * @return array<int, string>
      */
@@ -179,7 +153,6 @@ class Studio
             ->map(fn (string $word) => trim($word))->filter()->unique(fn ($word) => Str::lower($word))->values()->all();
     }
 
-    /** When the launch batch goes live, once someone has set it. */
     public static function launchAt(): ?Carbon
     {
         $value = static::get('article_launch_at');

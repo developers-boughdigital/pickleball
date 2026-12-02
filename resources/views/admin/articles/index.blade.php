@@ -1,4 +1,3 @@
-{{-- The articles library: status tabs, filters, bulk actions on ticked rows, and the launch batch. --}}
 @php
     use App\Models\Article;
 
@@ -54,7 +53,7 @@
         <x-admin.select name="level" :options="collect(Article::LEVELS)->map(fn ($level) => $level[0])" :selected="$filters['level']" placeholder="All levels" />
     </form>
 
-    {{-- The bulk form sits on its own; the row tick boxes join it with form="bulk-articles". --}}
+    {{-- Row checkboxes join this form with form="bulk-articles". --}}
     <form id="bulk-articles" method="POST" action="{{ route('admin.articles.bulk') }}">@csrf</form>
 
     <div class="card mt-3 overflow-hidden" x-data="articleLibrary(@js($articles->pluck('id')))">

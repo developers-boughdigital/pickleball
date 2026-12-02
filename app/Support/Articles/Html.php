@@ -7,15 +7,7 @@ use DOMElement;
 use DOMNode;
 use Illuminate\Support\Str;
 
-/**
- * Cleans article HTML before it is saved. The body is printed unescaped on the
- * public site, so only the tags below survive: anything else that arrives (a
- * paste from Word, a script, an embed from another site) is stripped here.
- *
- * YouTube is the one embed allowed. However it arrives (the editor's own video
- * block, YouTube's "Embed" code, or that code pasted as text from a Word file)
- * it is saved in one form, from youtube-nocookie.com.
- */
+/** Article bodies are printed unescaped, so anything outside the allow-list is stripped here. */
 class Html
 {
     private const ALLOWED = [
@@ -52,13 +44,12 @@ class Html
         return trim($clean);
     }
 
-    /** The 11-character video id in a YouTube link or embed code, or null. */
     public static function youtubeId(?string $text): ?string
     {
         return preg_match(self::YOUTUBE_ID, (string) $text, $match) ? $match[1] : null;
     }
 
-    /** A video block as the editor reads it and the site shows it. */
+    /** YouTube is the only embed allowed, and it's always saved in this form. */
     public static function youtubeHtml(string $id, ?string $title = null): string
     {
         return '<div data-youtube-video=""><iframe src="https://www.youtube-nocookie.com/embed/'.$id.'" title="'.e($title ?: 'YouTube video').'"'
@@ -110,9 +101,7 @@ class Html
     }
 
     /**
-     * [id, title] when this element is a YouTube video in any of its forms:
-     * an iframe, the editor's wrapper around one, or a paragraph that holds
-     * nothing but YouTube's embed code as text.
+     * An iframe, the editor's wrapper around one, or a paragraph holding YouTube's embed code as text.
      *
      * @return array{0: string, 1: ?string}|null
      */
@@ -151,14 +140,14 @@ class Html
         return $fragment;
     }
 
-    /** Strips every attribute except the few each tag needs. False when the element should go altogether. */
+    /** Returns false when the element should be removed altogether. */
     private static function cleanAttributes(DOMElement $node, string $tag): bool
     {
         $keep = [];
 
         if ($tag === 'a') {
             $href = trim($node->getAttribute('href'));
-            // Links to web pages, email, phone, or a path on this site. No javascript: or data: links.
+            // No javascript: or data: links.
             if (preg_match('~^(https?://|mailto:|tel:|/(?!/)|#)~i', $href)) {
                 $keep['href'] = $href;
                 if (Str::startsWith(strtolower($href), 'http') && ! Str::startsWith($href, config('app.url'))) {
@@ -169,7 +158,7 @@ class Html
 
         if ($tag === 'img') {
             $src = trim($node->getAttribute('src'));
-            // Our own uploads, or an https image. Pasted images arrive as data: URLs and are dropped.
+            // Pasted images arrive as data: URLs and are dropped.
             if (! preg_match('~^(/uploads/|https://)~i', $src) || Str::contains($src, ['"', '<'])) {
                 return false;
             }

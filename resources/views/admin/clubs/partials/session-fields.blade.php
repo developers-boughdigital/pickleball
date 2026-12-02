@@ -1,11 +1,11 @@
-{{-- The fields of one weekly session, for adding and editing (Admin\ClubSessionController). Takes $club and $session (null when adding). --}}
+{{-- Takes $club and $session (null when adding). --}}
 
 @php
     use App\Models\Club;
     use App\Models\ClubSession;
 
     $id = $session?->id ?? 'new';
-    // After a failed save only the form that was sent gets its typing back.
+    // After a failed save, only the form that was sent gets its old input back.
     $mine = old('session_form') === $id;
     $old = fn (string $field, $saved) => $mine ? old($field, $saved) : $saved;
     $value = fn (string $field, $fallback = null) => $old($field, $session?->getAttribute($field) ?? $fallback);

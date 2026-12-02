@@ -1,10 +1,9 @@
-{{-- Footer for a paginated table: "Showing 1–15 of 42 users" plus page links. --}}
 @props(['paginator', 'noun' => 'item'])
 
 @php
     $last = $paginator->lastPage();
     $current = $paginator->currentPage();
-    // Current page ±1, plus the first and last, with gaps shown as "…".
+    // Current page +/- 1, plus the first and last. Gaps get an ellipsis.
     $pages = collect([1, $current - 1, $current, $current + 1, $last])->filter(fn ($p) => $p >= 1 && $p <= $last)->unique()->sort()->values();
     $link = 'grid size-8 place-items-center rounded-md border-[1.5px] border-court bg-white font-bold text-court no-underline hover:border-court-deep hover:text-court-deep';
 @endphp

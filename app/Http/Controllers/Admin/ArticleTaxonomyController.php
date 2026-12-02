@@ -16,10 +16,6 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
-/**
- * Categories (each with its own page; one main per article, others allowed)
- * and tags (in groups, nestable, placing articles on other pages).
- */
 class ArticleTaxonomyController extends Controller
 {
     public function categories(Request $request): View
@@ -48,7 +44,7 @@ class ArticleTaxonomyController extends Controller
         return redirect()->route('admin.articles.categories', ['category' => $category->id])->with('status', 'Category saved.');
     }
 
-    /** Menu order, from dragging the rows: the ids top to bottom. */
+    /** Takes the ids in their new top-to-bottom order. */
     public function orderCategories(Request $request): RedirectResponse
     {
         $ids = $request->validate(['ids' => ['required', 'array'], 'ids.*' => ['integer']])['ids'];
@@ -64,7 +60,7 @@ class ArticleTaxonomyController extends Controller
 
     public function destroyCategory(ArticleCategory $category): RedirectResponse
     {
-        // As the design says: a category with articles can't go until they move to another one.
+        // Articles have to be moved off first, binned ones included.
         $count = $category->articles()->withTrashed()->count();
         if ($count) {
             return back()->with('status', "{$category->name} still has {$count} ".Str::plural('article', $count).'. Move them to another category first.');
@@ -119,7 +115,7 @@ class ArticleTaxonomyController extends Controller
         return redirect()->route('admin.articles.tags', ['group' => $tag->group])->with('status', 'Tag deleted.'.($hadChildren ? ' The tags under it moved up a level.' : ''));
     }
 
-    /** Merge tags: every article on the ticked tags moves to the one kept, then the others go. */
+    /** Moves every article from the ticked tags onto the kept one, then deletes the rest. */
     public function mergeTags(Request $request): RedirectResponse
     {
         $data = $request->validate([
@@ -151,7 +147,7 @@ class ArticleTaxonomyController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:80', Rule::unique('article_categories', 'name')->ignore($category)],
             'slug' => ['nullable', 'string', 'max:100', 'regex:/^[a-z0-9]+(-[a-z0-9]+)*$/', Rule::notIn([\App\Support\Articles\Studio::folder(), \App\Support\Articles\Studio::AUTHORS, ...array_column(\App\Support\Articles\Studio::history(), 'folder')])],
-            // One level of nesting, as in the design: a sub-category's parent is a top-level category.
+            // One level of nesting only.
             'parent_id' => ['nullable', Rule::exists('article_categories', 'id')->whereNull('parent_id'), Rule::notIn([$category?->id])],
             'description' => ['nullable', 'string', 'max:255'],
             'intro' => ['nullable', 'string', 'max:2000'],

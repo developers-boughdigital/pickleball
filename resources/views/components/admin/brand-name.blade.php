@@ -1,7 +1,4 @@
-{{--
-    The app name with its last part in gold: "PickleBall" -> Pickle + Ball,
-    "Riverside Club" -> Riverside + Club. A single plain word stays white.
---}}
+{{-- Last part of the name in gold ("PickleBall" is Pickle + Ball). A single plain word stays white. --}}
 @props(['accent' => 'text-ball'])
 
 @php

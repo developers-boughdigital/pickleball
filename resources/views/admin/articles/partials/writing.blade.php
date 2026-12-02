@@ -1,7 +1,4 @@
-{{--
-    The AI is writing. "pending" means nobody has started it yet, so this page does;
-    "writing" means another tab already did, so this one only waits and checks back.
---}}
+{{-- "pending": nobody has started it, so this page does. "writing": another tab did, so just poll. --}}
 <div class="mx-auto max-w-3xl space-y-3"
     x-data="draftWriter(@js(['url' => route('admin.articles.write', $article), 'token' => csrf_token(), 'auto' => $article->writing_status === 'pending']))">
     <x-admin.form-heading icon="bot">
@@ -30,7 +27,7 @@
             </template>
         </ul>
 
-        {{-- The draft as it arrives: plain text for now, formatted once it's saved and the editor opens. --}}
+        {{-- Plain text while streaming; the editor formats it once saved. --}}
         <div x-ref="draft" x-show="article" x-cloak class="mt-3 max-h-[28rem] overflow-y-auto rounded-lg border border-line bg-surface p-4 text-sm leading-relaxed whitespace-pre-wrap text-navy" x-text="article" aria-live="off"></div>
 
         <p class="mt-3 text-xs text-muted">

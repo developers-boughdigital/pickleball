@@ -8,7 +8,7 @@
 @endphp
 
 <x-admin.layout title="System Settings" :breadcrumb="['System', 'Settings']">
-    {{-- data-reload: a full page load so the new name and logo show in the sidebar too. --}}
+    {{-- data-reload: full page load so the new name and logo reach the sidebar. --}}
     <form
         method="POST"
         action="{{ route('admin.settings.update') }}"
@@ -137,7 +137,7 @@
                 </div>
             </section>
 
-            {{-- The AI that writes article drafts. Each provider keeps its own key, so switching back and forth loses nothing. --}}
+            {{-- AI for drafts. Each provider keeps its own key, so switching loses nothing. --}}
             <section class="card p-3 sm:p-4" x-data="aiSettings(@js([
                 'provider' => $aiProvider,
                 'providers' => \App\Support\Articles\Ai::PROVIDERS,
@@ -163,7 +163,6 @@
                         <a x-show="info.keys" :href="info.keys" target="_blank" rel="noopener" class="mt-1 inline-block text-xs font-medium text-brand-600 hover:underline">Get an API key <x-icon name="external-link" class="inline size-3" /></a>
                     </div>
 
-                    {{-- One key field per provider; only the chosen provider's shows. --}}
                     <div>
                         @foreach (\App\Support\Articles\Ai::PROVIDERS as $key => $info)
                             @php($field = \App\Support\Articles\Ai::keySetting($key))
@@ -221,13 +220,13 @@
         @endif
     </form>
 
-    {{-- Where the article studio lives. Only the Platform admin sees and saves this (Admin\SettingController::updateStudio). --}}
+    {{-- Article studio: only the Platform admin sees and saves this. --}}
     @if (auth()->user()->hasRole(\App\Models\Role::SUPER_ADMIN))
-        {{-- One-line php here: a block below the one-liner further up would get paired with it by Blade. --}}
+        {{-- One-line php only from here down: Blade pairs a one-liner above with the next block's end. --}}
         @php($studioMode = old('studio_mode', $studio['separate'] ? 'separate' : 'inside'))
         @php($studioRoles = old('studio_roles', $studio['roles']))
         @php($articleWords = ['articles.view' => 'see', 'articles.create' => 'write', 'articles.update' => 'edit', 'articles.publish' => 'publish', 'articles.delete' => 'delete'])
-        {{-- data-reload: the menu and the studio's addresses change, so the page loads in full. --}}
+        {{-- data-reload: the menu and studio URLs change, so do a full page load. --}}
         <form id="studio" method="POST" action="{{ route('admin.settings.studio') }}" data-reload class="mt-4 scroll-mt-4"
             x-data="{ mode: @js($studioMode), path: @js(old('studio_path', $studio['path'])) }">
             @csrf
@@ -297,7 +296,7 @@
                     </p>
                 </div>
 
-                {{-- The public pages' address, whichever dashboard the studio is in. --}}
+                {{-- Applies whichever dashboard the studio is in. --}}
                 <div class="mt-4 border-t border-line pt-4" x-data="{ section: @js(old('articles_section', $studio['section'])), folder: @js(old('articles_folder', $studio['folder'])) }">
                     <h3 class="font-display text-lg leading-6 font-bold">Public article pages</h3>
                     <p class="mt-0.5 text-xs text-muted">

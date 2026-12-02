@@ -5,7 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
 
-/** A search title and description someone wrote for one page, by path ("/" or "play/vic"). */
+/** Custom search title and description for one page, keyed by path. */
 class PageMeta extends Model
 {
     protected $table = 'page_meta';
@@ -33,8 +33,8 @@ class PageMeta extends Model
 
     public static function forPath(string $path): ?self
     {
-        // Read on every public page, so keep the (short) list in the cache. Plain
-        // arrays: the cache won't unserialize objects (config/cache.php serializable_classes).
+        // Read on every public page, so cached. Plain arrays because the cache
+        // won't unserialize objects (see serializable_classes in config/cache.php).
         $all = rescue(fn () => Cache::rememberForever('page_meta', fn () => static::all(['path', 'title', 'description', 'noindex'])
             ->mapWithKeys(fn (self $page) => [$page->path => $page->only(['path', 'title', 'description', 'noindex'])])
             ->all()), [], report: false);

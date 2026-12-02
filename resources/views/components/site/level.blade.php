@@ -1,4 +1,3 @@
-{{-- A playing level in its colour from the design: New, Beginner … Open. --}}
 @props(['level'])
 
 @php

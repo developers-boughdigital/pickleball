@@ -9,10 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection;
 
-/**
- * A section of the University, with its own page at /university/{slug}, or
- * /university/{parent}/{slug} for one that sits under another.
- */
+/** Lives at /{section}/{slug}, or /{section}/{parent}/{slug} for a sub-category. */
 class ArticleCategory extends Model
 {
     protected $fillable = ['name', 'slug', 'description', 'parent_id', 'position', 'intro', 'meta_title', 'meta_description', 'in_menu'];
@@ -67,7 +64,6 @@ class ArticleCategory extends Model
         return $this->exists && $this->articles()->where('status', 'published')->exists();
     }
 
-    /** "/university/gear-and-equipment/paddles". */
     public function path(): string
     {
         return '/'.Studio::section().'/'.($this->parent ? $this->parent->slug.'/' : '').$this->getOriginal('slug', $this->slug);
@@ -79,8 +75,7 @@ class ArticleCategory extends Model
     }
 
     /**
-     * Top-level categories in menu order, each followed by its sub-categories,
-     * with `depth` set (0 or 1).
+     * Top-level categories in menu order, each followed by its children, with depth set to 0 or 1.
      *
      * @return Collection<int, self>
      */

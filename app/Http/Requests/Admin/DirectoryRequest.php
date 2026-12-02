@@ -9,10 +9,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Fluent;
 use Illuminate\Validation\Rule;
 
-/**
- * Validation shared by venues and clubs. fields() is also used by the import,
- * so a spreadsheet row passes only if the form would accept it.
- */
+/** The import uses fields() too, so a spreadsheet row passes only if the form would. */
 abstract class DirectoryRequest extends FormRequest
 {
     /** Form field in dollars => column in whole cents. */
@@ -65,8 +62,6 @@ abstract class DirectoryRequest extends FormRequest
     }
 
     /**
-     * Rules every listing has: identity, verification and publishing.
-     *
      * @return array<string, array<mixed>>
      */
     protected static function listingFields(string $table, ?Model $listing): array
@@ -82,7 +77,7 @@ abstract class DirectoryRequest extends FormRequest
             'state' => ['nullable', Rule::in(Venue::STATES)],
 
             'source_type' => static::textRule(),
-            // Usually a link, but the pack also names files here ("Client file: ....xlsx").
+            // Usually a link, but some rows name a file instead.
             'source_url' => static::textRule(500),
             'record_status' => ['required', Rule::in(array_keys(Venue::RECORD_STATUSES))],
             'checked_at' => ['nullable', 'date'],

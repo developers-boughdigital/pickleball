@@ -1,10 +1,4 @@
-{{--
-    A venue page, laid out as files/new_feedback/Narrandjeri Stadium Venue Page.html (PUB-15).
-    Every section is built from what we hold on the venue and the clubs that play there;
-    one we know nothing about is left out, and a single unknown detail reads "Not confirmed".
-    The design's next-session card, timetable, coaches, reviews and photos need session,
-    coach and review records, which don't exist yet; the rail shows the visit essentials instead.
---}}
+{{-- Sections we know nothing about are left out; a single unknown detail reads "Not confirmed". --}}
 @php
     use App\Models\Club;
     use App\Models\ClubSession;
@@ -23,7 +17,7 @@
     $setting = ['indoor' => 'Indoor', 'outdoor' => 'Outdoor', 'both' => 'Indoor and outdoor'][$venue->indoor_outdoor] ?? null;
     $place = $venue->suburb ?: ($venue->city ?: ($venue->state ? Venue::STATE_NAMES[$venue->state] ?? $venue->state : null));
 
-    // What the clubs here tell us. Real weekly sessions (ClubSession) win over the clubs' own text.
+    // Real weekly sessions win over the clubs' own text.
     $week = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
     $next = $upcoming->firstWhere('past', false);
     // The price most sessions charge, not a cheaper come and try.
@@ -184,7 +178,7 @@
         </div>
     </section>
 
-    {{-- At a glance (TDC040), a contents bar --}}
+    {{-- At a glance: a contents bar --}}
     @if ($glance)
         <nav class="border-b border-line bg-white" aria-label="On this page">
             <div class="site-wrap venue-glance">
@@ -203,7 +197,7 @@
         <div class="site-wrap grid items-start gap-0 min-[1061px]:grid-cols-[minmax(0,1fr)_360px] min-[1061px]:gap-14">
             <div class="grid min-w-0 gap-9 sm:gap-12">
 
-                {{-- Ways to play (TDC042) and who runs it (TDC028) --}}
+                {{-- Ways to play and who runs it --}}
                 @if ($clubs->isNotEmpty() || $hire || $free || $venue->booking_url)
                     <section id="play" class="scroll-mt-24" aria-labelledby="play-h">
                         <h2 id="play-h" class="venue-h2">Ways to play here</h2>
@@ -259,7 +253,7 @@
                     </section>
                 @endif
 
-                {{-- Sessions this week (TDC009 level picker, TDC018 list and week chart), from the clubs' weekly sessions --}}
+                {{-- Sessions this week --}}
                 @if ($sessions->isNotEmpty())
                     @php
                         $rows = $upcoming->where('past', false)->values();
@@ -415,7 +409,7 @@
                     </section>
                 @endif
 
-                {{-- Prices and booking (TDC021) --}}
+                {{-- Prices and booking --}}
                 @if ($casual !== null || $hire || $free || $clubs->contains(fn (Club $c) => $c->membership_fee_cents !== null) || $venue->price_notes)
                     <section id="prices" class="scroll-mt-24" aria-labelledby="prices-h">
                         <h2 id="prices-h" class="venue-h2">Prices and booking</h2>
@@ -446,13 +440,12 @@
                 @endif
             </div>
 
-            {{-- The rail: what you need to go and play (in the design's next-session card) --}}
+            {{-- The rail: what you need to go and play --}}
             <aside class="-order-1 mb-8 min-[1061px]:sticky min-[1061px]:top-24 min-[1061px]:order-none min-[1061px]:mb-0" aria-label="Plan your visit" x-ref="rail"
                 x-init="'IntersectionObserver' in window && new IntersectionObserver(([e]) => bar = ! e.isIntersecting && e.boundingClientRect.top < 0).observe($el)">
                 <div class="overflow-hidden rounded-xl border border-line bg-white">
                     <div class="grid gap-3 px-4 pt-[18px] pb-3.5 sm:gap-3.5 sm:px-[22px] sm:pt-[22px] sm:pb-[18px]">
                     @if ($next)
-                        {{-- Next session (TDC007) --}}
                         {{-- One-line php only from here down: Blade pairs a one-liner above with the next block's end and swallows what's between. --}}
                         @php($ns = $next->session)
                         @php($nsPrice = $ns->casual_cents ?? $ns->club?->casual_fee_cents)
@@ -569,7 +562,7 @@
         @endif
     </div>
 
-    {{-- The courts (TDC026) --}}
+    {{-- The courts --}}
     <section class="border-t border-line bg-white py-8 sm:py-12" aria-labelledby="courts-h">
         <div class="site-wrap">
             <h2 id="courts-h" class="venue-h2">The courts</h2>
@@ -616,7 +609,7 @@
         </div>
     </section>
 
-    {{-- Getting there (TDC022) --}}
+    {{-- Getting there --}}
     <section id="getting" class="scroll-mt-24 border-t border-line py-8 sm:py-12" aria-labelledby="getting-h">
         <div class="site-wrap">
             <h2 id="getting-h" class="venue-h2">Getting there</h2>
@@ -667,7 +660,7 @@
         </div>
     </section>
 
-    {{-- Nearby (TDC044): a line out from this venue, then a card for each --}}
+    {{-- Nearby --}}
     @if ($nearby->isNotEmpty())
         <section class="border-t border-line bg-white py-8 sm:py-12" aria-labelledby="nearby-h">
             <div class="site-wrap">
@@ -708,7 +701,7 @@
         </section>
     @endif
 
-    {{-- Questions (TDC036) --}}
+    {{-- Questions --}}
     @if ($faqs)
         <section class="py-8 sm:py-12" aria-labelledby="faq-h">
             <div class="site-wrap grid gap-4 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] lg:gap-12">
@@ -728,7 +721,7 @@
         </section>
     @endif
 
-    {{-- Help (TDC031): report a mistake on this page --}}
+    {{-- Report a mistake --}}
     <section id="tell-us" class="scroll-mt-24 pb-8 sm:pb-12" aria-labelledby="tell-us-h">
         <div class="site-wrap">
             @if (session('report_sent'))

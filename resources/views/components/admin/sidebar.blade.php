@@ -1,10 +1,9 @@
 @php
     use App\Support\Articles\Studio;
 
-    // Each item: label, compact label + icon for the tablet rail, route (null = not built yet),
-    // route patterns that mark it active, optional children, and an optional role or permission needed to see it.
+    // 'short' and 'rail' are the tablet rail's label and icon; 'role' / 'can' limit who sees an item.
     $articles = Studio::separate()
-        // The studio is a dashboard of its own (System Settings): one link across to it.
+        // Separate studio: just one link across to it.
         ? ['label' => 'Article studio', 'short' => 'Studio', 'icon' => 'align-left', 'rail' => 'align-left', 'route' => 'studio.home', 'active' => [], 'can' => 'articles.view', 'hidden' => ! Studio::opens(auth()->user())]
         : ['label' => 'Articles', 'short' => 'Articles', 'icon' => 'align-left', 'rail' => 'align-left', 'route' => 'admin.articles.index', 'active' => ['admin.articles.index', 'admin.articles.create', 'admin.articles.claude', 'admin.articles.edit', 'admin.articles.revisions', 'admin.articles.settings'], 'can' => 'articles.view', 'children' => [
             ['label' => 'All articles', 'route' => 'admin.articles.index', 'active' => ['admin.articles.index', 'admin.articles.edit', 'admin.articles.revisions']],
@@ -15,7 +14,7 @@
             ['label' => 'Studio settings', 'route' => 'admin.articles.settings', 'active' => ['admin.articles.settings*']],
         ]];
 
-    // In the separate studio: its own menu, and a way back for people who also use the main dashboard.
+    // Separate studio menu, with a way back for people who also use the main dashboard.
     $studioNav = [
         ['label' => 'All articles', 'short' => 'Articles', 'icon' => 'align-left', 'rail' => 'align-left', 'route' => 'admin.articles.index', 'active' => ['admin.articles.index', 'admin.articles.edit', 'admin.articles.revisions'], 'can' => 'articles.view'],
         ['label' => 'New article', 'short' => 'New', 'icon' => 'plus', 'rail' => 'plus', 'route' => 'admin.articles.claude', 'active' => ['admin.articles.create', 'admin.articles.claude'], 'can' => 'articles.create'],
@@ -37,7 +36,7 @@
         ['label' => 'Clubs', 'short' => 'Clubs', 'icon' => 'users', 'rail' => 'users', 'route' => 'admin.clubs.index', 'active' => ['admin.clubs.*'], 'can' => 'clubs.view'],
         ['label' => 'Locations', 'short' => 'Places', 'icon' => 'globe', 'rail' => 'globe', 'route' => 'admin.locations', 'active' => ['admin.locations*'], 'can' => 'venues.view'],
         ['label' => 'Reports', 'short' => 'Reports', 'icon' => 'megaphone', 'rail' => 'megaphone', 'route' => 'admin.reports.index', 'active' => ['admin.reports.*'], 'can' => 'venues.view'],
-        // rescue: the sidebar is on every admin page, so a database that isn't migrated yet mustn't break it.
+        // rescue(): an unmigrated database mustn't break every admin page.
         ['label' => 'Claims', 'short' => 'Claims', 'icon' => 'key', 'rail' => 'key', 'route' => 'admin.claims.index', 'active' => ['admin.claims.*'], 'can' => 'claims.view',
             'badge' => auth()->user()?->can('claims.view') ? rescue(fn () => \App\Models\ListingClaim::pending()->count(), 0, report: false) : 0],
         $articles,
@@ -63,11 +62,7 @@
     class="fixed inset-0 z-40 bg-navy/60 lg:hidden"
 ></div>
 
-{{--
-    Full sidebar, as the article studio backend design: court blue, 48px items, the
-    current page in white. A drawer below lg, fixed on desktop; collapsed on desktop
-    it narrows to icons only, labels fade and the sub-menu folds away.
---}}
+{{-- Full sidebar: a drawer below lg, fixed on desktop, icons only when collapsed. --}}
 <aside
     :class="{ '-translate-x-full': ! sidebarOpen }"
     class="fixed inset-y-0 left-0 z-50 flex w-64 max-w-[85vw] -translate-x-full flex-col overflow-hidden bg-court-deep text-white transition-[translate,width] duration-300 ease-in-out lg:w-56 lg:translate-x-0 lg:collapsed:w-16"
@@ -101,7 +96,7 @@
             </a>
 
             @isset($item['children'])
-                {{-- grid-rows 1fr -> 0fr lets the sub-menu fold to zero height smoothly --}}
+                {{-- Animating grid-rows from 1fr to 0fr folds the sub-menu smoothly --}}
                 <div class="grid shrink-0 grid-rows-[1fr] transition-[grid-template-rows,opacity] duration-300 ease-in-out lg:collapsed:grid-rows-[0fr] lg:collapsed:opacity-0">
                     <div class="overflow-hidden">
                         <div class="ml-5 flex flex-col gap-0.5 border-l-2 border-white/25 py-0.5 pl-2.5">

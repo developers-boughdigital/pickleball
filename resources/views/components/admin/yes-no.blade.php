@@ -1,4 +1,4 @@
-{{-- Yes / No / Unknown as a three-way toggle. Sends "1", "0" or "" (unknown). --}}
+{{-- Sends "1", "0" or "" for unknown. --}}
 @props(['name', 'label', 'value' => null])
 
 @php

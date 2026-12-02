@@ -1,4 +1,4 @@
-{{-- Filter select that submits its form on change. $options is [value => label]; omit $placeholder for no "all" option. --}}
+{{-- Submits its form on change. Omit $placeholder for no "all" option. --}}
 @props(['name', 'options' => [], 'selected' => null, 'placeholder' => null])
 
 <div {{ $attributes->class('relative') }}>

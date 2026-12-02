@@ -1,9 +1,6 @@
 <?php
 
-/*
- * Where the article studio lives. Usually set by the Platform admin in
- * System Settings › Article studio dashboard, which overrides these.
- */
+// System Settings overrides these.
 return [
     // "inside": Articles in the main dashboard's menu. "separate": its own dashboard at /{path}.
     'mode' => env('STUDIO_MODE', 'inside'),
@@ -14,8 +11,7 @@ return [
     // Roles that can open the separate dashboard, as a JSON list. The Platform admin always can.
     'roles' => env('STUDIO_ROLES'),
 
-    // The public pages, whichever dashboard the studio is in. The brief's defaults give
-    // /university, /university/{category}, /university/articles/{slug} and /university/authors/{slug}.
+    // Public URLs: /{section}, /{section}/{category}, /{section}/{folder}/{slug}.
     'public' => [
         'section' => env('ARTICLES_SECTION', 'university'),
         'folder' => env('ARTICLES_FOLDER', 'articles'),

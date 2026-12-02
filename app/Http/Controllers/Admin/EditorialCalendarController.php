@@ -12,10 +12,6 @@ use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
-/**
- * The editorial calendar: one month of planned topics, each with a
- * "Create article" button, alongside what is already scheduled or published.
- */
 class EditorialCalendarController extends Controller
 {
     public function index(Request $request): View
@@ -27,7 +23,7 @@ class EditorialCalendarController extends Controller
 
         $plans = EditorialPlan::with(['category', 'article'])->whereBetween('planned_for', $range)->get();
 
-        // Articles going out this month that nobody planned on the calendar still belong on it.
+        // Show articles going out this month even if nobody planned them.
         $unplanned = Article::with('category')
             ->whereIn('status', ['scheduled', 'published'])
             ->whereBetween('published_at', $range)

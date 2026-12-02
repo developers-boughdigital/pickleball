@@ -13,7 +13,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
-/** A club's weekly sessions: added in admin, shown on the venue page as the Narrandjeri design. */
+/** A club's weekly sessions: added in admin, shown on the venue page. */
 class ClubSessionTest extends TestCase
 {
     use RefreshDatabase;
@@ -78,7 +78,6 @@ class ClubSessionTest extends TestCase
             ->assertSessionHasErrors(['venue_id', 'ends_at']);
         $this->assertSame(0, ClubSession::count());
 
-        // Only people who can edit clubs.
         $this->actingAs(User::factory()->create());
         $this->post("/admin/clubs/{$this->club->slug}/sessions", ['venue_id' => $this->venue->id, 'weekday' => 1, 'starts_at' => '10:00', 'ends_at' => '12:00'])->assertForbidden();
     }

@@ -17,12 +17,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\View\View;
 
-/**
- * Location pages, the main way in from Google: /play/, /play/{state}/,
- * /play/{state}/{city}/, /play/{state}/{city}/{council}/ and
- * /play/{state}/{city}/{council}/{suburb}/ (brief: "Location page, the most
- * important template"). Only published listings show; admins can add ?drafts=1.
- */
+/** The /play/ location pages. Admins can add ?drafts=1 to include unpublished listings. */
 class LocationController extends Controller
 {
     /** A suburb page also lists venues this close to the suburb's centre. */
@@ -31,7 +26,7 @@ class LocationController extends Controller
     /** Under this many venues an area is "thin" and the page offers the nearest ones. */
     private const THIN_AREA = 3;
 
-    /** Part of the cache key: change it when the page's layout changes, so no old copy is served. */
+    /** Part of the cache key, bump it when the layout changes. */
     private const TEMPLATE = 'concept-2-v5';
 
     public function hub(Request $request): View
@@ -39,10 +34,7 @@ class LocationController extends Controller
         return $this->page($request, Area::australia());
     }
 
-    /**
-     * The "Find a game near you" box. A state, city, council, suburb or postcode
-     * goes to its location page; anything else (a club name) searches the lists.
-     */
+    /** Search box: a place or postcode goes to its page, anything else searches clubs. */
     public function find(Request $request): RedirectResponse
     {
         $keep = $request->boolean('drafts') ? ['drafts' => 1] : [];
@@ -107,11 +99,8 @@ class LocationController extends Controller
     {
         $drafts = $request->boolean('drafts') && $request->user()?->canAny(['clubs.view', 'venues.view']);
 
-        // Every visitor sees the same content until a venue or club changes, so the ~30 queries
-        // and the rendering behind it run once per change, not once per visit. The directory
-        // version moves on any save or delete, which retires the old copy straight away.
-        // Kept as HTML and plain arrays: the cache won't store objects (config/cache.php).
-        // The key has the build too, so a deploy doesn't serve links to old scripts. Admin previews aren't cached.
+        // ~30 queries per page, so cache until the directory version or the build changes.
+        // Stored as HTML and arrays since the cache won't hold objects. Admin previews skip it.
         $page = $drafts
             ? $this->content($area, true)
             : Cache::remember(
@@ -120,8 +109,7 @@ class LocationController extends Controller
                 fn () => $this->content($area, false),
             );
 
-        // Sessions say "Today" and "Tomorrow", so they're worked out on every visit, from the
-        // session ids the cached copy keeps (one small query), in the state's time zone.
+        // Sessions show "Today"/"Tomorrow", so load them fresh from the cached ids.
         $now = CarbonImmutable::now(Venue::timezoneFor($area->state));
         $sessions = $page['sessionIds'] === [] ? collect() : ClubSession::query()->whereKey($page['sessionIds'])
             ->with(['club:id,slug,name,booking_url,casual_fee_cents','venue:id,slug,name,suburb,indoor_outdoor'])
@@ -140,9 +128,6 @@ class LocationController extends Controller
     }
 
     /**
-     * The page's content as HTML, with the title, description and structured data
-     * that go with it, ready to cache. Sessions are kept as ids (see page()).
-     *
      * @return array{content: string, title: string, description: string, schema: array, thin: bool, sessionIds: list<string>}
      */
     private function content(Area $area, bool $drafts): array
@@ -153,8 +138,7 @@ class LocationController extends Controller
         $faq = $this->faq($area, $data);
         $plural = fn (int $count, string $word) => number_format($count).' '.str($word)->plural($count);
 
-        // Structured data (brief: CollectionPage, BreadcrumbList, ItemList, FAQPage), from what the page shows:
-        // the venues in the table, or on Australia and state pages the areas to choose from.
+        // The item list matches what's on screen: venues, or areas on Australia and state pages.
         $list = $data['showTable']
             ? Schema::itemList("Pickleball venues in {$place}", $data['venues']->map(fn (Venue $venue) => ['name' => $venue->name, 'url' => route('explore.venue', $venue)]))
             : Schema::itemList($data['rankTitle'], $data['ranking']->map(fn (object $row) => ['name' => 'Pickleball in '.$row->area->name(), 'url' => $row->area->url()]));
@@ -169,10 +153,7 @@ class LocationController extends Controller
         ];
     }
 
-    /**
-     * The short answer under "{place} at a glance" (TDC036), the first text after
-     * the heading for search and AI answers. Every number comes from the page.
-     */
+    /** The "at a glance" summary. Every number in it has to come from the page. */
     private function answer(Area $area, array $data): string
     {
         $stats = $data['stats'];
@@ -224,7 +205,7 @@ class LocationController extends Controller
         return implode(' ', array_filter($sentences));
     }
 
-    /** The line under the H1 (hero), one per kind of page as in the design. */
+    /** The line under the H1. */
     private function intro(Area $area, array $data): string
     {
         $place = $data['place'];
@@ -252,8 +233,7 @@ class LocationController extends Controller
     }
 
     /**
-     * The common questions, answered from the numbers on the page; a question
-     * the data can't answer isn't asked.
+     * Questions the data can't answer are left out.
      *
      * @return list<array{0: string, 1: string}>
      */
@@ -266,7 +246,6 @@ class LocationController extends Controller
         $plural = fn (int $count, string $word) => number_format($count).' '.str($word)->plural($count);
         $listOf = fn (array $items) => collect($items)->join(', ', ' and ');
 
-        // "Where can I play?": the areas with the most venues, or the venues themselves.
         $where = match (true) {
             $stats['venues'] === 0 => null,
             in_array($area->level(), ['australia', 'state']) && $data['ranking']->isNotEmpty() => "There are {$plural($stats['venues'], 'pickleball venue')} in {$place}. "
@@ -311,13 +290,12 @@ class LocationController extends Controller
         ]));
     }
 
-    /** Everything on a location page that comes from the directory. */
     private function pageData(Area $area, bool $drafts): array
     {
         $centre = $area->centre();
         $nearbyVenueIds = $area->level() === 'suburb' && $centre ? $this->venueIdsNear($centre, self::SUBURB_RADIUS_KM, $drafts) : collect();
 
-        // A suburb page takes in venues within 5km, and the clubs that play at them.
+        // Suburb pages also take in nearby venues and the clubs that play at them.
         $venues = fn () => Venue::query()->visible($drafts)->where(fn (Builder $query) => $area->scope($query)
             ->when($nearbyVenueIds->isNotEmpty(), fn (Builder $query) => $query->orWhereIn('venues.id', $nearbyVenueIds)));
         $clubs = fn () => Club::query()->visible($drafts)->where(fn (Builder $query) => $area->scope($query)
@@ -329,17 +307,16 @@ class LocationController extends Controller
         $showDistance = $centre && in_array($level, ['council', 'suburb']);
         $thin = $level !== 'australia' && $venueCount < self::THIN_AREA;
 
-        // Courts by type (TDC058): each venue counted once, so the bars add up to 100%.
+        // Each venue counted once so the bars add up to 100%.
         $types = $venues()->toBase()->groupBy('indoor_outdoor')->selectRaw('indoor_outdoor, count(*) as total')->pluck('total', 'indoor_outdoor');
         $split = ['indoor' => (int) ($types['indoor'] ?? 0), 'outdoor' => (int) ($types['outdoor'] ?? 0), 'both' => (int) ($types['both'] ?? 0)];
         $split['unknown'] = max(0, $venueCount - array_sum($split));
 
-        // The ranked list (TDC059): the level below, or on a suburb page the suburbs around it.
+        // Suburbs have no level below, so they rank their neighbours instead.
         $children = $this->children($area, $drafts);
         $nearby = $this->nearby($area, $centre, $drafts);
         $ranking = $level === 'suburb' ? $nearby->sortByDesc('venues')->values() : $children;
 
-        // Area path (TDC063): Australia down to here, with the venues at each step.
         $path = collect($area->trail())->map(fn (Area $step) => (object) [
             'area' => $step,
             'venues' => $step == $area ? $venueCount : $step->scope(Venue::query()->visible($drafts))->count(),
@@ -368,7 +345,7 @@ class LocationController extends Controller
                 ->whereIn('venue_id', $venues()->select('venues.id'))
                 ->whereHas('club', fn (Builder $query) => $query->visible($drafts))
                 ->limit(200)->pluck('id')->all(),
-            // Step 1 of "New to pickleball? Start here": a club here that welcomes first-timers.
+            // For the "New to pickleball?" box.
             'starter' => $clubs()->where(fn (Builder $query) => $query->where('come_and_try', true)->orWhere('beginners_welcome', true))
                 ->with($visibleVenues)->orderByDesc('come_and_try')->orderByDesc('profile_tier')->orderBy('name')->first(),
             'stats' => [
@@ -382,7 +359,7 @@ class LocationController extends Controller
                 'withSessions' => $clubs()->whereNotNull('session_times_text')->count(),
                 'fees' => $clubs()->whereNotNull('casual_fee_cents')->selectRaw('min(casual_fee_cents) as low, max(casual_fee_cents) as high')->toBase()->first(),
             ],
-            // The map's small dots: every venue here (Australia and states show area circles instead).
+            // Map pins. Australia and state maps show area circles instead.
             'pins' => in_array($level, ['australia', 'state']) ? collect() : $venues()->whereNotNull('latitude')->whereNotNull('longitude')
                 ->get(['id', 'slug', 'name', 'suburb', 'latitude', 'longitude', 'indoor_outdoor']),
             'nearby' => $nearby,
@@ -392,7 +369,7 @@ class LocationController extends Controller
             'biggest' => $venues()->whereNotNull('court_count')->orderByDesc('court_count')->limit(3)->get(['name', 'suburb']),
             'clubs' => $clubs()->withCount(['venues' => fn (Builder $query) => $query->visible($drafts)])->with($visibleVenues)
                 ->orderByDesc('profile_tier')->orderBy('name')->limit(6)->get(),
-            // Thin area: the nearest venues outside it, so the page is still useful.
+            // Thin areas get the nearest venues outside them so the page isn't empty.
             'nearest' => $thin && $centre
                 ? $this->withDistance(Venue::query()->visible($drafts)->whereNotIn('venues.id', $venues()->select('venues.id')), $centre)->whereNotNull('latitude')->limit(5)->get()
                 : collect(),
@@ -403,9 +380,6 @@ class LocationController extends Controller
     }
 
     /**
-     * The next level down with what's listed in each: cities in a state, councils
-     * in a city, suburbs in a council. States across Australia.
-     *
      * @return Collection<int, object{area: Area, venues: int, clubs: int}>
      */
     private function children(Area $area, bool $drafts): Collection
@@ -415,7 +389,7 @@ class LocationController extends Controller
             return collect();
         }
 
-        // Venues with their middle point, for the circles on the Australia and state maps.
+        // Average lat/lng places the area circles on the Australia and state maps.
         $venues = $area->scope(Venue::query()->visible($drafts))->whereNotNull($level)->groupBy($level)
             ->selectRaw("{$level} as name, count(*) as total, avg(latitude) as lat, avg(longitude) as lng")
             ->toBase()->get()->keyBy('name');
@@ -435,8 +409,7 @@ class LocationController extends Controller
     }
 
     /**
-     * Places beside this one (same parent), nearest first when we know where this
-     * area is. A state lists the other states.
+     * Siblings under the same parent, nearest first when this area has a centre.
      *
      * @return Collection<int, object{area: Area, venues: int}>
      */

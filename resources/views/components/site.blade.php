@@ -1,9 +1,4 @@
-{{-- Layout for the public site, in the style of design/Dink Circle City page and Coach index.html. --}}
-{{--
-    Every public page gets: a title and description (editable in Admin › SEO),
-    canonical, robots, Open Graph and Twitter tags, and one JSON-LD graph with
-    the Organization, WebSite, WebPage, breadcrumbs and the page's own $schema.
---}}
+{{-- $schema is merged into the page's single JSON-LD graph. Title and description can be overridden in Admin SEO. --}}
 @props([
     'title' => null,
     'description' => null,

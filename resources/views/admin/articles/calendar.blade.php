@@ -55,7 +55,6 @@
             @endphp
             <article class="card p-3 sm:p-4" x-data="{ editing: false }">
                 <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
-                    {{-- The date, like a page from a desk calendar --}}
                     <div @class(['flex shrink-0 items-center gap-3 sm:w-28 sm:flex-col sm:items-start sm:gap-0', 'text-red-600' => $overdue])>
                         <p class="text-2xl leading-none font-bold tabular-nums">{{ $date->format('j') }}</p>
                         <p class="text-xs text-muted">{{ $date->format('D') }}{{ $article && $article->status !== 'draft' ? ', '.$date->format('g:i A') : '' }}</p>

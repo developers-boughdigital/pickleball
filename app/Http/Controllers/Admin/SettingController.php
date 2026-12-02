@@ -29,7 +29,6 @@ class SettingController extends Controller
             'settings' => $this->current(),
             'timezones' => DateTimeZone::listIdentifiers(),
             'googleCallback' => route('auth.google.callback'),
-            // For the Platform admin's "Article studio dashboard" card.
             'studio' => [
                 'separate' => Studio::separate(),
                 'path' => Studio::path(),
@@ -42,28 +41,25 @@ class SettingController extends Controller
         ]);
     }
 
-    /**
-     * Where the article studio lives: in the main dashboard, or as a dashboard of
-     * its own at an address the Platform admin picks, for the roles they pick.
-     */
+    /** The studio sits in the main dashboard, or at its own address for chosen roles. */
     public function updateStudio(Request $request): RedirectResponse
     {
         // Not sent means unchanged.
         $request->mergeIfMissing(['articles_section' => Studio::section(), 'articles_folder' => Studio::folder()]);
         $request->merge(collect($request->only(['studio_path', 'articles_section', 'articles_folder']))->map(fn ($value) => Str::lower(trim((string) $value, '/ ')))->all());
-        // The site's own addresses, and "Coming soon" pages; the two settings below can't take each other's either.
+        // Reserved paths and "Coming soon" pages are off limits.
         $taken = [...Studio::RESERVED, ...array_keys(\App\Http\Controllers\ComingSoonController::PAGES)];
         $address = ['string', 'max:30', 'regex:'.Studio::PATH_PATTERN];
 
         $data = $request->validate([
             'studio_mode' => ['required', Rule::in(['inside', 'separate'])],
             'studio_path' => ['required_if:studio_mode,separate', 'nullable', ...$address, Rule::notIn($taken), 'different:articles_section',
-                // An address the public section used before still redirects, so it's taken too.
+                // Old public section addresses still redirect, so they're taken too.
                 Rule::notIn(array_column(Studio::history(), 'section'))],
             'studio_roles' => ['array'],
             'studio_roles.*' => [Rule::exists('roles', 'name')],
             'articles_section' => ['required', ...$address, Rule::notIn($taken)],
-            // Not a category's address either: /university/{folder} would stop being the category page.
+            // A category slug here would shadow /university/{category}.
             'articles_folder' => ['required', ...$address, Rule::notIn([Studio::AUTHORS]),
                 Rule::notIn(ArticleCategory::whereNull('parent_id')->pluck('slug')->all())],
         ], [
@@ -89,7 +85,7 @@ class SettingController extends Controller
             'studio_mode' => $after['mode'], 'studio_path' => $after['path'], 'studio_roles' => json_encode($after['roles']),
             'articles_section' => $after['section'], 'articles_folder' => $after['folder'],
         ];
-        // A new public address: the old one keeps working as a permanent redirect, and links between articles are still found.
+        // Keep old public addresses so they 301 and old internal links still resolve.
         if ($after['section'] !== $before['section'] || $after['folder'] !== $before['folder']) {
             $values['articles_url_history'] = json_encode(collect([['section' => $before['section'], 'folder' => $before['folder']], ...Studio::history()])
                 ->reject(fn ($row) => $row['section'] === $after['section'] && $row['folder'] === $after['folder'])
@@ -98,10 +94,10 @@ class SettingController extends Controller
 
         Setting::put($values);
         Setting::applyToConfig();
-        // Shortcodes keep rendered cards with article links in them.
+        // Cached shortcode cards contain article links.
         Shortcodes::flush();
 
-        // The addresses are set when the routes load, so a server that caches its routes rebuilds them.
+        // These addresses are baked in when routes load.
         if (app()->routesAreCached()) {
             Artisan::call('route:cache');
         }
@@ -132,7 +128,6 @@ class SettingController extends Controller
             'google_client_secret' => ['nullable', 'string', 'max:255'],
             // Google sends people back here, so it has to reach our callback route.
             'google_redirect' => ['nullable', 'url:http,https', 'max:255', 'ends_with:/auth/google/callback'],
-            // The AI that writes article drafts, and a key for each provider (see Ai::PROVIDERS).
             'ai_provider' => ['nullable', Rule::in(array_keys(Ai::PROVIDERS))],
             'ai_model' => ['nullable', 'string', 'max:150'],
             'ai_base_url' => ['nullable', 'url:http,https', 'max:255', Rule::requiredIf(fn () => $request->input('ai_provider') === 'custom')],
@@ -150,12 +145,12 @@ class SettingController extends Controller
         $before = $this->current();
         $values = collect($data)->except('logo', 'remove_logo', 'remove_keys')->all();
 
-        // The AI section is saved only when the form sends it, so a post without it leaves it alone.
+        // Leave AI settings alone when the form didn't include that section.
         if (! $request->has('ai_provider')) {
             $values = collect($values)->reject(fn ($value, $key) => str_starts_with($key, 'ai_'))->all();
         }
 
-        // Like the Google secret, AI keys are never sent back to the browser: blank keeps the saved one, the tick box removes it.
+        // Keys never go back to the browser: blank keeps the saved one, the tick box removes it.
         foreach (array_keys(Ai::PROVIDERS) as $provider) {
             $key = Ai::keySetting($provider);
             if (in_array($key, $data['remove_keys'] ?? [])) {
@@ -167,8 +162,7 @@ class SettingController extends Controller
         $values['app_url'] = rtrim($values['app_url'], '/');
         $values['google_redirect'] ??= route('auth.google.callback');
 
-        // The secret is never sent back to the browser, so blank means "keep it".
-        // Clearing the client ID turns Google sign-in off, secret included.
+        // Same for the Google secret. Clearing the client ID turns Google sign-in off.
         if (blank($values['google_client_id'])) {
             $values['google_client_secret'] = null;
         } elseif (blank($values['google_client_secret'])) {
@@ -199,10 +193,7 @@ class SettingController extends Controller
         return redirect()->route('admin.settings')->with('status', $changes->isEmpty() ? 'Nothing to change.' : 'Settings saved.');
     }
 
-    /**
-     * "Test connection": checks a key with its provider and lists the models it
-     * can use. A key left blank on the form means the saved one.
-     */
+    /** A blank key means test the saved one. */
     public function testAi(Request $request): JsonResponse
     {
         $data = $request->validate([
@@ -215,7 +206,7 @@ class SettingController extends Controller
     }
 
     /**
-     * What's in effect now: saved settings, or .env where nothing is saved.
+     * Saved settings, falling back to .env.
      *
      * @return array<string, string|null>
      */

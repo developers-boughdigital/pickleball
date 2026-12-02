@@ -146,7 +146,7 @@ class ClubController extends Controller implements HasMiddleware
             ->implode(', ');
     }
 
-    /** Publish, hide or return to draft: one club, the ticked rows, or all matching the filters. */
+    /** Works on one club, the ticked rows, or everything matching the filters. */
     public function status(Request $request): RedirectResponse
     {
         return $this->changeStatus($request, $this->filtered($this->filters($request)), 'club');

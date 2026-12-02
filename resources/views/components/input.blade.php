@@ -1,4 +1,4 @@
-{{-- A labelled text field for the log in and register forms, in the public site's style. --}}
+{{-- Text field for the log in and register forms. --}}
 @props(['name', 'label', 'type' => 'text'])
 
 <div class="flex flex-col gap-1.5">

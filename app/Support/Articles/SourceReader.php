@@ -10,10 +10,10 @@ use Psr\Http\Message\UriInterface;
 use RuntimeException;
 use Throwable;
 
-/** Fetches a source URL an editor pasted and boils the page down to its text for Claude to read. */
+/** Fetches a source URL and reduces the page to plain text for the AI. */
 class SourceReader
 {
-    /** Long enough for a full feature article; a page beyond this is cut and the editor is told. */
+    /** Enough for a long feature. Longer pages are cut and the editor is told. */
     public const MAX_CHARS = 40000;
 
     /**
@@ -32,7 +32,7 @@ class SourceReader
                 ->withUserAgent('Mozilla/5.0 (compatible; ArticleResearch/1.0)')
                 ->withOptions(['allow_redirects' => [
                     'max' => 4,
-                    // A public page mustn't be able to bounce us to something inside our own network.
+                    // Stop a public page redirecting us into our own network.
                     'on_redirect' => function ($request, $response, UriInterface $to) {
                         $this->isPublic((string) $to) || throw new RuntimeException('Redirected somewhere private.');
                     },
@@ -59,8 +59,7 @@ class SourceReader
     }
 
     /**
-     * The page title and its readable text: the <article> or <main> if there is
-     * one, without menus, footers, scripts and forms.
+     * Prefers <article> or <main>, and drops menus, footers, scripts and forms.
      *
      * @return array{0: ?string, 1: string}
      */
@@ -82,7 +81,7 @@ class SourceReader
 
         $main = $xpath->query('//article')->item(0) ?? $xpath->query('//main')->item(0) ?? $xpath->query('//body')->item(0);
 
-        // Keep paragraph breaks: a newline after each block, then tidy the spaces.
+        // Keep paragraph breaks.
         foreach ($main ? iterator_to_array($xpath->query('.//p|.//h1|.//h2|.//h3|.//h4|.//li|.//br|.//tr|.//div', $main)) : [] as $block) {
             $block->appendChild($dom->createTextNode("\n"));
         }

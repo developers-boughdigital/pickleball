@@ -101,7 +101,6 @@ class Venue extends Model
         return $this->belongsToMany(Club::class)->withPivot('is_primary')->withTimestamps();
     }
 
-    /** The clubs' weekly sessions held here. */
     public function sessions(): HasMany
     {
         return $this->hasMany(ClubSession::class);
@@ -113,7 +112,6 @@ class Venue extends Model
         return self::timezoneFor($this->state);
     }
 
-    /** The time zone of a state; Sydney's for NSW, the ACT and anywhere unknown. */
     public static function timezoneFor(?string $state): string
     {
         return match ($state) {
@@ -123,7 +121,7 @@ class Venue extends Model
             'WA' => 'Australia/Perth',
             'TAS' => 'Australia/Hobart',
             'NT' => 'Australia/Darwin',
-            default => 'Australia/Sydney', // NSW and ACT
+            default => 'Australia/Sydney', // NSW, ACT and unknown
         };
     }
 

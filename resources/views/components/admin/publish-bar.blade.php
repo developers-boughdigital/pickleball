@@ -1,8 +1,4 @@
-{{--
-    Bulk publish / hide for a directory list. The row checkboxes join this form
-    through form="bulk-{type}", so it can sit outside the table (rows have their
-    own forms). Needs x-data="publishing(@js($pageIds))" on a wrapper.
---}}
+{{-- Row checkboxes join via form="bulk-{type}" since rows have their own forms. Needs a publishing($pageIds) x-data wrapper. --}}
 @props(['type', 'noun', 'paginator', 'filters' => []])
 
 @can("{$type}.publish")

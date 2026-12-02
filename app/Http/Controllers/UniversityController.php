@@ -9,10 +9,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
-/**
- * The public side of the article studio, the resources section:
- * /university, /university/{category} and /university/articles/{slug}.
- */
+/** Public article pages under /university. */
 class UniversityController extends Controller
 {
     public function index(Request $request): View
@@ -76,7 +73,7 @@ class UniversityController extends Controller
 
         return Article::live()
             ->with(['category.parent', 'author'])
-            // A category page shows its own articles, its sub-categories' articles, and articles that list it as another category.
+            // Includes sub-categories, and articles that have it as an extra category.
             ->when($category, fn ($query) => $query->where(fn ($query) => $query->whereIn('article_category_id', $categoryIds)
                 ->orWhereHas('extraCategories', fn ($query) => $query->whereIn('article_categories.id', $categoryIds))))
             ->when($tag, fn ($query) => $query->whereHas('tags', fn ($query) => $query->whereIn('article_tags.id', $tag->branchIds())))

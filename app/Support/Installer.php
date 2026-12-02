@@ -10,10 +10,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
-/**
- * First-run setup, WordPress style: the app counts as installed once a .env
- * file exists. Until then every request is sent to /install.
- */
+/** The app counts as installed once .env exists. Until then every request goes to /install. */
 class Installer
 {
     public const MIN_PHP = '8.3.0';
@@ -61,9 +58,7 @@ class Installer
         return $checks;
     }
 
-    /**
-     * Either a production build or a running Vite dev server (the "hot" file).
-     */
+    /** A production build or a running Vite dev server (the "hot" file). */
     public function assetsBuilt(): bool
     {
         return file_exists(public_path('build/manifest.json')) || file_exists(public_path('hot'));
@@ -89,7 +84,7 @@ class Installer
     }
 
     /**
-     * Try to open a connection with the given settings. Throws when it can't.
+     * Throws when it can't connect.
      *
      * @param  array<string, mixed>  $db
      */
@@ -105,8 +100,7 @@ class Installer
     }
 
     /**
-     * Migrate the database, create the admin account, then write .env last so a
-     * failure part way through leaves the installer ready to try again.
+     * .env is written last so a failure part way through leaves the installer ready to retry.
      *
      * @param  array<string, mixed>  $data
      */
@@ -209,8 +203,7 @@ class Installer
     }
 
     /**
-     * Fill in .env.example (uncommenting keys like "# DB_HOST=") and write it
-     * atomically, so a half-written .env can never mark the app as installed.
+     * Written atomically so a half-written .env can't mark the app as installed.
      *
      * @param  array<string, string|bool>  $values
      */

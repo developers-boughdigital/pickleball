@@ -1,4 +1,3 @@
-{{-- Under the name on a club or venue page: "Claim this listing", "your claim is with us", or "you manage this". --}}
 @props(['listing', 'kind'])
 
 @php
@@ -19,7 +18,6 @@
         <a href="{{ route('account') }}" class="site-link">See your claims</a>
     </div>
 @elseif ($listing->canBeClaimed())
-    {{-- TDC017 in the Narrandjeri venue page design. --}}
     <div {{ $attributes->class('flex flex-wrap items-center justify-between gap-4 rounded-xl bg-court-soft px-4 py-[18px] sm:px-6 sm:py-[22px]') }}>
         <div>
             <h3 class="font-display text-[22px] leading-7 font-bold">Do you run {{ $listing->name }}?</h3>

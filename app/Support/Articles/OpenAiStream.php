@@ -7,11 +7,7 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 
-/**
- * Drafts written through any service with the OpenAI-style chat API: Gemini,
- * OpenRouter, Groq, DeepSeek, or another the client points it at. The reply is
- * streamed as server-sent events ("data: {…}" lines).
- */
+/** Any OpenAI-compatible chat API (Gemini, OpenRouter, Groq, DeepSeek, custom), read as server-sent events. */
 class OpenAiStream extends AiStream
 {
     public function isConfigured(): bool
@@ -32,7 +28,7 @@ class OpenAiStream extends AiStream
                 ->post(Ai::baseUrl().'/chat/completions', [
                     'model' => Ai::model(),
                     'stream' => true,
-                    // Some services stop at a few thousand words unless told otherwise; a pillar guide needs more.
+                    // Some services stop at a few thousand words unless told otherwise.
                     'max_tokens' => (int) (config('services.ai.max_tokens') ?: 8192),
                     'messages' => [
                         ['role' => 'system', 'content' => $system],

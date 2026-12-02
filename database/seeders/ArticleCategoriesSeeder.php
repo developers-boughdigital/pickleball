@@ -5,14 +5,10 @@ namespace Database\Seeders;
 use App\Models\ArticleCategory;
 use Illuminate\Database\Seeder;
 
-/**
- * The 17 University categories from the editorial calendar's Categories sheet,
- * in its order. Safe to run more than once: a category that already exists
- * (by name) is left as it is, so changes made in the admin are kept.
- */
+// Safe to rerun: categories that already exist (by name) keep any changes made in the admin.
 class ArticleCategoriesSeeder extends Seeder
 {
-    /** Name => what it covers (from the calendar; Claude reads this when writing for the category). */
+    // Claude reads the description when writing for that category.
     public const CATEGORIES = [
         'Getting Started' => 'How to start, first sessions, etiquette, comparisons with other sports, history, plus short glossary entries for terms without their own article',
         'Rules and Scoring' => 'Rules, scoring, serving, the kitchen, faults, line calls, refereeing',

@@ -1,10 +1,4 @@
-{{--
-    2G Sessions this week on a location page (LocationPages.dc.html, copied from the venue page):
-    the level picker (TDC053), the next six sessions (TDC044) and the week at a glance (TDC054).
-    As the design asks: each session's levels are badges, the court type is written in words,
-    and the week's blocks stay neutral, so colour only ever means a level.
-    Made on every visit (play/location.blade.php), because it says "Today".
---}}
+{{-- Rendered on every visit, not cached, because it says "Today". Colour only ever means a level. --}}
 @php
     use App\Models\Club;
     use App\Models\ClubSession;

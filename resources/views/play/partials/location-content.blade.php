@@ -1,11 +1,4 @@
-{{--
-    The part of a location page that is the same for every visitor, laid out as
-    files/new_feedback/LocationPages.dc.html (Concept 2 v5, one template for PUB-05 to PUB-10).
-    Rendered once and cached as HTML until the directory changes (LocationController::content()).
-    The markers below are where play/location.blade.php puts the parts made for each visit:
-    the admin preview bar, the sessions (they say "Today") and the "tell us about a court" form.
-    A section with nothing to show is left out.
---}}
+{{-- The same for every visitor, so it's cached as HTML. play/location.blade.php fills in the per-visit parts at the markers. --}}
 @php
     use App\Models\Club;
     use App\Models\Venue;
@@ -20,7 +13,7 @@
     $plural = fn (int $count, string $word) => number_format($count).' '.str($word)->plural($count);
     $percent = fn (int $count) => $stats['venues'] ? rtrim(rtrim(number_format($count * 100 / $stats['venues'], 1), '0'), '.') : 0;
 
-    // Indoor or outdoor, as a pill: blue, green, yellow, grey (TDC027).
+    // Indoor or outdoor, as a pill.
     $setting = [
         'indoor' => ['Indoor', 'bg-court-soft text-court-deep'],
         'outdoor' => ['Outdoor', 'bg-gum-soft text-gum-text'],
@@ -28,8 +21,7 @@
     ];
     $settingOf = fn (?string $kind) => $setting[$kind] ?? ['Not confirmed', 'bg-[#e4e9f0] text-muted'];
 
-    // The map (resources/js/area-map.js). Numbers match the venue table; on a thin page the
-    // nearest venues carry on the numbering. Australia and states get a circle per area.
+    // Map numbers match the venue table; on a thin page the nearest venues carry on the numbering.
     $numbered = ($showTable ? $venues : collect())->values()->map(fn (Venue $venue, int $i) => [$venue, $i + 1, $thin])
         ->concat($nearest->values()->map(fn (Venue $venue, int $i) => [$venue, $venues->count() + $i + 1, false]));
     $numberedIds = $numbered->map(fn ($row) => $row[0]->id)->all();
@@ -77,7 +69,7 @@
     $mostInRanking = max(1, $ranking->max('venues') ?? 1);
 @endphp
 
-    {{-- 2A Hero: breadcrumb, H1, intro, search (the one yellow button), and the area path --}}
+    {{-- Hero --}}
     <section class="site-wrap my-4 sm:my-6">
         <div class="grid items-center gap-5 rounded-xl bg-court px-4 py-5 text-white sm:p-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-8">
             <div class="flex min-w-0 flex-col gap-3.5">
@@ -95,7 +87,7 @@
                 <h1 class="font-display text-4xl leading-[42px] font-bold text-balance text-white sm:text-[52px] sm:leading-[56px]">{{ $level === 'australia' ? 'Where to play pickleball in Australia' : 'Pickleball in '.$place }}</h1>
                 <p class="text-lg leading-7 text-court-soft sm:text-xl sm:leading-[30px]">{{ $intro }}</p>
 
-                {{-- TDC005 Search bar --}}
+                {{-- Search --}}
                 <div x-data="nearMe" class="flex flex-col gap-2">
                     <form method="GET" action="{{ route('play.find') }}" role="search" class="flex flex-col gap-2 rounded-[20px] bg-white p-2 shadow-[0_12px_32px_rgb(15_27_45/0.14)] sm:flex-row">
                         @if ($drafts) <input type="hidden" name="drafts" value="1"> @endif
@@ -117,7 +109,7 @@
                 </div>
             </div>
 
-            {{-- TDC063 Area path: Australia down to here, venues at each step, each a link up --}}
+            {{-- Area path: Australia down to here --}}
             <nav aria-label="Area path" class="flex flex-col rounded-xl bg-court-deep p-4">
                 @foreach ($path as $step)
                     @php($last = $loop->last)
@@ -151,11 +143,11 @@
 
 <!--preview-->
 
-    {{-- Two columns: main 8, rail 4 (sticky map). Under 1024px one column: map first, then the sections, then "Know a court". --}}
+    {{-- Under 1024px one column: map first, then the sections, then "Know a court". --}}
     <div class="site-wrap flex flex-col gap-7 pb-8 sm:gap-8 lg:grid lg:grid-cols-[minmax(0,8fr)_minmax(0,4fr)] lg:items-start">
         <div class="flex min-w-0 flex-col gap-7 sm:gap-8">
 
-            {{-- 2B Area summary: quick answer (TDC036), source line (TDC039), courts by type (TDC058) --}}
+            {{-- Area summary --}}
             <section class="grid items-start gap-6 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
                 <div class="flex flex-col gap-3">
                     <h2 class="area-h2">{{ $place }} at a glance</h2>
@@ -182,7 +174,7 @@
                 @endif
             </section>
 
-            {{-- Nothing published yet anywhere on this page (TDC041 empty state) --}}
+            {{-- Nothing published anywhere on this page yet --}}
             @if (! $stats['venues'] && ! $stats['clubs'] && $ranking->isEmpty() && $nearest->isEmpty())
                 <div class="rounded-xl border border-dashed border-line-strong bg-white p-4">
                     <b class="font-display text-2xl leading-7 text-court">No clubs listed yet.</b>
@@ -190,7 +182,7 @@
                 </div>
             @endif
 
-            {{-- 2C Area ranking bars (TDC059): the next level down, a link each, most venues first --}}
+            {{-- Area ranking: the next level down, most venues first --}}
             @if ($ranking->isNotEmpty())
                 <section id="areas" class="flex scroll-mt-24 flex-col gap-3" x-data="{ all: false }">
                     <h2 class="area-h2">{{ $rankTitle }}</h2>
@@ -214,7 +206,7 @@
                 </section>
             @endif
 
-            {{-- 2E Venue table (TDC027): numbers match the map. Stacked rows on phones, no sideways scroll. --}}
+            {{-- Venue table: numbers match the map. Stacked rows on phones, no sideways scroll. --}}
             @if ($showTable && ($venues->isNotEmpty() || $nearest->isEmpty()))
                 <section id="venues" class="flex scroll-mt-24 flex-col gap-3" x-data>
                     <h2 class="area-h2">{{ $radius ? "Venues within {$radius} km of {$place}" : 'Where to play in '.$place }}</h2>
@@ -264,7 +256,7 @@
                 </section>
             @endif
 
-            {{-- 2K Thin areas only: the nearest venues outside, bar length is the distance (TDC056) --}}
+            {{-- Thin areas only: the nearest venues outside; bar length is the distance --}}
             @if ($thin && $nearest->isNotEmpty())
                 @php($farthest = max(1, $nearest->max(fn ($venue) => $venue->distanceKm() ?? 0)))
                 <section class="flex flex-col gap-3">
@@ -288,7 +280,7 @@
                 </section>
             @endif
 
-            {{-- 2F Club cards (TDC028), wide: one a row, what's known and what isn't --}}
+            {{-- Club cards --}}
             @if ($clubs->isNotEmpty() && ! $big)
                 <section class="flex flex-col gap-3">
                     <h2 class="area-h2">{{ ($radius ? 'Clubs near ' : 'Clubs in ').$place }}</h2>
@@ -333,7 +325,7 @@
 
 <!--sessions-->
 
-            {{-- 2H Start playing flow (TDC060): find a session, turn up, join a club --}}
+            {{-- Start playing: find a session, turn up, join a club --}}
             <section class="flex flex-col gap-3">
                 <h2 class="area-h2">New to pickleball? Start here</h2>
                 <div class="flex flex-col gap-3 md:flex-row md:items-stretch md:gap-2">
@@ -353,7 +345,7 @@
                 </div>
             </section>
 
-            {{-- 2I Coaches (TDC041 empty state) until coaches have profiles --}}
+            {{-- Coaches: an empty state until coaches have profiles --}}
             @if (in_array($level, ['city', 'council', 'suburb']))
                 <section class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-line-strong bg-white p-4">
                     <span><b class="font-display text-2xl leading-7 text-court">Coaches</b><br>No coaches are listed in {{ $place }} yet.</span>
@@ -362,7 +354,7 @@
             @endif
         </div>
 
-        {{-- Rail: the map (TDC018, sticky) and "Know a court" (TDC020). Under 1024px the map goes first and the banner last. --}}
+        {{-- Rail: the sticky map and "Know a court" --}}
         <aside class="contents lg:sticky lg:top-24 lg:flex lg:min-w-0 lg:flex-col lg:gap-4">
             <div id="map" class="order-first scroll-mt-24 lg:order-none" x-data="areaMap(@js($mapConfig))"
                 @area-pin.window="highlight($event.detail.no, $event.detail.on)" @keydown.escape.window="big = false">
@@ -397,7 +389,7 @@
 
 <!--tell-us-->
 
-    {{-- 2J FAQ (TDC022), nearby areas (TDC023) and "Run a club or venue?" (TDC020) --}}
+    {{-- FAQ, nearby areas and "Run a club or venue?" --}}
     <section class="border-t border-line bg-white">
         <div class="site-wrap grid gap-6 py-6 sm:gap-8 sm:py-8 md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
             <div class="flex flex-col">
@@ -432,7 +424,7 @@
         </div>
     </section>
 
-    {{-- TDC051 Mobile sticky action bar: Map and Search, no yellow (the hero's Search keeps it) --}}
+    {{-- Phones: a sticky Map and Search bar, not yellow so the hero's Search stays the one yellow button --}}
     <div class="sticky bottom-0 z-[15] flex gap-2 bg-navy px-4 py-2.5 lg:hidden">
         <a href="#map" class="site-btn flex-1 bg-white text-court hover:text-court">Map</a>
         <a href="#q" class="site-btn flex-1 border-white bg-court text-white hover:text-white" x-data @click="$nextTick(() => document.getElementById('q')?.focus())">Change area</a>

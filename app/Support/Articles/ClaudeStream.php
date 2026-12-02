@@ -24,8 +24,7 @@ class ClaudeStream extends AiStream
 
         $client = new Client(apiKey: Ai::key('anthropic'));
 
-        // Streaming, because a full article takes a couple of minutes and a plain
-        // request that long gets cut off by timeouts along the way.
+        // Streamed: a full article takes minutes and a plain request that long gets cut off by timeouts.
         $stream = $client->beta->messages->createStream(
             maxTokens: 32000,
             messages: [['role' => 'user', 'content' => $prompt]],

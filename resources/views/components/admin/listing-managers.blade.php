@@ -1,4 +1,4 @@
-{{-- Who runs this listing (club admins, venue managers) and its claims, on the admin show pages. --}}
+{{-- Club admins or venue managers for a listing, plus its claims. --}}
 @props(['listing'])
 
 @php

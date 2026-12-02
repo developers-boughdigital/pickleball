@@ -11,14 +11,10 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
-/**
- * A tag. Tags don't get their own pages: they place articles on other pages
- * (a suburb, a venue, a paddle). Each sits in a group, and can sit under
- * another tag of the same group: Victoria › Melbourne › Banyule › Briar Hill.
- */
+/** Tags have no pages of their own; they place articles on other pages (a suburb, a venue, a paddle). */
 class ArticleTag extends Model
 {
-    /** Group => [label, help text, the types a tag in it can be]. From the "Tags" design and the brief. */
+    /** Group => [label, help text, allowed types]. */
     public const GROUPS = [
         'pillar' => ['Pillar', 'The big sections of the University, such as Learn and Gear.', []],
         'topic' => ['Topic', 'What the article is about: rules, serving, the kitchen.', []],
@@ -75,16 +71,13 @@ class ArticleTag extends Model
         return self::GROUPS[$this->group][0] ?? 'Topic';
     }
 
-    /** "Location: Briar Hill", as tags are written in the designs. */
     public function label(): string
     {
         return $this->groupLabel().': '.$this->name;
     }
 
     /**
-     * Tags in tree order, each with `depth` (0 for a top-level tag) and `path`
-     * ("Victoria › Melbourne"), ready for an indented list or select. Pass a
-     * group for one group only.
+     * Tags in tree order with depth and path set, for an indented list or select.
      *
      * @return Collection<int, self>
      */
@@ -105,7 +98,7 @@ class ArticleTag extends Model
         };
         $walk(0, 0, '');
 
-        // A tag whose parent is in another group would be lost from a single-group tree; list it at the top level.
+        // A tag whose parent is in another group would otherwise be lost, so list it at the top level.
         if ($group) {
             $placed = $ordered->pluck('id')->flip();
             $byParent->flatten()->reject(fn (self $tag) => isset($placed[$tag->id]))->each(function (self $tag) use ($ordered, $walk) {
@@ -120,8 +113,7 @@ class ArticleTag extends Model
     }
 
     /**
-     * This tag's id and the ids of everything under it. A tag can't be moved
-     * under any of these, or it would become its own ancestor.
+     * Includes this tag. A tag can't be moved under any of these or it would become its own ancestor.
      *
      * @return array<int, int>
      */
@@ -151,11 +143,7 @@ class ArticleTag extends Model
         return $line;
     }
 
-    /**
-     * The directory page this tag puts articles on, or null.
-     * Location tags map to /play/{state}/{city}/{council}/{suburb}/, built from
-     * the tag and the location tags above it. Venue and club tags go to the listing.
-     */
+    /** Location tags map to /play/{state}/{city}/{council}/{suburb}/, venue and club tags to the listing. */
     public function directoryUrl(): ?string
     {
         if (in_array($this->group, ['venue', 'club'])) {

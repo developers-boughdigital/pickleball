@@ -78,7 +78,6 @@ class AdminPagesTest extends TestCase
         $this->get('/admin/activity-log?action=role.updated')->assertSee('Updated role Viewer')->assertDontSee('who@example.com</td>', false);
         $this->get('/admin/activity-log?search=viewer')->assertSee('Updated role Viewer')->assertDontSee('Failed sign-in:', false);
 
-        // Details: the before/after table for the selected event
         $updated = ActivityLog::where('action', 'role.updated')->first();
         $this->get("/admin/activity-log?event={$updated->id}")->assertSeeInOrder(['Field', 'Before', 'After', 'Name', 'Staff', 'Viewer']);
         // A failed sign-in for an unknown email is attributed to the email that was typed.

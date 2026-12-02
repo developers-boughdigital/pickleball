@@ -7,8 +7,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Str;
 
 /**
- * One row in the admin audit log: who did what to which record, from where.
- *
  * @property string $action
  * @property string $description
  * @property bool $succeeded
@@ -29,8 +27,6 @@ class ActivityLog extends Model
     }
 
     /**
-     * Record an event for the signed-in user (or $actor, e.g. on a failed sign-in).
-     *
      * @param  array<string, mixed>|null  $changes
      */
     public static function record(
@@ -43,8 +39,7 @@ class ActivityLog extends Model
         ?User $actor = null,
         ?string $actorName = null,
     ): self {
-        // An explicit $actorName (e.g. the email typed on a failed sign-in) means
-        // "this isn't the signed-in user", so don't fall back to the session.
+        // An explicit $actorName (e.g. the email from a failed sign-in) means it isn't the session user.
         if ($actor === null && $actorName === null) {
             $actor = auth()->user();
         }
@@ -66,8 +61,7 @@ class ActivityLog extends Model
     }
 
     /**
-     * Before/after values for the attributes that changed on a model being saved.
-     * Call before save(); hidden attributes like passwords are never included.
+     * Call before save(). Hidden attributes like passwords are left out.
      *
      * @param  list<string>  $only
      * @return array<string, array{from: mixed, to: mixed}>
@@ -86,7 +80,6 @@ class ActivityLog extends Model
         return $this->belongsTo(User::class);
     }
 
-    /** "role.updated" => "Role updated" */
     public function actionLabel(): string
     {
         return Str::of($this->action)->replace(['.', '_'], ' ')->ucfirst()->value();

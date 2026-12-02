@@ -7,10 +7,7 @@ use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
-/**
- * Runs before the web stack (cookies, sessions, database) so a fresh copy of
- * the app with no .env goes straight to the installer instead of erroring.
- */
+/** Runs before the web stack so a fresh copy with no .env reaches the installer instead of erroring. */
 class RedirectToInstaller
 {
     public function __construct(private Installer $installer) {}

@@ -1,4 +1,4 @@
-{{-- Fields for one SEO entry. Old input only belongs to the form that was sent, so it's matched on the entry's id. --}}
+{{-- Old input belongs only to the form that was sent, so match it on the entry's id. --}}
 @php
     $mine = old('_entry') == ($page?->id ?? 'new');
     $value = fn (string $key) => $mine ? old($key, $page?->{$key}) : $page?->{$key};

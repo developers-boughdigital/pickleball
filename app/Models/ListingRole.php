@@ -13,7 +13,7 @@ class ListingRole extends Model
 
     public const VENUE_ROLES = ['manager' => 'Venue manager'];
 
-    /** Roles that can edit the listing. Hosts, coaches and treasurers get their own tools later (step 15). */
+    /** Roles that can edit the listing. */
     public const EDITORS = ['admin', 'manager'];
 
     protected $guarded = ['id'];

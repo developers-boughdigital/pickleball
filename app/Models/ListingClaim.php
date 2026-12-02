@@ -11,11 +11,7 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
-/**
- * "This is my club": someone asking to run a club or venue listing. A platform
- * admin approves it (the claimant becomes the club admin or venue manager and the
- * listing is "claimed") or rejects it with a reason.
- */
+/** Someone asking to run a club or venue listing. */
 class ListingClaim extends Model
 {
     use HasUuids;
@@ -71,10 +67,7 @@ class ListingClaim extends Model
         };
     }
 
-    /**
-     * A hint for the reviewer, not proof: the claimant's email is on the same
-     * domain as the listing's website or email (sam@banyulepickleball.org.au).
-     */
+    /** A hint for the reviewer, not proof. Free mail domains never match. */
     public function emailMatchesListing(): bool
     {
         $domain = fn (?string $value) => $value ? Str::of($value)->lower()->afterLast('@')->replaceMatches('~^https?://~', '')->before('/')->replaceStart('www.', '')->value() : null;
@@ -89,10 +82,7 @@ class ListingClaim extends Model
             ->contains(fn (string $theirs) => $theirs === $mine || str_ends_with($mine, ".{$theirs}") || str_ends_with($theirs, ".{$mine}"));
     }
 
-    /**
-     * Make the claimant the club admin (or venue manager), mark the listing
-     * claimed, and turn down anyone else waiting on the same listing.
-     */
+    /** Also rejects any other pending claims on the same listing. */
     public function approve(User $admin): void
     {
         DB::transaction(function () use ($admin) {
@@ -105,7 +95,7 @@ class ListingClaim extends Model
             );
             $listing->forceFill([
                 'listing_status' => 'claimed',
-                // Keep the outreach column in step, unless it's further along already.
+                // Don't move the outreach status backwards.
                 'claim_status' => in_array($listing->claim_status, ['not_contacted', 'invited']) ? 'claimed' : $listing->claim_status,
             ])->save();
 
@@ -128,7 +118,6 @@ class ListingClaim extends Model
         $notify && $this->notifyClaimant();
     }
 
-    /** The claimant takes it back before anyone has looked at it. */
     public function withdraw(): void
     {
         $this->update(['status' => 'withdrawn']);

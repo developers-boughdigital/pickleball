@@ -120,7 +120,7 @@ class VenueController extends Controller implements HasMiddleware
         return response()->streamDownload(fn () => $spreadsheet->export($query, $format), "{$filename}.{$format}", ImportController::contentType($format));
     }
 
-    /** Publish, hide or return to draft: one venue, the ticked rows, or all matching the filters. */
+    /** Works on one venue, the ticked rows, or everything matching the filters. */
     public function status(Request $request): RedirectResponse
     {
         return $this->changeStatus($request, $this->filtered($this->filters($request)), 'venue');

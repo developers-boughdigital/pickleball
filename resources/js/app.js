@@ -22,8 +22,7 @@ Alpine.data('draftWriter', draftWriter);
 Alpine.data('articleLibrary', articleLibrary);
 Alpine.data('categoryOrder', categoryOrder);
 
-// Ticked rows on the venue and club lists, for <x-admin.publish-bar>. "all" means
-// every row matching the filters, not just this page.
+// "all" means every row matching the filters, not just this page.
 Alpine.data('publishing', (page) => ({
     selected: [],
     all: false,
@@ -38,8 +37,7 @@ Alpine.data('publishing', (page) => ({
     },
 }));
 
-// "Use my location" / "Near me" on the public search forms. Put it on the <form>,
-// with hidden lat and lng inputs (x-ref="lat", x-ref="lng"); a fix submits the form.
+// Goes on the <form>, which needs hidden inputs with x-ref="lat" and x-ref="lng".
 Alpine.data('nearMe', (fallback = 'Try a suburb or postcode instead.') => ({
     locating: false,
     problem: '',
@@ -70,7 +68,7 @@ Alpine.data('nearMe', (fallback = 'Try a suburb or postcode instead.') => ({
                 this.problem = error.code === error.PERMISSION_DENIED
                     ? `Location is blocked for this site. Allow it in your browser’s address bar, or ${fallback.charAt(0).toLowerCase()}${fallback.slice(1)}`
                     : error.code === error.POSITION_UNAVAILABLE
-                        // Usually the device itself: Windows Settings › Privacy › Location is off, or no Wi-Fi to place it.
+                        // Usually location is off in the OS, or there's no Wi-Fi to place the device.
                         ? `Your device couldn’t find where you are. Check that location is turned on in your device settings, or ${fallback.charAt(0).toLowerCase()}${fallback.slice(1)}`
                         : `We couldn’t get your location in time. ${fallback}`;
             },
@@ -79,8 +77,7 @@ Alpine.data('nearMe', (fallback = 'Try a suburb or postcode instead.') => ({
     },
 }));
 
-// Admin shell: on desktop the menu button collapses the sidebar to the icon rail
-// (remembered between visits); on smaller screens it opens the sidebar as a drawer.
+// Desktop collapses the sidebar to icons (remembered); smaller screens open it as a drawer.
 Alpine.data('adminLayout', () => ({
     sidebarOpen: false,
     collapsed: document.documentElement.classList.contains('sidebar-collapsed'),

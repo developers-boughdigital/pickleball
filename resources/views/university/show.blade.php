@@ -1,9 +1,3 @@
-{{--
-    An article (/university/articles/{slug}), top to bottom as in the brief:
-    breadcrumb, H1 with author, dates, read time and level, the key answer box,
-    contents from the H2s (sticky on desktop), the body, FAQ, sources, related
-    articles, then the call to action.
---}}
 @php
     use App\Support\Seo\Schema;
 

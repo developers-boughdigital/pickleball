@@ -4,15 +4,9 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-/*
- * Columns follow venues.csv from the directory import pack (see files/IMPORT_GUIDE.md),
- * so a re-import matches field for field. Differences from pickleball_db2.pdf:
- * - latitude/longitude instead of location geography(point) (PostGIS isn't installed)
- * - indoor_outdoor (indoor, outdoor, both) instead of an indoor boolean
- * - each facility is its own nullable boolean: NULL means unknown
- * - ref keeps the directory's ID (V0001); imports match on it
- * - status is the publishing state (draft/published); record_status is the VA's check
- */
+// Columns match venues.csv so a re-import lines up; imports match on ref (V0001).
+// Plain lat/lng because PostGIS isn't installed. Facility booleans: NULL means unknown.
+// status is draft/published; record_status is the manual data check.
 return new class extends Migration
 {
     public function up(): void

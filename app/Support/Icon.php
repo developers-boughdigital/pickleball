@@ -4,13 +4,7 @@ namespace App\Support;
 
 use Illuminate\Support\HtmlString;
 
-/**
- * Lucide icons (https://lucide.dev), MIT licensed, as inline SVG.
- *
- * Views write <x-icon name="check" class="size-4" />. The Blade precompiler in
- * AppServiceProvider turns each of those into a call to svg() when the view is
- * compiled, so a list with a hundred row icons doesn't render a hundred components.
- */
+/** Lucide icons (https://lucide.dev, MIT) as inline SVG. */
 class Icon
 {
     public const PATHS = [
@@ -77,13 +71,12 @@ class Icon
         'link' => '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
         ];
 
-    /** One attribute: name="…", :name="php", ::class="alpine", or a bare x-cloak. */
+    /** name="...", :name="php", ::class="alpine", or a bare x-cloak. */
     private const ATTRIBUTE = '/(::|:)?([\w.:-]+)(?:="([^"]*)")?/';
 
     /**
-     * Rewrites <x-icon … /> tags in a Blade template to Icon::svg() calls (a Blade precompiler).
-     * Anything it can't be sure of (Blade echoes, @events, other bound attributes) is left
-     * for the <x-icon> component to render as before.
+     * Blade precompiler: turns <x-icon /> tags into svg() calls so long lists don't render a component per icon.
+     * Tags with echoes, @events or other bound attributes are left for the component.
      */
     public static function compileTags(string $template): string
     {

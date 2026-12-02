@@ -76,7 +76,7 @@ export const permissionForm = ({ module, name, nameTouched }) => ({
     name: name ?? '',
     nameTouched: Boolean(nameTouched),
 
-    // Start the name with the module ("Customers" → "customers.") until it's typed by hand.
+    // Prefill the module prefix until the name is typed by hand.
     suggestName() {
         if (!this.nameTouched) this.name = this.module ? `${slug(this.module)}.` : '';
     },
@@ -115,15 +115,13 @@ export const permissionPicker = () => ({
             .filter((box) => !box.disabled)
             .forEach((box) => (box.checked = checked));
 
-        // Changing .checked from code fires no change event, so tell the
-        // module cards to recount and the form that something changed.
+        // Setting .checked from code fires no change event, so announce it ourselves.
         this.refresh();
         window.dispatchEvent(new CustomEvent('permissions-changed'));
         this.$dispatch('input');
     },
 });
 
-// System Settings › AI for writing articles: switch provider, test a key, and pick from the models it lists.
 export const aiSettings = ({ provider, providers, model, testUrl, token }) => ({
     provider,
     providers,
@@ -137,7 +135,7 @@ export const aiSettings = ({ provider, providers, model, testUrl, token }) => ({
         return this.providers[this.provider] ?? {};
     },
 
-    // A model name belongs to one provider; start the new one from its suggestion.
+    // Model names don't carry over between providers.
     switched() {
         this.model = this.info.model ?? '';
         this.models = [];
@@ -157,7 +155,6 @@ export const aiSettings = ({ provider, providers, model, testUrl, token }) => ({
             this.ok = Boolean(data.ok);
             this.result = data.message ?? Object.values(data.errors ?? {})[0]?.[0] ?? 'The test didn’t work.';
             this.models = data.models ?? [];
-            // Nothing picked yet, or a name the key can't use: offer the first one listed.
             if (this.ok && this.models.length && !this.models.includes(this.model)) {
                 this.result += ` “${this.model || 'No model'}” isn’t among them; pick one from the Model list.`;
             }

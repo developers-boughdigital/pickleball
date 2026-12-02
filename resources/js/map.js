@@ -1,13 +1,5 @@
-/**
- * Venue maps on the public site: OpenStreetMap tiles through Leaflet, with
- * pickleball pins and numbered groups where pins crowd together.
- *
- *   <div x-data="venueMap(@js($pins))"><div x-ref="map"></div></div>
- *
- * Each pin is { lat, lng, name, suburb, url, club }. Leaflet is only fetched once
- * the map scrolls into view, so pages stay quick to open on a phone. The legend
- * can hide and show each kind of pin with toggle('venue') and toggle('club').
- */
+// Pins are { lat, lng, name, suburb, url, club }. Leaflet is only fetched once the map
+// scrolls into view, to keep pages quick on a phone.
 
 const COLOURS = { venue: '#1f4fa3', club: '#5dc293', ball: '#ffc93c', navy: '#0f1b2d' };
 
@@ -28,7 +20,6 @@ export async function loadLeaflet() {
     return leaflet;
 }
 
-/** A teardrop pin with a ball in the middle; green when a club plays there. */
 function pinIcon(L, club) {
     const fill = club ? COLOURS.club : COLOURS.venue;
     const ball = club ? COLOURS.navy : COLOURS.ball;
@@ -47,7 +38,6 @@ function pinIcon(L, club) {
     });
 }
 
-/** A round badge with the number of venues it stands for. */
 function clusterIcon(L, cluster) {
     const count = cluster.getChildCount();
     const size = count < 10 ? 38 : count < 50 ? 46 : 54;
@@ -63,7 +53,7 @@ export function escape(text) {
     return String(text ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 }
 
-/** The bounds of the pins with the outer 2% each way left out, so one stray coordinate can't zoom the map out to the whole country. */
+// Drops the outer 2% each way so one stray coordinate can't zoom out to the whole country.
 function coreBounds(L, pins) {
     if (pins.length < 20) return L.latLngBounds(pins.map((p) => [p.lat, p.lng]));
 
@@ -77,8 +67,7 @@ function coreBounds(L, pins) {
 const kindOf = (pin) => (pin.club ? 'club' : 'venue');
 
 export default (pins = [], { zoom = 15 } = {}) => {
-    // Leaflet's objects live out here rather than on the component: Alpine would
-    // wrap them in its change tracking, which Leaflet doesn't expect.
+    // Outside the component: Leaflet objects break when Alpine proxies them.
     let map = null;
     let group = null;
     let markers = [];
@@ -89,7 +78,6 @@ export default (pins = [], { zoom = 15 } = {}) => {
         failed: false,
         show: { venue: true, club: true },
 
-        /** How many pins are on the map with the legend's current choices. */
         get shown() {
             return pins.filter((pin) => this.show[kindOf(pin)]).length;
         },
@@ -124,7 +112,7 @@ export default (pins = [], { zoom = 15 } = {}) => {
             }
             if (!this.$refs.map?.isConnected) return; // navigated away while loading
 
-            // Scrolling the page shouldn't zoom the map; a click on it hands it the wheel.
+            // Page scrolling shouldn't zoom the map until it's clicked.
             map = L.map(this.$refs.map, { scrollWheelZoom: false, zoomControl: true, attributionControl: true });
             map.on('click focus', () => map.scrollWheelZoom.enable());
             map.on('mouseout', () => map.scrollWheelZoom.disable());

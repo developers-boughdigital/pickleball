@@ -5,14 +5,8 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-/**
- * Claiming a listing (project plan steps 5, 13 and 14):
- * - listing_status on venues and clubs: unclaimed, pending_claim, claimed, suspended.
- * - listing_claims, as in pickleball_db2: who asked, the role they stated, their
- *   evidence, and the platform admin's decision.
- * - listing_roles: who runs a club (admin, host, coach, treasurer) or manages a
- *   venue. Approving a claim adds the first one.
- */
+// listing_status: unclaimed, pending_claim, claimed or suspended.
+// Approving a claim adds the listing's first listing_roles row.
 return new class extends Migration
 {
     public function up(): void

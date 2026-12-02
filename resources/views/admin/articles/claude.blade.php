@@ -1,4 +1,3 @@
-{{-- "New article with Claude": the brief on the left, settings and what Claude uses on the right. --}}
 @php
     use App\Models\Article;
     use App\Models\ArticleTag;

@@ -7,11 +7,7 @@ use App\Models\Club;
 use App\Models\Venue;
 use Illuminate\Support\Collection;
 
-/**
- * schema.org nodes for JSON-LD, built from the site's own records so the
- * structured data always says what the page shows. The site layout wraps
- * them in one @graph with the Organization, WebSite, WebPage and breadcrumbs.
- */
+/** JSON-LD nodes built from our own records, so the structured data matches the page. */
 final class Schema
 {
     public const CONTEXT = 'https://schema.org';
@@ -102,7 +98,7 @@ final class Schema
         ];
     }
 
-    /** A venue is a SportsActivityLocation, schema.org's LocalBusiness for places to play sport. */
+    /** SportsActivityLocation is schema.org's LocalBusiness type for sports venues. */
     public static function venue(Venue $venue, string $url): array
     {
         return self::clean([

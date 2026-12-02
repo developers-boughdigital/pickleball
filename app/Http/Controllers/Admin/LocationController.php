@@ -13,10 +13,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
-/**
- * How complete the four location levels are (state › city › council › suburb)
- * and which listings still need fixing, so every venue lands on a location page.
- */
+/** Location coverage, and the listings that won't land on a location page yet. */
 class LocationController extends Controller
 {
     public function index(Request $request): View
@@ -60,7 +57,7 @@ class LocationController extends Controller
 
     public function fill(Request $request): RedirectResponse
     {
-        // A fresh server has the table but not the rows; load them from the file that ships with the code.
+        // A fresh server has the table but no rows, so load them from the bundled file.
         $loaded = Locality::exists() ? null : Geography::importLocalities();
 
         $filled = Geography::fillDirectory();

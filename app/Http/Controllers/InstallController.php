@@ -10,10 +10,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Throwable;
 
-/**
- * These routes run outside the "web" middleware group: before install there
- * is no app key, session store or database for that stack to use.
- */
+/** Runs outside the "web" group: before install there's no app key, session store or database. */
 class InstallController extends Controller
 {
     public function __construct(private Installer $installer) {}

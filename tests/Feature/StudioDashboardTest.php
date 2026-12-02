@@ -93,7 +93,7 @@ class StudioDashboardTest extends TestCase
         $this->assertSame(url('resources/guides/court-sizes'), route('university.article', 'court-sizes'));
         $this->get('/resources')->assertOk();
         auth()->logout();
-        // A link written under the old address still counts: a live one points at the new address, the draft becomes plain text.
+        // Links saved with the old address still resolve; one to a draft becomes plain text.
         $this->get('/resources/guides/court-sizes')->assertOk()
             ->assertSee('href="/resources/guides/serving"', false)
             ->assertDontSee('href="/university/articles/not-yet"', false)
@@ -105,7 +105,7 @@ class StudioDashboardTest extends TestCase
         $this->get('/university/rules-and-scoring')->assertStatus(301)->assertRedirect(url('resources/rules-and-scoring'));
         $this->get('/learn/court-sizes')->assertRedirect(url('resources/guides/court-sizes'));
 
-        // The settings page lists what still forwards; going back to the brief's address works the same way.
+        // The settings page lists what still forwards; switching back to /university works the same way.
         $this->actingAs($this->admin)->get('/admin/settings')->assertSee('Still forwarding:')->assertSee('/university/articles/…');
         $this->put('/admin/settings/studio', ['studio_mode' => 'inside', 'articles_section' => 'university', 'articles_folder' => 'articles'])->assertSessionHasNoErrors();
         $this->reloadRoutes();

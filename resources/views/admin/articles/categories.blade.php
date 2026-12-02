@@ -1,4 +1,3 @@
-{{-- Categories: the list in menu order (drag to reorder), and the edit panel for the one picked. --}}
 @php
     $canEdit = auth()->user()->can('articles.update');
     $editing = $selected->exists;

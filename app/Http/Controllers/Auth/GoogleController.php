@@ -78,8 +78,7 @@ class GoogleController extends Controller
         $email = strtolower($google->getEmail());
 
         if ($user = User::firstWhere('email', $email)) {
-            // Only link to an existing account when Google has verified the address,
-            // otherwise anyone could claim someone else's account by email.
+            // Only link if Google verified the email, or anyone could take over an account by address.
             if (! ($google->user['email_verified'] ?? false)) {
                 return [null, false];
             }

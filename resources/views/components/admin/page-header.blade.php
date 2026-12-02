@@ -1,4 +1,3 @@
-{{-- A screen's title, as the design: Barlow 36px (28px on phones), a muted line under it, actions on the right. --}}
 @props(['title', 'subtitle' => null])
 
 <div class="flex flex-wrap items-end justify-between gap-3">

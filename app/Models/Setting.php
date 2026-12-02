@@ -5,10 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Crypt;
 
-/**
- * Settings changed from the admin. Each one overrides a config value at boot;
- * anything never saved here falls back to .env as usual.
- */
+/** Admin-edited settings that override config at boot. Anything not saved falls back to .env. */
 class Setting extends Model
 {
     protected $primaryKey = 'key';
@@ -67,8 +64,7 @@ class Setting extends Model
     }
 
     /**
-     * Save settings. Null is saved too: a field cleared in the admin stays
-     * cleared rather than falling back to .env.
+     * Nulls are saved too, so a field cleared in the admin doesn't fall back to .env.
      *
      * @param  array<string, string|null>  $values
      */

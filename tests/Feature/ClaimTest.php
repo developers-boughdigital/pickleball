@@ -15,7 +15,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
-/** Plan step 14: from "Claim this listing" to approval to the claimant editing their club. */
+/** From "Claim this listing" to approval to the claimant editing their club. */
 class ClaimTest extends TestCase
 {
     use RefreshDatabase;
@@ -117,7 +117,7 @@ class ClaimTest extends TestCase
         $this->claim($alex);
         [$samsClaim, $alexsClaim] = [ListingClaim::firstWhere('user_id', $sam->id), ListingClaim::firstWhere('user_id', $alex->id)];
 
-        // The queue shows the listing, the claimant, the evidence, and that Sam's email is on the club's domain.
+        // Sam's email is on the club's domain, so the queue flags it.
         $this->actingAs($this->admin)->get('/admin/claims')->assertOk()
             ->assertSeeInOrder(['Banyule Pickleball Club', 'Sam Lee', 'Email matches the club', 'Secretary', 'banyulepickleball.org.au/committee'])
             ->assertSee('Alex Wu');
@@ -136,7 +136,6 @@ class ClaimTest extends TestCase
         Notification::assertSentTo($alex, ClaimDecided::class, fn ($n) => $n->claim->status === 'rejected');
         $this->get("/admin/clubs/{$club->slug}")->assertSee('Managed by')->assertSee('Sam Lee');
 
-        // Sam edits the club.
         $this->actingAs($sam)->get('/explore/clubs/banyule-pickleball-club')->assertSee('You manage this club');
         $this->get('/account')->assertSee('Club admin')->assertSee('Edit listing');
         $this->get('/manage/club/banyule-pickleball-club')->assertOk()->assertSee('Session times');

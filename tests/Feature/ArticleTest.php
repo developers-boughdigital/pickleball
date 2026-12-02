@@ -30,12 +30,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\File;
 use Tests\TestCase;
 
-/**
- * The article studio, to the client's brief and nine screens: a brief,
- * Claude's draft, the editor, review, publishing and scheduling (one, many,
- * or the launch batch), the bin, history, categories, tag groups,
- * shortcodes and the University pages.
- */
+/** The article studio, from drafting to publishing, plus tags, categories and the University pages. */
 class ArticleTest extends TestCase
 {
     use RefreshDatabase;
@@ -83,7 +78,7 @@ class ArticleTest extends TestCase
         $this->fakeClaude(self::DRAFT);
     }
 
-    /** Stand in for the API: Claude "writes" $reply a line at a time, and source pages are read without the network. */
+    /** Fakes the AI streaming $reply line by line, and serves source pages without the network. */
     private function fakeClaude(string $reply, bool $configured = true, string $stopReason = 'end_turn'): void
     {
         $this->app->instance(AiStream::class, new class($reply, $configured, $stopReason) extends AiStream
@@ -188,7 +183,7 @@ class ArticleTest extends TestCase
         $this->assertSame('done', $events->last()['type']);
         $this->assertTrue($events->contains(fn ($event) => $event['type'] === 'status' && str_contains($event['text'], 'Couldn’t use https://broken.example.com/page')));
 
-        // What Claude was sent: the readable source, the brief, the house style, our numbers and the articles it can link to.
+        // The prompt carries the source, the brief, the house style, our numbers and linkable articles.
         $prompt = app(AiStream::class)->prompts[0];
         foreach (['The serve must be made underarm.', 'For people who have never played.', 'about 600 words', 'Rules and Scoring', 'Primary keyword (Australian searches): pickleball rules',
             'Level of reader: New', 'Never use em dashes', 'Our directory, published listings by state', '/university/articles/kitchen-rule', 'Write an FAQ'] as $expected) {
@@ -349,7 +344,7 @@ class ArticleTest extends TestCase
     {
         $code = '<iframe width="560" height="315" src="https://www.youtube.com/embed/vP2cqeOrwbI" title="Pickleball court dimensions" frameborder="0" allowfullscreen></iframe>';
 
-        // Pasted into the HTML view, wrapped by the editor, or pasted from Word as text (as in the court dimensions article).
+        // Pasted as HTML, wrapped by the editor, or pasted from Word as escaped text.
         foreach ([$code, '<div data-youtube-video=""><iframe src="https://www.youtube-nocookie.com/embed/vP2cqeOrwbI?rel=1"></iframe></div>', '<p>'.e($code).'</p>'] as $html) {
             $clean = Html::clean($html);
             $this->assertStringContainsString('<div data-youtube-video=""><iframe src="https://www.youtube-nocookie.com/embed/vP2cqeOrwbI"', $clean);
@@ -393,7 +388,7 @@ class ArticleTest extends TestCase
             // Linked to an article that isn't live yet: shown as plain text until it is.
             ->assertDontSee('href="/university/articles/paddle-weights"', false)->assertSee('paddle weights');
 
-        // The category pages, the parent including its sub-category.
+        // The parent category page includes its sub-category's articles.
         $this->get('/university/gear-and-equipment')->assertOk()->assertSee('Best paddles in Australia');
         $this->get('/university/gear-and-equipment/paddles')->assertOk()->assertSee('Best paddles in Australia');
         $this->get('/university/gear-and-equipment/paddles?level=advanced')->assertOk()->assertDontSee('Best paddles in Australia');
@@ -803,7 +798,7 @@ class ArticleTest extends TestCase
         $this->assertSame('claude-opus-5-5', Ai::model());
         $this->assertTrue(Ai::ready());
 
-        // "Other" needs an address. Blank keeps a key; the tick box removes it. A post without the AI section leaves it alone.
+        // "Other" needs a URL; a blank key is kept, the tick box clears it, and a form without the AI fields leaves it alone.
         $this->put('/admin/settings', self::SETTINGS + ['ai_provider' => 'custom'])->assertSessionHasErrors('ai_base_url');
         $this->put('/admin/settings', self::SETTINGS + ['ai_provider' => 'anthropic']);
         $this->assertSame('sk-ant-test-123', Setting::values()['anthropic_api_key']);

@@ -102,17 +102,16 @@ class ExploreTest extends TestCase
         $this->get('/explore/venues/secret-draft-venue')->assertNotFound();
     }
 
-    /** The Narrandjeri layout: everything on the page comes from the venue and its clubs. */
+    /** Everything on the venue page comes from the venue and its clubs. */
     public function test_venue_page_follows_the_new_design(): void
     {
         Venue::create(['name' => 'Tuggeranong Courts', 'suburb' => 'Greenway', 'state' => 'ACT', 'latitude' => -35.42, 'longitude' => 149.13, 'record_status' => 'checked', 'status' => 'published']);
 
         $this->get('/explore/venues/pickledome')->assertOk()
-            // The new header and the venue under "Find play".
             ->assertSee('Find play')
             ->assertSee('For clubs')
             ->assertSee('Sign in')
-            // At a glance and prices, in whole dollars.
+            // Prices in whole dollars.
             ->assertSeeText('$14 a session')
             ->assertSeeText('From $25 an hour')
             // Answers built from the data.
@@ -121,7 +120,7 @@ class ExploreTest extends TestCase
             ->assertSeeText('No. The courts here are indoors, so you can play in any weather.')
             // Unknown details are flagged, not guessed.
             ->assertSeeText('Surface: not confirmed')
-            // Nearby: the close venue with its distance, not the one in Darwin.
+            // Nearby lists the close venue, not the one in Darwin.
             ->assertSeeText('Other pickleball venues near Fadden')
             ->assertSeeText('Tuggeranong Courts')
             ->assertSeeText('1.1 km')
@@ -136,7 +135,7 @@ class ExploreTest extends TestCase
         $this->assertSame($this->dome->id, \App\Models\ListingReport::sole()->reportable_id);
     }
 
-    /** Header and footer link to every page in the design; one not built yet says "Coming soon". */
+    /** Menu links to pages that aren't built yet say "Coming soon". */
     public function test_menu_pages_not_built_yet_say_coming_soon(): void
     {
         $home = $this->get('/')->assertOk();
@@ -168,7 +167,7 @@ class ExploreTest extends TestCase
         $this->actingAs(User::factory()->create()->assignRole(Role::SUPER_ADMIN));
 
         $this->get('/play')->assertSee('Preview drafts')->assertDontSee('Secret Draft Club');
-        // The play hub picks a state first (no club list there), so the drafts show in the counts and on the club list.
+        // The play hub has no club list, so drafts are checked on the clubs page instead.
         $this->get('/play?drafts=1')->assertSee('Previewing drafts')->assertSee('Show only published');
         $this->get('/explore/clubs?drafts=1')->assertSee('Secret Draft Club');
         $this->get('/explore/clubs/secret-draft-club?drafts=1')->assertOk();

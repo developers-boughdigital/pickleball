@@ -15,37 +15,28 @@ use Illuminate\View\View as ViewInstance;
 
 class AppServiceProvider extends ServiceProvider
 {
-    /**
-     * Register any application services.
-     */
     public function register(): void
     {
-        // The AI that writes article drafts is whichever one System Settings picks.
+        // Provider comes from System Settings.
         $this->app->bind(AiStream::class, fn () => Ai::stream());
     }
 
-    /**
-     * Bootstrap any application services.
-     */
     public function boot(): void
     {
-        // The live site is HTTPS only, so every generated link, canonical and sitemap URL is too.
+        // The live site is HTTPS only, so canonicals and sitemap URLs have to be too.
         if ($this->app->isProduction()) {
             URL::forceScheme('https');
         }
 
-        // Settings saved in System Settings win over .env. Before install, or before
-        // the settings table is migrated, there's nothing to load.
+        // Saved settings override .env. The table may not exist yet before install or migrations.
         if ($this->app->make(Installer::class)->installed()) {
             rescue(fn () => Setting::applyToConfig(), report: false);
         }
 
-        // <x-icon name="…" /> compiles straight to inline SVG: a list page has 100+ icons,
-        // and rendering each as a Blade component cost more than the page's queries.
-        // (It has to run before Blade turns <x-…> tags into components, hence not Blade::precompiler().)
+        // <x-icon> compiles straight to inline SVG: list pages have 100+ icons and components were slower than the queries.
+        // Has to run before Blade turns <x-...> tags into components, so Blade::precompiler() is too late.
         Blade::prepareStringsForCompilationUsing(fn (string $template) => Icon::compileTags($template));
 
-        // Every studio screen names the AI picked in System Settings, and knows whether it's ready.
         View::composer('admin.articles.*', fn (ViewInstance $view) => $view->with(['ai' => Ai::name(), 'aiReady' => Ai::ready()]));
     }
 }

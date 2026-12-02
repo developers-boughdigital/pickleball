@@ -15,9 +15,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Throwable;
 
-/**
- * Run migrations and seeders from the browser. Platform admins only (see routes).
- */
+/** Migrations and seeders from the browser. Platform admins only (see routes). */
 class DatabaseController extends Controller
 {
     private Migrator $migrator;
@@ -54,10 +52,7 @@ class DatabaseController extends Controller
         return $this->run('migrate:rollback', ['--force' => true], 'database.rolled_back', 'Rolled back the last migration batch');
     }
 
-    /**
-     * Roll back one migration, whichever batch it was in. Artisan only rolls back
-     * by batch or step, so this runs the file's down() itself.
-     */
+    /** Artisan only rolls back by batch or step, so this calls the one migration's down() itself. */
     public function rollbackMigration(Request $request): RedirectResponse
     {
         $name = $request->validate([
@@ -76,7 +71,7 @@ class DatabaseController extends Controller
                 $this->migrator->getRepository()->delete((object) ['migration' => $name]);
             };
 
-            // Postgres can undo schema changes, so a down() that fails halfway leaves nothing behind.
+            // Postgres has transactional DDL, so a down() that fails halfway is undone.
             $migration->withinTransaction && $connection->getSchemaGrammar()->supportsSchemaTransactions()
                 ? $connection->transaction($down)
                 : $down();
@@ -121,9 +116,6 @@ class DatabaseController extends Controller
         return $this->respond($action, $description, $exitCode === 0, $output, "php artisan {$command}".$this->flags($parameters));
     }
 
-    /**
-     * Log what happened and show its output on the page.
-     */
     private function respond(string $action, string $description, bool $succeeded, string $output, string $command): RedirectResponse
     {
         // Rolling back activity_logs itself leaves nowhere to write; still show the result.
@@ -138,8 +130,6 @@ class DatabaseController extends Controller
     }
 
     /**
-     * Every migration file with whether it has run and in which batch.
-     *
      * @return Collection<int, array{name: string, ran: bool, batch: ?int}>
      */
     private function migrations(): Collection
@@ -159,7 +149,7 @@ class DatabaseController extends Controller
     }
 
     /**
-     * Seeder classes in database/seeders, keyed by class name.
+     * Class name => readable label.
      *
      * @return Collection<string, string>
      */

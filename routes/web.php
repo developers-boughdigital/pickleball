@@ -39,7 +39,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
 
-// Menu pages that aren't built yet ("Coming soon"), each at its final address: route('soon', 'calendar') is /calendar.
+// "Coming soon" pages, already at their final URLs: route('soon', 'calendar') is /calendar.
 Route::get('{page}', ComingSoonController::class)->whereIn('page', array_keys(ComingSoonController::PAGES))->name('soon');
 
 // Location pages: /play/{state}/{city}/{council}/{suburb}/, each level a real page.
@@ -49,25 +49,20 @@ Route::controller(LocationController::class)->prefix('play')->name('play')->grou
     Route::get('{state}/{city?}/{council?}/{suburb?}', 'show')->name('.area')->where('state', '[A-Za-z]{2,3}');
 });
 
-// Built from what's published; see SitemapController.
 Route::get('sitemap.xml', [SitemapController::class, 'index'])->name('sitemap');
 Route::get('sitemaps/{type}.xml', [SitemapController::class, 'show'])->name('sitemap.type');
 Route::get('robots.txt', [SitemapController::class, 'robots'])->name('robots');
 
 Route::post('reports', [ListingReportController::class, 'store'])->middleware('throttle:5,60')->name('reports.store');
 
-/*
- * The resources section: articles written in the article studio. Its address is set by the Platform
- * admin (System Settings › Article studio dashboard); the brief's default is /university, with
- * /university/articles/{slug}. Route names stay university.* so every link follows a change.
- */
+// The public articles section's address is configurable; route names stay university.* so links follow a change.
 Route::controller(UniversityController::class)->group(function () {
     $section = Studio::section();
     $folder = Studio::folder();
-    // A category can't be called "articles" or "authors", or any article folder the section had before.
+    // Category slugs can't clash with the article folder, "authors", or any old folder name.
     $notCategory = collect([$folder, Studio::AUTHORS, ...array_column(Studio::history(), 'folder')])->unique()->map(fn ($word) => preg_quote($word))->implode('$|');
 
-    // Earlier addresses go to the same page at the new one, for good (301).
+    // Old addresses 301 to the new ones.
     foreach (Studio::history() as ['section' => $oldSection, 'folder' => $oldFolder]) {
         Route::get("{$oldSection}/{$oldFolder}/{slug}", fn (string $slug) => redirect()->route('university.article', $slug, 301))->where('slug', '[a-z0-9-]+');
         if ($oldSection !== $section) {
@@ -85,7 +80,6 @@ Route::controller(UniversityController::class)->group(function () {
     Route::get('learn/{slug?}', 'learn')->where('slug', '[a-z0-9-]+');
 });
 
-// The public directory.
 Route::controller(ExploreController::class)->prefix('explore')->name('explore')->group(function () {
     Route::get('/', 'index');
     Route::get('clubs', 'clubs')->name('.clubs');
@@ -110,7 +104,6 @@ Route::middleware(['guest', 'cache.headers:no_store;private'])->group(function (
 Route::middleware('auth')->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');
 
-    // Players and club people: their account, claims, and the listings they run.
     Route::get('account', [AccountController::class, 'show'])->name('account');
     Route::get('claim/{kind}/{slug}', [ClaimController::class, 'create'])->whereIn('kind', ['club', 'venue'])->name('claims.create');
     Route::post('claim/{kind}/{slug}', [ClaimController::class, 'store'])->whereIn('kind', ['club', 'venue'])->middleware('throttle:10,60')->name('claims.store');
@@ -156,7 +149,6 @@ Route::middleware('auth')->group(function () {
 
         Route::get('settings', [SettingController::class, 'edit'])->middleware('permission:settings.view')->name('settings');
         Route::put('settings', [SettingController::class, 'update'])->middleware('permission:settings.update')->name('settings.update');
-        // Where the article studio lives: only the Platform admin decides.
         Route::put('settings/studio', [SettingController::class, 'updateStudio'])->middleware('role:'.Role::SUPER_ADMIN)->name('settings.studio');
         Route::post('settings/ai-test', [SettingController::class, 'testAi'])->middleware(['permission:settings.update', 'throttle:20,1'])->name('settings.ai-test');
 
@@ -169,14 +161,10 @@ Route::middleware('auth')->group(function () {
         });
     });
 
-    /*
-     * The article studio. Inside the main dashboard it's /admin/articles; as a dashboard of its
-     * own it's /{address}/articles, with the address and the roles that may open it set by the
-     * Platform admin (System Settings › Article studio dashboard). Route names stay admin.articles.*
-     * either way, so every link follows. Settings are read before the routes (AppServiceProvider).
-     */
+    // /admin/articles, or /{address}/articles when the studio runs separately. Route names stay
+    // admin.articles.* either way. AppServiceProvider loads the setting before routes register.
     Route::prefix(Studio::prefix())->name('admin.')->middleware('studio')->group(function () {
-        // Calendar, categories and tags come before the resource, so "calendar" isn't read as an article id.
+        // Before the resource, so "calendar" isn't read as an article id.
         Route::controller(EditorialCalendarController::class)->prefix('articles/calendar')->name('articles.calendar')->group(function () {
             Route::get('/', 'index')->middleware('permission:articles.view');
             Route::post('/', 'store')->middleware('permission:articles.update')->name('.store');
@@ -215,7 +203,7 @@ Route::middleware('auth')->group(function () {
     });
 
     if (Studio::separate()) {
-        // The dashboard's own address opens its article list; old /admin/articles links follow it.
+        // Old /admin/articles links follow the studio to its own address.
         Route::get(Studio::path(), fn () => redirect()->route('admin.articles.index'))->middleware('studio')->name('studio.home');
         Route::get('admin/articles/{rest?}', fn (Request $request, ?string $rest = null) => redirect(url(Studio::path().'/articles'.($rest ? '/'.$rest : '')).($request->getQueryString() ? '?'.$request->getQueryString() : '')))
             ->where('rest', '.*');

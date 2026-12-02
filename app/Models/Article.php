@@ -12,11 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
 
-/**
- * An article in the University (/university/articles/{slug}). Written by hand
- * or drafted by Claude, checked by a person, then published now, on a date,
- * or with the launch batch. Deleting moves it to the bin.
- */
+/** Published now, on a date, or with the launch batch. */
 class Article extends Model
 {
     use SoftDeletes;
@@ -28,7 +24,7 @@ class Article extends Model
         'published' => 'Published',
     ];
 
-    /** The level bands from the brand bible, with their badge colours. */
+    /** Level bands with their badge colours. */
     public const LEVELS = [
         'new' => ['New', '#0E7C86'],
         'beginner' => ['Beginner', '#2E7D32'],
@@ -38,24 +34,23 @@ class Article extends Model
         'all' => ['All levels', '#5B6475'],
     ];
 
-    /** The formats on the "New article" screen; the calendar uses more, which are kept as written. */
+    /** The calendar uses other formats too, which are kept as written. */
     public const FORMATS = ['Pillar guide', 'Guide', 'How-to', 'Explainer', 'News report', 'Data report', 'Interview', 'Buying guide', 'Product review', 'Comparison'];
 
-    /** Length options on the "New article" form => [label, roughly how many words Claude aims for]. */
+    /** Key => [label, target word count]. */
     public const LENGTHS = [
         'long' => ['Long, 2,500 to 3,500 words', 3000],
         'standard' => ['Standard, about 1,500 words', 1500],
         'news' => ['News, about 600 words', 600],
     ];
 
-    /** The words. A change to any of these on save is kept as a revision. */
+    /** Changes to these are kept as revisions. */
     public const CONTENT = ['title', 'excerpt', 'key_answer', 'body', 'faq', 'sources', 'meta_title', 'meta_description'];
 
     public const META_TITLE_MAX = 60;
 
     public const META_DESCRIPTION_MAX = 155;
 
-    /** How many revisions to keep for each article. */
     public const REVISIONS_KEPT = 30;
 
     protected $guarded = ['id'];
@@ -76,7 +71,7 @@ class Article extends Model
     protected static function booted(): void
     {
         static::saving(function (self $article) {
-            // Once an article is published its address stays put, so links to it keep working.
+            // A published slug never changes, so links keep working.
             if ($article->exists && $article->isDirty('slug') && $article->getOriginal('status') === 'published') {
                 $article->slug = $article->getOriginal('slug');
             }
@@ -85,14 +80,14 @@ class Article extends Model
                 $article->slug = static::freeSlug(static::class, $article->slug ?: $article->title, $article->id);
             }
 
-            // Readers see "Updated" when a live article's words change, not when it's merely re-filed.
+            // Only a change to the words counts as "Updated", not re-filing.
             if ($article->exists && $article->getOriginal('status') === 'published' && $article->isDirty(['title', 'key_answer', 'body', 'faq'])) {
                 $article->content_updated_at = now();
             }
         });
     }
 
-    /** A slug no other row of $model uses: "serving-tips", then "serving-tips-2". */
+    /** Unique across $model, trashed rows included. */
     public static function freeSlug(string $model, string $text, ?int $ignoreId = null): string
     {
         $base = Str::limit(Str::slug($text), 90, '') ?: 'untitled';
@@ -112,13 +107,12 @@ class Article extends Model
         return $this->belongsTo(User::class, 'author_id');
     }
 
-    /** The main category: the one in the breadcrumb and the address of the category page. */
+    /** The main category, used for the breadcrumb. */
     public function category(): BelongsTo
     {
         return $this->belongsTo(ArticleCategory::class, 'article_category_id');
     }
 
-    /** Any other categories the article also shows in. */
     public function extraCategories(): BelongsToMany
     {
         return $this->belongsToMany(ArticleCategory::class, 'article_category_links');
@@ -135,21 +129,15 @@ class Article extends Model
     }
 
     /**
-     * What readers can see: published, or scheduled for a time that has passed.
-     * Checking the clock here means a scheduled article goes live on time even
-     * on a host with no cron job. A launch-batch article has no time until the
-     * launch date is set, so it stays hidden.
+     * Checking the clock here means scheduled articles go live on time without a cron job.
+     * Launch-batch articles have no published_at until the launch date is set.
      */
     public function scopeLive(Builder $query): void
     {
         $query->whereIn('status', ['published', 'scheduled'])->where('published_at', '<=', now());
     }
 
-    /**
-     * Whether anything is live, for the "Learn" links in the site header and footer.
-     * Asked once per request. rescue: those are on every public page, so a database
-     * that isn't migrated yet mustn't break them.
-     */
+    /** Used on every public page, so cached per request and safe on an unmigrated database. */
     public static function anyLive(): bool
     {
         return once(fn () => rescue(fn () => static::live()->exists(), false, report: false));
@@ -160,7 +148,7 @@ class Article extends Model
         return in_array($this->status, ['published', 'scheduled']) && $this->published_at?->lte(now());
     }
 
-    /** Mark scheduled articles whose time has come as published. Tidies the lists; readers already see them. */
+    /** Only tidies the status. Readers already see due articles through scopeLive(). */
     public static function publishDue(): int
     {
         return static::where('status', 'scheduled')->where('published_at', '<=', now())->update(['status' => 'published', 'launch_batch' => false]);
@@ -192,7 +180,6 @@ class Article extends Model
         return self::LEVELS[$this->level][1] ?? self::LEVELS['all'][1];
     }
 
-    /** "Mon 23 Nov, 9:00 am", "Goes live with the site", or when it was last touched. */
     public function dateLabel(): string
     {
         return match (true) {
@@ -202,7 +189,6 @@ class Article extends Model
         };
     }
 
-    /** Claude has been asked for a draft and hasn't finished. */
     public function isBeingWritten(): bool
     {
         return in_array($this->writing_status, ['pending', 'writing']);
@@ -214,9 +200,7 @@ class Article extends Model
         return $this->writing_status === 'writing' && $this->writing_started_at?->lt(now()->subMinutes(12));
     }
 
-    /**
-     * Keep the article's words as a revision, unless nothing changed since the last one.
-     */
+    /** Skipped when nothing changed since the last revision. */
     public function keepRevision(string $note, ?User $user = null): ?ArticleRevision
     {
         $now = $this->only(self::CONTENT);
@@ -245,22 +229,17 @@ class Article extends Model
         return Studio::articlePrefix().$this->slug;
     }
 
-    /** How many other articles link to this one. */
     public function linkedFromCount(): int
     {
         return static::whereKeyNot($this->id)->where('body', 'like', '%'.$this->path().'%')->count();
     }
 
-    /** The body as readers see it: shortcodes rendered, links to articles that aren't live yet shown as plain text. */
     public function renderedBody(): string
     {
         return static::hideUnpublishedLinks(Shortcodes::render((string) $this->body, $this));
     }
 
-    /**
-     * Articles can link to ones that are scheduled or still being written. Those
-     * links show as plain text until the article they point to goes live.
-     */
+    /** Links to scheduled or unfinished articles show as plain text until those go live. */
     public static function hideUnpublishedLinks(string $html): string
     {
         preg_match_all('~href="(?:https?://[^/"]+)?'.Studio::articleLinkPattern().'([a-z0-9-]+)/?(?:[?#][^"]*)?"~', $html, $matches);
@@ -274,7 +253,7 @@ class Article extends Model
 
         return preg_replace_callback(
             '~<a\b[^>]*href="(?:https?://[^/"]+)?'.Studio::articleLinkPattern().'([a-z0-9-]+)/?(?:[?#][^"]*)?"[^>]*>(.*?)</a>~s',
-            // A live link written under an earlier address (System Settings) points at today's, saving a redirect.
+            // Rewrite links under an old section address to the current one, saving a redirect.
             fn (array $link) => isset($live[$link[1]])
                 ? preg_replace('~(href="(?:https?://[^/"]+)?)'.Studio::articleLinkPattern().'~', '${1}'.Studio::articlePrefix(), $link[0], 1)
                 : $link[2],
@@ -283,7 +262,7 @@ class Article extends Model
     }
 
     /**
-     * The body with an id on each H2, and the list of H2s, for the table of contents.
+     * Adds an id to each H2 and lists them for the table of contents.
      *
      * @return array{0: string, 1: array<int, array{id: string, text: string}>}
      */
@@ -322,7 +301,7 @@ class Article extends Model
         return $this->featured_image ? asset($this->featured_image) : null;
     }
 
-    /** The 1200 x 630 crop made on upload, for Open Graph and Twitter cards. */
+    /** The 1200x630 crop made on upload, for social cards. */
     public function shareImageUrl(): ?string
     {
         if (! $this->featured_image) {
@@ -334,8 +313,7 @@ class Article extends Model
     }
 
     /**
-     * The checks shown before publishing. None of them block: they tell the
-     * editor what to look at, as in the "Review and publish" design.
+     * None of these block publishing; they tell the editor what to look at.
      *
      * @param  array<int, string>  $bannedWords
      * @return array<int, array{label: string, pass: bool}>

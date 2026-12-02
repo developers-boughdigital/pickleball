@@ -1,7 +1,4 @@
-{{--
-    The public site footer (TDC013 in the Narrandjeri venue page design), shared by
-    every public page. A page that isn't built yet links to its "Coming soon" page.
---}}
+{{-- Pages that aren't built yet link to their "Coming soon" page. --}}
 @php
     $soon = fn (string $page) => route('soon', $page);
     $guides = \App\Models\Article::anyLive() ? route('university') : $soon('guides');
@@ -16,7 +13,7 @@
         'Clubs and coaches' => [
             'Clubs' => route('explore.clubs'),
             'Coaches' => route('explore.coaches'),
-            // Find the club or venue, then "Claim your page" on its page.
+            // Claims are made from the listing's own page.
             'Claim your page' => route('home').'#for-clubs',
         ],
         'Learn and gear' => [
@@ -26,7 +23,7 @@
         ],
         'Help' => [
             'Contact' => $soon('contact'),
-            // The "Know a court we're missing?" form on the play page.
+            // The "Know a court we're missing?" form.
             'Report a mistake' => route('play').'#tell-us',
             'Privacy' => $soon('privacy'),
             'Terms' => $soon('terms'),

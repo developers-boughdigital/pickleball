@@ -9,10 +9,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
-/**
- * The claims queue (brief: /admin/claims): the listing, the claimant and their
- * evidence, then approve, or reject with a reason the claimant is emailed.
- */
+/** Claims queue. Rejections carry a reason that gets emailed to the claimant. */
 class ClaimController extends Controller
 {
     public function index(Request $request): View
@@ -22,7 +19,7 @@ class ClaimController extends Controller
         $claims = ListingClaim::query()
             ->with(['claimable', 'user', 'decider'])
             ->where('status', $status)
-            // Oldest first while waiting, so nobody waits longest; newest decisions first after.
+            // Pending: oldest first so nobody gets stuck at the bottom. Decided: newest first.
             ->orderBy($status === 'pending' ? 'created_at' : 'decided_at', $status === 'pending' ? 'asc' : 'desc')
             ->paginate(20)
             ->withQueryString();

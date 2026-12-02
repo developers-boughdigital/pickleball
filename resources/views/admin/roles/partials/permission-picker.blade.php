@@ -1,4 +1,3 @@
-{{-- Permission checkboxes for the role form, one card per module. --}}
 @php($locked ??= false)
 
 <div x-data="permissionPicker" @change="refresh()">

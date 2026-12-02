@@ -4,10 +4,7 @@ namespace App\Support;
 
 use Illuminate\Support\Collection;
 
-/**
- * Placeholder coaches for the public coach index until coaches have their own
- * table. Swap all() for a query when they do; the views only read these keys.
- */
+/** Placeholder coaches until they get their own table. The views only read these keys. */
 class SampleCoaches
 {
     public const ACCREDITATIONS = [

@@ -10,10 +10,9 @@
         <link rel="icon" href="{{ asset(config('app.logo')) }}">
     @endif
     <link rel="preconnect" href="https://fonts.bunny.net">
-    {{-- The design system's type: Atkinson Hyperlegible to read, Barlow Semi Condensed for headings. --}}
     <link href="https://fonts.bunny.net/css?family=atkinson-hyperlegible:400,700|barlow-semi-condensed:600,700&display=swap" rel="stylesheet">
     <script>
-        // Apply the saved sidebar state before first paint to avoid a flash.
+        // Before first paint, so the sidebar doesn't flash open.
         try {
             if (localStorage.getItem('sidebar-collapsed') === '1') {
                 document.documentElement.classList.add('sidebar-collapsed');
@@ -22,7 +21,7 @@
     </script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-{{-- A separate article studio is its own layout, so moving to or from it loads the page in full (router.js). --}}
+{{-- router.js does a full load when data-layout changes (separate studio). --}}
 <body
     data-layout="{{ \App\Support\Articles\Studio::here() ? 'studio' : 'admin' }}"
     x-data="adminLayout"
@@ -30,7 +29,6 @@
     @spa-navigated.window="sidebarOpen = false"
     class="min-h-screen bg-surface font-sans text-sm text-navy antialiased"
 >
-    {{-- Page loading bar --}}
     <div x-show="$store.nav.loading" x-cloak class="fixed inset-x-0 top-0 z-50 h-1 overflow-hidden bg-court-soft">
         <div class="h-full w-1/3 animate-progress bg-ball"></div>
     </div>

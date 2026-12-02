@@ -1,7 +1,4 @@
-{{--
-    One listing's publish / hide button: an icon in table rows, a labelled
-    button on the detail page. Unchecked listings can't go live, so theirs is locked.
---}}
+{{-- Unchecked listings can't go live, so their toggle is locked. --}}
 @props(['type', 'listing', 'labelled' => false])
 
 @php

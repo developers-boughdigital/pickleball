@@ -10,11 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
-/**
- * Search titles and descriptions for any public page, by its address. Pages
- * write their own from the data; an entry here replaces that for one page.
- * Venues and clubs also have these fields on their own edit form.
- */
+/** Per-address overrides for the search titles and descriptions pages generate themselves. */
 class SeoController extends Controller
 {
     public function index(): View

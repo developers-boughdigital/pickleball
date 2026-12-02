@@ -108,7 +108,6 @@ class ClubTest extends TestCase
             ->assertSee('$14.50')
             ->assertSee('Book online');
 
-        // The venue page lists the club too.
         $this->get(route('admin.venues.show', Venue::firstWhere('ref', 'V0002')))->assertSee('Pickleball ACT');
     }
 

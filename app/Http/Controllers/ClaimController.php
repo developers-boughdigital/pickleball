@@ -10,11 +10,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
-/**
- * "Claim this listing" (plan step 14). The claimant is signed in, says what
- * their role is and how we can tell, and a platform admin decides in the
- * claims queue (Admin\ClaimController).
- */
+/** "Claim this listing". Admins decide in Admin\ClaimController. */
 class ClaimController extends Controller
 {
     use FindsListing;

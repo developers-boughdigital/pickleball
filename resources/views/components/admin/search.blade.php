@@ -1,4 +1,3 @@
-{{-- Search box that filters as you type. --}}
 @props(['name' => 'search', 'value' => null, 'placeholder' => 'Search'])
 
 <label {{ $attributes->class('relative block') }}>

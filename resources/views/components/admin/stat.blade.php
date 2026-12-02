@@ -1,4 +1,3 @@
-{{-- A number on the dashboard: label, the figure in Barlow, and a short note. --}}
 @props(['label', 'value', 'note' => null, 'noteClass' => 'text-court', 'valueClass' => ''])
 
 <div class="card p-4">

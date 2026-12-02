@@ -1,4 +1,3 @@
-{{-- "More places to play in: Victoria › Melbourne › Banyule › Greensborough", each one a link to its location page. --}}
 @props(['listing', 'query' => []])
 
 @if ($area = $listing->locationArea())

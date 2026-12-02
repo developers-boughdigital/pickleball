@@ -1,9 +1,3 @@
-{{--
-    Add or edit an article, laid out as the "Review and publish" and "Edit a
-    published article" designs: actions along the top, the article on the
-    left as readers will see it (title, key answer, body, FAQ, sources), page
-    settings and the checks before publishing on the right.
---}}
 @php
     use App\Models\Article;
     use App\Models\ArticleTag;
@@ -14,7 +8,7 @@
     $canPublish = auth()->user()->can('articles.publish');
     $live = $article->isLive();
     $slugLocked = $article->status === 'published';
-    // Writers draft only: what's live or scheduled is an editor's to change.
+    // Writers can't change live or scheduled articles.
     $locked = ! $adding && in_array($article->status, ['published', 'scheduled']) && ! $canPublish;
     $chosenTags = collect(old('tags', $article->exists ? $article->tags->pluck('id')->all() : []))->map(fn ($id) => (int) $id);
     $chosenExtra = collect(old('extra_categories', $article->exists ? $article->extraCategories->pluck('id')->all() : []))->map(fn ($id) => (int) $id);
@@ -57,11 +51,11 @@
     @else
         @method('PUT')
     @endif
-    {{-- First submit button in the form, so Enter in a text field saves and never publishes. --}}
+    {{-- First submit button, so Enter in a field saves and never publishes. --}}
     <button name="intent" value="save" class="hidden" tabindex="-1" aria-hidden="true"></button>
     <input type="hidden" name="remove_image" :value="removeImage ? 1 : 0" value="0">
 
-    {{-- Top bar: where the article stands, and what can be done with it --}}
+    {{-- Status and actions --}}
     <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="min-w-0">
             <a href="{{ route('admin.articles.index') }}" class="inline-flex items-center gap-1 text-sm text-muted hover:text-ink-950"><x-icon name="chevron-left" class="size-4" /> Back to articles</a>
@@ -125,13 +119,13 @@
     @endif
 
     <div class="mt-3 grid grid-cols-1 gap-3 xl:grid-cols-[minmax(0,1fr)_22rem]">
-        {{-- The article, as readers will see it --}}
+        {{-- Article --}}
         <div class="min-w-0 space-y-3">
             <section class="card">
-                {{-- Toolbar: stays in view while a long article scrolls. No overflow-hidden on the card, or it won't stick. --}}
+                {{-- Sticky toolbar. No overflow-hidden on the card or it won't stick. --}}
                 <div class="sticky top-14 z-10 flex flex-wrap items-center gap-1 rounded-t-xl border-b border-line bg-white px-2 py-1.5" x-show="ready" x-cloak role="toolbar" aria-label="Formatting">
                     <template x-if="mode === 'visual'">
-                        {{-- min-w-0: lets the buttons wrap on a phone instead of pushing the card wider than the screen. --}}
+                        {{-- min-w-0 lets the buttons wrap on phones instead of widening the card. --}}
                         <div class="flex w-full min-w-0 flex-wrap items-center gap-1 sm:w-auto sm:flex-1">
                             @foreach ($tools as $tool)
                                 @if ($tool === null)
@@ -206,13 +200,13 @@
                     <textarea x-ref="source" x-model="html" rows="24" spellcheck="false" class="field h-auto w-full py-2 font-mono text-xs" aria-label="Article HTML"></textarea>
                 </div>
 
-                {{-- Holds the saved HTML and is what gets submitted. Stays visible only if the editor can't load. --}}
+                {{-- This is what gets submitted. Only visible if the editor fails to load. --}}
                 <label for="body" class="sr-only">Article body</label>
                 <textarea id="body" name="body" x-ref="body" x-show="! ready" rows="18" class="block w-full rounded-xl border-0 p-4 font-mono text-xs focus:ring-0 focus:outline-none" placeholder="Loading the editor…">{{ old('body', $article->body) }}</textarea>
             </section>
             @error('body') <p class="text-sm text-red-600">{{ $message }}</p> @enderror
 
-            {{-- FAQ: shown as an accordion on the page, with FAQ schema for Google --}}
+            {{-- FAQ (an accordion on the page, plus FAQ schema) --}}
             <section class="card p-3 sm:p-4">
                 <div class="flex items-center justify-between gap-2">
                     <h2 class="font-display text-lg leading-6 font-bold">Questions people ask <span class="font-normal text-muted">(FAQ)</span></h2>
@@ -240,7 +234,7 @@
                 </div>
             </section>
 
-            {{-- Sources: listed at the end of the article --}}
+            {{-- Sources --}}
             <section class="card p-3 sm:p-4">
                 <div class="flex items-center justify-between gap-2">
                     <h2 class="font-display text-lg leading-6 font-bold">Sources</h2>
@@ -523,7 +517,7 @@
         </form>
     @endcan
 
-    {{-- Outside the article form: this one sends the brief, not the article. --}}
+    {{-- Outside the article form: it sends the brief, not the article. --}}
     @can('articles.update')
         <form id="write-again" method="POST" action="{{ route('admin.articles.brief', $article) }}" class="card mt-3 scroll-mt-20 p-3 sm:p-4" @write-again.window="open = true; $nextTick(() => $el.scrollIntoView({ behavior: 'smooth' }))" x-data="{ open: {{ $errors->hasAny(['topic', 'sources.*', 'instructions', 'pasted']) ? 'true' : 'false' }} }"
             @submit="{{ filled($article->body) ? 'confirm('.Js::from('Replace the article with a new draft from '.$ai.'? The current version is kept in the revision history.').') || $event.preventDefault()' : '' }}">

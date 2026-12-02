@@ -1,14 +1,9 @@
-{{--
-    A location page. The content comes ready-rendered (and usually from the cache,
-    see LocationController::page()); the admin preview bar, the sessions (they say
-    "Today") and the "tell us" form are made for each visit and go in at the markers.
---}}
+{{-- $content is usually cached; the per-visit parts go in at its markers. --}}
 @php
     [$top, $main] = explode('<!--preview-->', $content, 2);
     [$beforeSessions, $main] = explode('<!--sessions-->', $main, 2);
     [$afterSessions, $bottom] = explode('<!--tell-us-->', $main, 2);
     $level = $area->level();
-    // The same trail as the breadcrumb on the page.
     $crumbs = [['Home', route('home')], ...collect($area->trail())->map(fn ($step) => [$step->level() === 'australia' ? 'Play' : $step->name(), $step->url()])->all()];
 @endphp
 

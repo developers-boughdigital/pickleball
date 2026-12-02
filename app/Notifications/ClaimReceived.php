@@ -6,7 +6,7 @@ use App\Models\ListingClaim;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-/** "We've got your claim": sent to the claimant straight after they send it. */
+/** Confirmation to the claimant right after they submit. */
 class ClaimReceived extends Notification
 {
     public function __construct(public ListingClaim $claim) {}

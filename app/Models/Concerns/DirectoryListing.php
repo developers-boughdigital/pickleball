@@ -11,14 +11,7 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
-/**
- * What venues and clubs share as listings from the directory import pack:
- * a ref (V0001, C0001) that imports match on, a slug that is set once, the
- * VA's record status, and a publishing status. Only checked listings can be
- * published (files/IMPORT_GUIDE.md, rule 3).
- *
- * The using model defines REF_PREFIX and LISTS (column => [code => label]).
- */
+/** The using model defines REF_PREFIX and LISTS (column => [code => label]). */
 trait DirectoryListing
 {
     public const RECORD_STATUSES = [
@@ -38,10 +31,7 @@ trait DirectoryListing
         'removed' => 'Removed',
     ];
 
-    /**
-     * Who runs the listing (plan step 5). Claimed means a club admin or venue
-     * manager was approved; suspended means claims and owner edits are switched off.
-     */
+    /** Suspended switches off claims and owner edits. */
     public const LISTING_STATUSES = [
         'unclaimed' => 'Unclaimed',
         'pending_claim' => 'Claim pending',
@@ -49,10 +39,7 @@ trait DirectoryListing
         'suspended' => 'Suspended',
     ];
 
-    /**
-     * Publishing state. Only checked listings can be published. Hidden is a
-     * listing taken off the public site after it was live; draft never was.
-     */
+    /** Only checked listings can be published. Hidden ones were live once; drafts never were. */
     public const STATUSES = ['draft' => 'Draft', 'published' => 'Published', 'hidden' => 'Hidden'];
 
     /** Sort value for listings without coordinates, so they come last on every database. */
@@ -104,7 +91,7 @@ trait DirectoryListing
             // Imports and the admin form may send it blank.
             $listing->listing_status = $listing->listing_status ?: 'unclaimed';
 
-            // Location pages need city and council; fill them from the postcode when they're blank.
+            // Location pages need city and council.
             if ($listing->isDirty(['postcode', 'suburb', 'city', 'council']) || ! $listing->exists) {
                 Locality::fillListing($listing);
             }
@@ -119,7 +106,6 @@ trait DirectoryListing
         }
     }
 
-    /** The deepest location page this listing appears on (its suburb when all four levels are filled). */
     public function locationArea(): ?\App\Support\Area
     {
         return $this->state ? \App\Support\Area::make($this->state, $this->city, $this->council, $this->suburb) : null;
@@ -136,20 +122,18 @@ trait DirectoryListing
         return $this->morphMany(ListingRole::class, 'listing');
     }
 
-    /** Whether the public page offers "Claim this listing". */
     public function canBeClaimed(): bool
     {
         return $this->status === 'published' && in_array($this->listing_status, ['unclaimed', 'pending_claim']);
     }
 
-    /** Club admins and venue managers can edit the listing, unless it's suspended. */
     public function isEditableBy(?User $user): bool
     {
         return $user !== null && $this->listing_status !== 'suspended'
             && $this->listingRoles()->where('user_id', $user->id)->whereIn('role', ListingRole::EDITORS)->exists();
     }
 
-    /** Back to "unclaimed" or "claim pending" once a claim is decided or withdrawn. Claimed and suspended stay put. */
+    /** Claimed and suspended listings are left alone. */
     public function refreshListingStatus(): void
     {
         if (in_array($this->listing_status, ['unclaimed', 'pending_claim'])) {
@@ -173,7 +157,7 @@ trait DirectoryListing
         return (string) Cache::get(self::VERSION_KEY, '0');
     }
 
-    /** V0001, V0002, ... continuing after the highest ref in use. */
+    /** Continues after the highest ref, trashed ones included. */
     public static function nextRef(): string
     {
         $highest = static::withTrashed()->where('ref', 'like', static::REF_PREFIX.'%')->pluck('ref')
@@ -188,7 +172,6 @@ trait DirectoryListing
         return 'slug';
     }
 
-    /** "pickledome", "pickledome-2", ... */
     private function uniqueSlug(string $text): string
     {
         $base = Str::slug($text) ?: Str::lower(class_basename($this));
@@ -202,7 +185,6 @@ trait DirectoryListing
         return $slug;
     }
 
-    /** The admin label for a coded column, e.g. "leisure_centre" -> "Leisure centre". */
     public function label(string $field): ?string
     {
         $value = $this->getAttribute($field);
@@ -228,13 +210,13 @@ trait DirectoryListing
         };
     }
 
-    /** What the public site may show: published listings, or everything in an admin preview. */
+    /** $drafts is for admin previews. */
     public function scopeVisible(Builder $query, bool $drafts = false): void
     {
         $query->when(! $drafts, fn (Builder $query) => $query->where($this->qualifyColumn('status'), 'published'));
     }
 
-    /** Distance in km from the squared-degrees value the explore page sorts by. */
+    /** The explore page sorts by squared degrees; this converts that to km. */
     public function distanceKm(): ?float
     {
         $distance = $this->getAttribute('distance');
@@ -242,7 +224,6 @@ trait DirectoryListing
         return $distance === null || $distance >= self::UNKNOWN_DISTANCE ? null : sqrt((float) $distance) * 111.32;
     }
 
-    /** "$13.00" from a *_cents column. */
     public function money(string $field): ?string
     {
         $cents = $this->getAttribute($field);

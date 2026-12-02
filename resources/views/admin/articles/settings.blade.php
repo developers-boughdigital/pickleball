@@ -1,4 +1,3 @@
-{{-- Studio settings: which shortcodes render live, the banned words list, and the launch batch. --}}
 @php($canEdit = auth()->user()->can('articles.publish'))
 
 <x-admin.layout title="Studio settings" :breadcrumb="['Articles', 'Studio settings']">

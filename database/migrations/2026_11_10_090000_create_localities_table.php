@@ -4,11 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-/**
- * Suburbs with their postcode, council (LGA) and city or region, loaded from
- * database/data/localities.csv by `php artisan localities:import`. Fills the
- * four geography levels on venues and clubs and gives each area a centre.
- */
+// Filled from database/data/localities.csv by `php artisan localities:import`.
 return new class extends Migration
 {
     public function up(): void

@@ -105,7 +105,7 @@ class LocationTest extends TestCase
             ->assertSeeInOrder(['Home', 'Play', 'Victoria', 'Melbourne', 'Banyule'])
             ->assertSeeInOrder(['Area path', 'Australia', 'Victoria', 'Melbourne', 'Banyule', 'Pick a suburb below'])
             ->assertSeeInOrder(['Suburbs in Banyule', 'Greensborough'])
-            // Courts by type adds up to every venue once: 1 indoor, 1 outdoor, 1 not confirmed.
+            // Each venue counted once: 1 indoor, 1 outdoor, 1 not confirmed.
             ->assertSeeInOrder(['Courts by type', 'Indoor', '1 · 33.3%', 'Outdoor', '1 · 33.3%', 'Not confirmed yet', '1 · 33.3%'])
             ->assertSee('Heidelberg Hall')
             ->assertDontSee('Northcote Stadium')

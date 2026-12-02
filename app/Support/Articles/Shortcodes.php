@@ -9,24 +9,10 @@ use App\Models\Setting;
 use App\Models\Venue;
 use Illuminate\Support\Str;
 
-/**
- * Shortcodes from the brief. A writer drops one into an article from the
- * editor's picker, and it renders a branded card or a live block when the
- * article is shown. The saved body keeps the shortcode, so live blocks always
- * show today's data.
- *
- * Each has an on and off switch (Articles › Shortcodes). One that's off, or
- * whose tool isn't built yet, shows a short waitlist card instead.
- *
- * Adding one: an entry here, a `case` in render(), and a template in
- * resources/views/university/shortcodes.
- */
+/** Rendered at display time, so live blocks always show current data. */
 class Shortcodes
 {
-    /**
-     * name => what the picker shows, the code it inserts, whether it can be
-     * switched on yet (its tool exists), and whether it's on until changed.
-     */
+    /** "built": its tool exists, so it can be switched on. "on": the default switch. */
     public const ALL = [
         'venue-finder' => ['label' => 'Venue finder', 'about' => 'Suburb or postcode search that opens the venue directory.', 'insert' => '[venue-finder]', 'built' => true, 'on' => true],
         'coach-finder' => ['label' => 'Coach finder', 'about' => 'Coach search, optionally for one level.', 'insert' => '[coach-finder level="beginner"]', 'built' => true, 'on' => false],
@@ -46,7 +32,6 @@ class Shortcodes
     /** @var array<string, bool>|null */
     private static ?array $switches = null;
 
-    /** Whether a shortcode shows its live block, after the admin's switches. */
     public static function isOn(string $name): bool
     {
         $saved = static::$switches ??= (array) json_decode((string) rescue(fn () => Setting::values()['shortcodes'] ?? null, null, report: false), true);
@@ -61,13 +46,12 @@ class Shortcodes
         static::$switches = null;
     }
 
-    /** Forget the switches read so far (they're kept for the request; tests change them mid-way). */
+    /** Switches are cached for the request; tests change them mid-way. */
     public static function flush(): void
     {
         static::$switches = null;
     }
 
-    /** The shortcodes that render live, for the picker and for Claude. */
     public static function live(): array
     {
         return array_filter(self::ALL, fn ($code, $name) => static::isOn($name), ARRAY_FILTER_USE_BOTH);
@@ -77,7 +61,7 @@ class Shortcodes
     {
         $names = implode('|', array_map('preg_quote', array_keys(self::ALL)));
 
-        // The editor puts a shortcode typed on its own line inside <p>…</p>; a card can't sit in a paragraph, so take the wrapper too.
+        // The editor wraps a shortcode on its own line in <p>, and a card can't sit in a paragraph, so take the wrapper too.
         return preg_replace_callback(
             '~(?:<p>\s*)?\[('.$names.')((?:\s+'.self::ATTRIBUTE.')*)\s*\](?:\s*</p>)?~iu',
             fn (array $match) => static::one(strtolower($match[1]), static::attributes($match[2]), $article) ?? '',
@@ -148,7 +132,7 @@ class Shortcodes
             ->where(fn ($query) => $query->where('slug', $id)->orWhere('ref', Str::upper($id))->orWhere('id', Str::isUuid($id) ? $id : null))
             ->first();
 
-        // Nothing to show (unpublished, or a typo in the id): leave no gap and no raw code.
+        // Unpublished or a mistyped id: render nothing rather than the raw code.
         return $venue ? view('university.shortcodes.venue-card', ['venue' => $venue])->render() : null;
     }
 

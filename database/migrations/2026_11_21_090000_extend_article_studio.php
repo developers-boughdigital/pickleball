@@ -4,36 +4,30 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-/**
- * The article studio to the client's brief and designs (21 Nov): the article
- * fields the article page needs (key answer, FAQ, sources, level), the "In
- * review" step and the launch batch, extra categories, categories with
- * parents and their own page settings, and tags sorted into groups.
- */
 return new class extends Migration
 {
     public function up(): void
     {
         Schema::table('articles', function (Blueprint $table) {
-            // The 2 to 3 sentences shown in a box at the top, used for featured snippets.
+            // Short answer boxed at the top, aimed at featured snippets.
             $table->text('key_answer')->nullable()->after('excerpt');
             // [{question, answer}] and [{title, url}].
             $table->json('faq')->nullable()->after('body');
             $table->json('sources')->nullable()->after('faq');
             $table->string('level', 20)->nullable()->after('article_category_id');
             $table->string('format', 40)->nullable()->after('level');
-            // ED-001 to ED-516: the editorial calendar row this article was written from.
+            // The editorial calendar row (ED-001) this article was written from.
             $table->string('calendar_id', 12)->nullable()->unique()->after('format');
             $table->string('primary_keyword', 150)->nullable()->after('calendar_id');
             $table->text('secondary_keywords')->nullable()->after('primary_keyword');
             $table->string('featured_image_alt', 200)->nullable()->after('featured_image');
-            // Scheduled to go live with the site, on a launch date not set yet.
+            // Goes live with the site, on a launch date not set yet.
             $table->boolean('launch_batch')->default(false)->after('published_at');
             // Shown as "Updated": set when a live article's words change.
             $table->dateTime('content_updated_at')->nullable()->after('launch_batch');
         });
 
-        // A saved version keeps everything a reader sees, the new parts included.
+        // Revisions keep everything a reader sees.
         Schema::table('article_revisions', function (Blueprint $table) {
             $table->text('key_answer')->nullable()->after('excerpt');
             $table->json('faq')->nullable()->after('body');

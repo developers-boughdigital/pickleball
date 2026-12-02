@@ -1,9 +1,4 @@
-{{--
-    The public site header, from the Narrandjeri venue page design (TDC001 / TDC002).
-    Every public page uses it, so the menu is the same everywhere. Below 1060px the
-    links fold into the Menu button; below 640px "Sign in" moves into the menu too.
-    A page that isn't built yet links to its "Coming soon" page (ComingSoonController).
---}}
+{{-- Links fold into Menu below 1060px, and Sign in joins them below 640px. --}}
 @php
     $soon = fn (string $page) => [route('soon', $page), request()->routeIs('soon') && request()->route('page') === $page];
     $learn = \App\Models\Article::anyLive()
@@ -12,7 +7,7 @@
 
     // Label => [address, is this the current page].
     $nav = [
-        // Venue pages and the venue list sit under "Find play", as in the design.
+        // Venue pages and the venue list count as "Find play".
         'Find play' => [route('play'), request()->routeIs('play', 'play.*', 'explore.venues', 'explore.venue')],
         'Clubs' => [route('explore.clubs'), request()->routeIs('explore.clubs', 'explore.club')],
         'Coaches' => [route('explore.coaches'), request()->routeIs('explore.coaches')],

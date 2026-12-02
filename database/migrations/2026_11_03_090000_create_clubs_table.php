@@ -4,11 +4,8 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-/*
- * Columns follow clubs.csv from the directory import pack (see files/IMPORT_GUIDE.md).
- * levels and session_types are pipe-separated in the file and kept as JSON arrays.
- * enrichment_evidence is admin-only: never show it on public pages.
- */
+// levels and session_types are pipe-separated in clubs.csv and stored as JSON arrays.
+// enrichment_evidence is admin-only: never show it on public pages.
 return new class extends Migration
 {
     public function up(): void

@@ -7,19 +7,10 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Throwable;
 
-/**
- * Which AI writes the article drafts. Picked in System Settings: Claude, or
- * any service with the common OpenAI-style API (Gemini, OpenRouter, Groq,
- * DeepSeek, or another). Each provider keeps its own key, so switching back
- * and forth doesn't lose any.
- */
+/** The AI that writes drafts. Each provider keeps its own key, so switching doesn't lose any. */
 class Ai
 {
-    /**
-     * Provider => what the settings screen shows. "model" is a starting
-     * suggestion only: providers rename models often, so the screen can list
-     * what the key actually has access to.
-     */
+    /** "model" is only a starting suggestion; providers rename models often. */
     public const PROVIDERS = [
         'anthropic' => [
             'label' => 'Claude (Anthropic)', 'name' => 'Claude', 'base' => null, 'model' => 'claude-opus-5-5',
@@ -53,10 +44,7 @@ class Ai
         ],
     ];
 
-    /**
-     * Shown when PHP can't check a service's HTTPS certificate (cURL error 60).
-     * It's the server's PHP set-up, not the key: common on Windows PHP and some hosts.
-     */
+    /** cURL error 60 is the server's PHP setup, not the key. Common on Windows PHP. */
     public const CERTIFICATE_HELP = 'This server can’t check the service’s security certificate (cURL error 60), so it won’t connect. Its PHP needs a certificate list: set curl.cainfo and openssl.cafile in php.ini to a cacert.pem file (from curl.se/ca/cacert.pem), then restart PHP. Your host can do this.';
 
     public static function isCertificateProblem(Throwable $error): bool
@@ -64,7 +52,6 @@ class Ai
         return Str::contains($error->getMessage(), ['cURL error 60', 'SSL certificate', 'unable to get local issuer certificate']);
     }
 
-    /** The setting that holds each provider's key. */
     public static function keySetting(string $provider): string
     {
         return $provider === 'anthropic' ? 'anthropic_api_key' : "ai_key_{$provider}";
@@ -77,7 +64,6 @@ class Ai
         return array_key_exists($provider, self::PROVIDERS) ? $provider : 'anthropic';
     }
 
-    /** "Claude", "Gemini"…, for "Claude is writing the draft" and the like. */
     public static function name(): string
     {
         return self::PROVIDERS[static::provider()]['name'];
@@ -95,7 +81,7 @@ class Ai
         $provider = static::provider();
         $saved = (string) config('services.ai.model');
 
-        // A model saved for one provider means nothing to another, so a Claude model name is only used with Claude.
+        // A saved model name only makes sense for the provider it was saved for.
         if ($provider === 'anthropic') {
             return Str::startsWith($saved, 'claude-') ? $saved : (string) config('services.anthropic.model');
         }
@@ -110,20 +96,18 @@ class Ai
         return rtrim((string) ($provider === 'custom' ? config('services.ai.base_url') : self::PROVIDERS[$provider]['base']), '/') ?: null;
     }
 
-    /** Ready to write: a key, a model, and (for "Other") an address. */
     public static function ready(): bool
     {
         return filled(static::key()) && filled(static::model()) && (static::provider() === 'anthropic' || filled(static::baseUrl()));
     }
 
-    /** The writer for the provider picked in System Settings. */
     public static function stream(): AiStream
     {
         return static::provider() === 'anthropic' ? new ClaudeStream : new OpenAiStream;
     }
 
     /**
-     * Checks a key by asking the provider which models it can use.
+     * Checks a key by listing the models it can use.
      *
      * @return array{ok: bool, message: string, models: array<int, string>}
      */
@@ -146,13 +130,13 @@ class Ai
                     return ['ok' => false, 'message' => 'The service rejected that key.', 'models' => []];
                 }
                 if (! $response->successful()) {
-                    // Gemini answers a bad key with 400 "Please pass a valid API key"; pass the service's own words on.
+                    // Gemini answers a bad key with a 400, so pass on the service's own message.
                     $said = $response->json('error.message') ?? $response->json('0.error.message');
 
                     return ['ok' => false, 'message' => "The service said: ".($said ? Str::limit((string) $said, 200) : "error {$response->status()}").'.', 'models' => []];
                 }
                 $models = collect($response->json('data') ?? [])->pluck('id')
-                    // Gemini lists its models as "models/gemini-…"; the chat endpoint wants the short name.
+                    // Gemini lists "models/gemini-x" but the chat endpoint wants the short name.
                     ->map(fn ($id) => Str::after((string) $id, 'models/'));
             }
         } catch (Throwable $error) {
@@ -164,7 +148,7 @@ class Ai
         }
 
         $models = $models->filter()->unique()->sort()->values();
-        // On OpenRouter the free models are the point; list them first.
+        // Free OpenRouter models first.
         $models = $models->sortBy(fn (string $id) => Str::endsWith($id, ':free') ? 0 : 1)->values();
 
         return ['ok' => true, 'message' => 'Connected. '.$models->count().' '.Str::plural('model', $models->count()).' available.', 'models' => $models->take(400)->all()];

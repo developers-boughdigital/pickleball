@@ -327,7 +327,7 @@ class VenueTest extends TestCase
         $this->assertCount(3, $rows);
         $this->assertTrue(ActivityLog::where('action', 'venue.exported')->exists());
 
-        // Importing the export changes nothing — do not report those rows as updated.
+        // Re-importing the export changes nothing, so no rows count as updated.
         $this->post('/admin/import', ['type' => 'venues', 'file' => new UploadedFile($path, 'venues.xlsx', null, null, true)])
             ->assertSessionHas('import', fn ($result) => $result['created'] === 0 && $result['updated'] === 0 && ! $result['errors'])
             ->assertSessionHas('status', 'Venues imported: 0 added, 0 updated. 1 in draft; 1 checked and ready to go live.');

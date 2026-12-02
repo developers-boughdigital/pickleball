@@ -16,20 +16,14 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
-/**
- * The public directory: an area page ("Pickleball in Victoria"), full club and
- * venue lists, the coach index, and a page per club and venue.
- *
- * Only published listings are shown (files/IMPORT_GUIDE.md, rule 3). Admins can
- * add ?drafts=1 to preview everything before it goes live.
- */
+/** Public directory pages. Admins can add ?drafts=1 to include unpublished listings. */
 class ExploreController extends Controller
 {
     private const PER_PAGE = 24;
 
     public function index(Request $request): RedirectResponse
     {
-        // Links from before the area page (/explore?tab=venues&q=…) went straight to a list.
+        // Old links like /explore?tab=venues&q=... went straight to a list.
         if ($request->hasAny(['tab', 'q', 'lat'])) {
             return redirect()->route($request->query('tab') === 'venues' ? 'explore.venues' : 'explore.clubs', $request->except('tab'));
         }
@@ -94,7 +88,7 @@ class ExploreController extends Controller
             'filters' => $filters,
             'near' => $near,
             'drafts' => $drafts,
-            // Real data while coaches are placeholders: clubs that say they coach.
+            // The coaches are placeholders for now, so show real clubs that offer coaching.
             'coachingClubs' => Club::query()->visible($drafts)
                 ->where('coaching_available', true)
                 ->when(! $near && $filters['where'], fn (Builder $query, string $where) => $query->search($where))
@@ -121,7 +115,7 @@ class ExploreController extends Controller
 
         $venue->load(['clubs' => fn ($query) => $query->visible($drafts)->orderByDesc('club_venue.is_primary')->orderBy('name')]);
 
-        // The weekly sessions of the clubs shown here, as dated sessions for the next two weeks, in the venue's time.
+        // Only sessions of the clubs shown, dated in the venue's time zone.
         $sessions = $venue->sessions()->active()->whereIn('club_id', $venue->clubs->modelKeys())
             ->orderBy('weekday')->orderBy('starts_at')->get()
             ->each(fn (ClubSession $session) => $session->setRelation('club', $venue->clubs->find($session->club_id)));
@@ -134,13 +128,12 @@ class ExploreController extends Controller
             'now' => $now,
             'upcoming' => ClubSession::occurrences($sessions, $now),
             'nearby' => $this->nearbyVenues($venue, $drafts),
-            // "Pickleball by state" at the foot of the page.
             'states' => Venue::query()->visible($drafts)->whereNotNull('state')
                 ->selectRaw('state, count(*) as total')->groupBy('state')->orderByDesc('total')->pluck('total', 'state'),
         ]);
     }
 
-    /** The three closest other venues, nearest first, each with its distance (distanceKm()). */
+    /** The three closest other venues, nearest first. */
     private function nearbyVenues(Venue $venue, bool $drafts): Collection
     {
         if ($venue->latitude === null || $venue->longitude === null) {
@@ -235,10 +228,7 @@ class ExploreController extends Controller
         return $query->orderBy('name')->paginate(self::PER_PAGE);
     }
 
-    /**
-     * Squared distance in "degrees", good enough to sort by and cheap enough to run
-     * anywhere (no trig in SQL). The view turns it into kilometres.
-     */
+    /** Squared distance in "degrees": fine for sorting and needs no trig in SQL. */
     private function distanceSql(array $near): string
     {
         $lat = (float) $near['lat'];
@@ -281,10 +271,7 @@ class ExploreController extends Controller
         return $request->string($key)->trim()->limit(100, '')->value() ?: null;
     }
 
-    /**
-     * The area the list filters describe. ?council=Banyule on its own is fine:
-     * the levels above it are filled from a listing or suburb that has it.
-     */
+    /** ?council=Banyule alone is fine: the missing levels above it come from a matching listing. */
     private function areaOf(array $filters): Area
     {
         ['state' => $state, 'city' => $city, 'council' => $council, 'suburb' => $suburb] = $filters;
@@ -301,10 +288,7 @@ class ExploreController extends Controller
         return Area::make($state, $city, $council, $suburb);
     }
 
-    /**
-     * The old ?state=VIC&area=Echuca links: the area could be a city, council or
-     * suburb, so look for a listing that has it.
-     */
+    /** Old ?state=VIC&area=Echuca links, where area could be a city, council or suburb. */
     private function legacyArea(Request $request): Area
     {
         $state = $this->state($request);
@@ -324,7 +308,7 @@ class ExploreController extends Controller
         return Area::make($state);
     }
 
-    /** The values of a multi-choice query parameter that are among $allowed's keys. */
+    /** Multi-choice query values, limited to $allowed's keys. */
     private function pick(Request $request, string $key, array $allowed): array
     {
         return array_values(array_intersect((array) $request->query($key), array_keys($allowed)));

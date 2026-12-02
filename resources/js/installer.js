@@ -1,7 +1,4 @@
-/**
- * First-run setup wizard. Each step is its own <form> so the browser's built-in
- * validation runs before we move on; the server re-validates everything on install.
- */
+// Each step is its own <form> so the browser validates it before moving on.
 const STEP_FOR_FIELD = { app_: 1, db_: 2, admin_: 3 };
 
 export default (config) => ({

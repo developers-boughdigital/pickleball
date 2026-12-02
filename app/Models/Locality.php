@@ -5,10 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 
-/**
- * A suburb and postcode with the council and city or region it belongs to.
- * See database/data/localities.csv and the localities:import command.
- */
+/** Suburb and postcode lookup, loaded by the localities:import command. */
 class Locality extends Model
 {
     protected $guarded = ['id'];
@@ -19,9 +16,8 @@ class Locality extends Model
     }
 
     /**
-     * City or region from the ABS SA4 name. Capital cities take in their whole
-     * metro area ("Melbourne - North East" is Melbourne); elsewhere the region
-     * name is kept, without a leading state name.
+     * From the ABS SA4 name. Capitals take in their metro area ("Melbourne - North East" is
+     * Melbourne); elsewhere the region name is kept, minus any leading state name.
      */
     public static function cityFor(string $state, ?string $sa4): ?string
     {
@@ -61,22 +57,19 @@ class Locality extends Model
             return $sa3 ?: null;
         }
 
-        // "Kingston (Vic.)" tells councils with the same name apart across states; the state is in the URL already.
+        // Drop the "(Vic.)" style suffix that separates same-named councils; the URL has the state.
         $lga = trim(preg_replace('/\s*\((?:ACT|NSW|NT|Qld|SA|Tas|Vic|WA)\.?\)$/i', '', (string) $lga));
 
         return $lga === '' || str_starts_with($lga, 'Unincorp') ? null : $lga;
     }
 
-    /** "ST HELENA" → "St Helena", "MCKINNON" → "McKinnon". */
+    /** Title case that handles Mc names: MCKINNON becomes McKinnon. */
     public static function suburbName(string $suburb): string
     {
         return preg_replace_callback('/\bMc(\p{Ll})/u', fn ($m) => 'Mc'.mb_strtoupper($m[1]), Str::title(mb_strtolower(trim($suburb))));
     }
 
-    /**
-     * Fills an empty city and council on a venue or club from its postcode and
-     * suburb. Never overwrites what someone typed. Returns whether it changed.
-     */
+    /** Never overwrites what someone typed. Returns whether anything changed. */
     public static function fillListing(Model $listing): bool
     {
         if (filled($listing->city) && filled($listing->council)) {
@@ -94,10 +87,7 @@ class Locality extends Model
         return $listing->isDirty(['city', 'council']);
     }
 
-    /**
-     * The locality for a listing: an exact suburb and postcode match, or failing
-     * that the most common council and city for the postcode.
-     */
+    /** Exact suburb and postcode match, else the most common council and city for the postcode. */
     public static function match(?string $postcode, ?string $suburb, ?string $state = null): ?self
     {
         if (blank($postcode)) {

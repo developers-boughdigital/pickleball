@@ -7,10 +7,7 @@ use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
-/**
- * A separate article studio is only for the roles the Platform admin picked
- * (System Settings). Each screen still checks its own Articles permission.
- */
+/** A separate studio is limited to the roles picked in System Settings. Screens still check their own permissions. */
 class EnsureStudioAccess
 {
     public function handle(Request $request, Closure $next): Response

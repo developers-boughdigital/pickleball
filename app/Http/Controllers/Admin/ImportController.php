@@ -20,13 +20,10 @@ use Illuminate\View\View;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
-/**
- * One place to load the directory import pack: venues.csv, then clubs.csv, then
- * club_venue.csv (the links use the venue and club refs).
- */
+/** Import venues and clubs before club_venue, since the links match on their refs. */
 class ImportController extends Controller
 {
-    /** type => [label, file in the pack, permission, importer]. */
+    /** type => [label, file name, permission, importer]. */
     public const TYPES = [
         'venues' => ['Venues', 'venues.csv', 'venues.import', VenueSpreadsheet::class],
         'clubs' => ['Clubs', 'clubs.csv', 'clubs.import', ClubSpreadsheet::class],

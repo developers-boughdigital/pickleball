@@ -1,7 +1,4 @@
-{{--
-    The uploaded logo from System Settings, or the design system's mark: the ball over the net.
-    The arc is white on the blue sidebar (on-dark), court blue anywhere else.
---}}
+{{-- Uploaded logo, or the default mark. onDark makes the arc white for the blue sidebar. --}}
 @props(['custom' => true, 'onDark' => false])
 
 @if ($custom && config('app.logo'))

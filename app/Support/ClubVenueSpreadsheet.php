@@ -8,12 +8,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * club_venue.csv from the directory import pack: which venues each club plays at,
- * with is_primary = 1 for its main venue. Import venues and clubs first; the
- * links use their refs.
- *
- * The file is the full list for every club it mentions, so a re-import also
- * removes links that are no longer in it. Clubs not in the file keep theirs.
+ * club_venue.csv. Import venues and clubs first, the links use their refs.
+ * It's the full list for each club it names, so a re-import drops links that are gone.
  */
 class ClubVenueSpreadsheet
 {
@@ -80,7 +76,7 @@ class ClubVenueSpreadsheet
                 $removed = $existing->diffKeys($sync)->count();
                 $updated = collect($sync)->filter(fn ($pivot, $id) => $existing->has($id) && $existing[$id] !== $pivot['is_primary'])->count();
 
-                // Same links and primary flags: leave the club alone so counts stay at zero.
+                // Nothing changed, so don't count the club.
                 if ($created === 0 && $removed === 0 && $updated === 0) {
                     continue;
                 }
@@ -97,7 +93,6 @@ class ClubVenueSpreadsheet
         return $result;
     }
 
-    /** Every link, by club then venue ref, in the same columns as the file. */
     public function export(string $format): void
     {
         DirectorySpreadsheet::write($format, self::COLUMNS, function (callable $add) {

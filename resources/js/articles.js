@@ -1,13 +1,8 @@
 import { visit } from './router';
 
-/**
- * The article editor form: the rich-text body with its toolbar, the HTML
- * view, the FAQ and sources lists, live counters, and the image preview.
- * The body's saved HTML lives in a <textarea x-ref="body">; if the editor
- * can't load, that textarea stays on screen and the article can still be edited.
- */
+// The body is kept in <textarea x-ref="body">, which stays usable if the editor fails to load.
 export const articleEditor = ({ title, metaTitle, metaText, image, faq, sources, uploadUrl, token }) => {
-    // Kept out of the component on purpose: Alpine would wrap the editor in proxies and break it.
+    // Outside the component: Alpine's proxies break the editor.
     let editor = null;
 
     const upload = async (file) => {
@@ -22,7 +17,7 @@ export const articleEditor = ({ title, metaTitle, metaText, image, faq, sources,
     return {
         dirty: false,
         ready: false,
-        mode: 'visual', // or 'html', the code view for embeds
+        mode: 'visual', // or 'html'
         html: '',
         title: title ?? '',
         metaTitle: metaTitle ?? '',
@@ -52,7 +47,7 @@ export const articleEditor = ({ title, metaTitle, metaText, image, faq, sources,
                 });
                 this.words = editor.words();
                 this.ready = true;
-                // Loading the editor tidies the HTML, which counts as an edit; it isn't one.
+                // Mounting tidies the HTML, which shouldn't count as an edit.
                 this.$nextTick(() => (this.dirty = false));
             } catch {
                 // Leave the plain textarea in place.
@@ -72,7 +67,6 @@ export const articleEditor = ({ title, metaTitle, metaText, image, faq, sources,
             editor?.link();
         },
 
-        // Visual and HTML: the HTML view is for pasting embed code or checking the markup.
         toggleMode() {
             if (!editor) return;
             if (this.mode === 'visual') {
@@ -159,14 +153,12 @@ export const articleEditor = ({ title, metaTitle, metaText, image, faq, sources,
             this.dirty = true;
         },
 
-        // Hides tags that don't match what's typed in the filter box.
         tagMatches(path) {
             return !this.tagFilter || path.toLowerCase().includes(this.tagFilter.toLowerCase());
         },
     };
 };
 
-/** The library's tick boxes and bulk-action bar. */
 export const articleLibrary = (ids) => ({
     selected: [],
     ids: ids.map(String),
@@ -177,7 +169,6 @@ export const articleLibrary = (ids) => ({
     },
 });
 
-/** Categories: drag a row up or down to change the menu order, then save it. */
 export const categoryOrder = () => ({
     dragging: null,
     changed: false,
@@ -200,7 +191,7 @@ export const categoryOrder = () => ({
         this.dragging = null;
     },
 
-    // Keyboard and touch: the arrow buttons move a row past its neighbour at the same level.
+    // Arrow buttons for keyboard and touch, where drag and drop doesn't work.
     step(button, direction) {
         const row = button.closest('[data-id]');
         let other = direction < 0 ? row.previousElementSibling : row.nextElementSibling;
@@ -218,10 +209,7 @@ export const categoryOrder = () => ({
     },
 });
 
-/**
- * "Claude is writing": posts to the write URL and shows the draft arriving.
- * The server sends one JSON object per line: {type: status|text|error|done, text}.
- */
+// The server streams one JSON object per line: { type: status|text|error|done, text }.
 export const draftWriter = ({ url, token, auto }) => {
     let request = null;
 
@@ -241,7 +229,7 @@ export const draftWriter = ({ url, token, auto }) => {
         destroy() {
             clearInterval(this.timer);
             clearTimeout(this.recheck);
-            // Only stops listening. The server finishes the draft and saves it regardless.
+            // Only stops listening; the server still finishes and saves the draft.
             request?.abort();
         },
 
@@ -249,7 +237,7 @@ export const draftWriter = ({ url, token, auto }) => {
             return this.text.match(/^TITLE:[ \t]*(.+)$/m)?.[1] ?? '';
         },
 
-        // The article itself is everything after the "---" line.
+        // Everything after the "---" line.
         get article() {
             const start = this.text.search(/\n-{3,}[ \t]*\n/);
             return start === -1 ? '' : this.text.slice(start).replace(/^\n-+[ \t]*\n/, '');
@@ -273,7 +261,7 @@ export const draftWriter = ({ url, token, auto }) => {
                     signal: request.signal,
                 });
 
-                // Another tab got there first: just wait for it.
+                // Another tab is already writing it.
                 if (response.status === 409) {
                     this.state = 'watching';
                     return this.checkBackSoon();
@@ -294,7 +282,7 @@ export const draftWriter = ({ url, token, auto }) => {
                     lines.filter(Boolean).forEach((line) => this.handle(JSON.parse(line)));
                 }
 
-                // The stream ended without "done" or "error": the server was cut off.
+                // Ended without "done" or "error", so the server was cut off.
                 if (this.state !== 'failed' && this.state !== 'done') {
                     this.fail('The connection closed before the draft was finished. Open the article again in a minute: it may have been saved.');
                 }

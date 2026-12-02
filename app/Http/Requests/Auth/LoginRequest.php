@@ -15,8 +15,6 @@ use Illuminate\Validation\ValidationException;
 class LoginRequest extends FormRequest
 {
     /**
-     * Get the validation rules that apply to the request.
-     *
      * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
@@ -28,7 +26,7 @@ class LoginRequest extends FormRequest
     }
 
     /**
-     * Attempt to authenticate, allowing 5 failed attempts per email/IP before locking out.
+     * Locks out after 5 failed attempts per email and IP.
      *
      * @throws ValidationException
      */
@@ -55,10 +53,7 @@ class LoginRequest extends FormRequest
         RateLimiter::clear($this->throttleKey());
     }
 
-    /**
-     * Attribute the attempt to the account when the email exists, otherwise
-     * keep the email that was typed so repeated guesses are still visible.
-     */
+    /** Logged against the account if it exists, and always with the typed email so repeated guesses show up. */
     private function logFailure(string $action, string $description): void
     {
         $email = Str::lower($this->string('email'));

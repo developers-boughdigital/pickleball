@@ -1,22 +1,10 @@
-/**
- * Small client-side navigation for the admin area and the public site.
- *
- * Links and GET forms are fetched in the background, and every element marked
- * with [data-swap] is replaced by the element with the same id in the response.
- * The rest of the layout (sidebar shell, header, open dropdowns) stays put.
- * Moving between layouts (<body data-layout>, e.g. site → admin) loads the page
- * normally, since the two share no regions.
- */
+// Swaps each [data-swap] region for the element with the same id in the fetched page.
+// Crossing layouts (<body data-layout>) does a full load, since they share no regions.
 import Alpine from 'alpinejs';
 
 let controller = null;
 
-/*
- * Pages fetched ahead, when the pointer rests on a link, a finger touches it or the
- * mouse button goes down, so the click usually finds the page already here.
- * Every page link on the public site, and links marked [data-prefetch] elsewhere.
- * URL => { at, page: Promise<{ html, url, redirected } | null> }. Kept 30 seconds.
- */
+// url: { at, page: Promise<{ html, url, redirected } | null> }
 const prefetched = new Map();
 const PREFETCH_FOR = 30_000;
 
@@ -37,24 +25,20 @@ export function prefetch(url) {
         if (Date.now() - at >= PREFETCH_FOR) prefetched.delete(old);
     }
 
-    // "Purpose: prefetch" tells Laravel not to note it as the last page visited (StartSession).
-    // A failed prefetch just means the click fetches it again.
+    // "Purpose: prefetch" stops Laravel's StartSession from saving it as the previous URL.
     prefetched.set(key, { at: Date.now(), page: load(key, {}, { Purpose: 'prefetch' }).catch(() => null) });
 }
 
-/** Links worth fetching ahead: a page on this site, opened in place by visit(). */
 function prefetchable(link) {
     if (!link || link.origin !== location.origin || !/^https?:$/.test(link.protocol)) return false;
     if (link.target === '_blank' || link.hasAttribute('download') || link.hasAttribute('data-reload') || link.hasAttribute('data-no-prefetch')) return false;
-    // Signing in with Google leaves the site. Pages behind a login would make Laravel remember
-    // them as where to go after signing in, even if the visitor never clicked. The page you're on is already here.
+    // Google sign-in leaves the site, and prefetching a guarded page would set Laravel's intended URL.
     if (/^\/(auth|claim|manage|account|dashboard|admin)(\/|$)/.test(link.pathname)) return false;
     if (link.pathname === location.pathname && link.search === location.search) return false;
 
     return document.body.dataset.layout === 'site' || link.hasAttribute('data-prefetch');
 }
 
-/** The prefetched page for a GET, if there's a fresh one. */
 function takePrefetched(url) {
     const hit = prefetched.get(url.href);
     prefetched.delete(url.href);
@@ -65,8 +49,7 @@ function takePrefetched(url) {
 /**
  * @param {string|URL} url
  * @param {{ push?: boolean, method?: string, body?: FormData, fallback?: () => void }} options
- *   fallback runs when a non-GET request can't be shown in place (e.g. a 419
- *   or 500 page), so the browser can submit the form for real instead.
+ *   fallback submits the form for real when a non-GET response can't be swapped in (e.g. a 419).
  */
 export async function visit(url, { push = true, method = 'GET', body = null, fallback = null, keepInView = null, instant = false } = {}) {
     controller?.abort();
@@ -75,8 +58,7 @@ export async function visit(url, { push = true, method = 'GET', body = null, fal
     const target = new URL(url, location.href);
     const fullLoad = fallback ?? (() => location.assign(target));
 
-    // Only show the progress bar if the request is noticeably slow, or straight away
-    // for a click that should feel instant (the place tabs).
+    // Fast responses shouldn't flash the progress bar.
     const showLoading = setTimeout(() => (Alpine.store('nav').loading = true), instant ? 0 : 150);
 
     // Saving something can change any page, so pages fetched ahead are out of date.
@@ -89,11 +71,8 @@ export async function visit(url, { push = true, method = 'GET', body = null, fal
         if (current !== controller) return;
         const doc = new DOMParser().parseFromString(response.html, 'text/html');
 
-        // We ended up in another layout (e.g. logged out, or the session
-        // expired and we got the login page), so load that page normally. A
-        // GET or a redirect is safe to repeat as a GET; anything else isn't.
-        // Also when the page comes with a newer build of the scripts and styles
-        // (after an `npm run build` or a deploy), so an open tab doesn't keep running old code.
+        // Another layout (e.g. the session expired and we got the login page) or a newer build:
+        // load it for real. Only a GET or a redirect is safe to repeat as a GET.
         if (!doc.querySelector('[data-swap]') || doc.body.dataset.layout !== document.body.dataset.layout || isNewBuild(doc)) {
             if (method === 'GET' || response.redirected) location.assign(response.url);
             else fullLoad();
@@ -102,7 +81,7 @@ export async function visit(url, { push = true, method = 'GET', body = null, fal
 
         const samePath = new URL(response.url).pathname === location.pathname;
 
-        // Tabs and the like: note where the element is on screen, to put it back there.
+        // Keep this element at the same spot on screen (used by tabs).
         const anchor = keepInView && document.getElementById(keepInView);
         const anchorTop = anchor?.getBoundingClientRect().top;
 
@@ -143,14 +122,12 @@ export function start() {
         if (!link || !shouldHandle(link, event)) return;
 
         event.preventDefault();
-        // Show the click took at once (styled by [data-pending]) and start the loading bar;
-        // the fresh page clears it.
+        // [data-pending] shows the click registered until the new page arrives.
         link.setAttribute('data-pending', '');
         visit(link.href, { keepInView: link.dataset.keepScroll || null, instant: true });
     });
 
-    // Fetch ahead: after a short rest of the pointer (not every link it crosses),
-    // at once when a button goes down, on touch or on keyboard focus.
+    // A short delay on mouse hover so we don't fetch every link the pointer crosses.
     let resting = null;
     const ahead = (event, wait) => {
         const link = event.target.closest?.('a[href]');
@@ -173,14 +150,12 @@ export function start() {
         event.preventDefault();
 
         if (form.method.toLowerCase() === 'get') {
-            // Filters: the loading bar starts at once, so a change is seen to be working.
             visit(formUrl(form), { instant: true });
             return;
         }
 
-        // POST, with Laravel's _method field carrying PUT/DELETE. Laravel answers
-        // with a redirect, which fetch follows, so we swap in the page it lands on.
-        // getAttribute, not form.action: a field named "action" in the form would shadow the property.
+        // _method carries PUT/DELETE, and fetch follows Laravel's redirect.
+        // getAttribute, not form.action: a field named "action" would shadow the property.
         visit(form.getAttribute('action') || location.href, {
             method: 'POST',
             body: new FormData(form, event.submitter),
@@ -206,15 +181,14 @@ function shouldHandle(link, event) {
     );
 }
 
-// The built files in <head>; their names change with every build.
+// Built file names change with every build.
 function assets(doc) {
     return [...doc.head.querySelectorAll('script[src], link[rel="stylesheet"]')]
         .map((el) => new URL(el.getAttribute('src') ?? el.getAttribute('href'), location.href).pathname)
         .filter((path) => path.includes('/build/'));
 }
 
-// A file the new page asks for that this tab doesn't have. Only that way round:
-// this tab can have more, from code loaded on demand (the map adds its own styles).
+// One-way check: this tab can have extra files loaded on demand (the map's CSS).
 function isNewBuild(doc) {
     const loaded = assets(document);
 

@@ -1,8 +1,4 @@
-{{--
-    The logo in the header and footer: the ball over the net, and the name stacked
-    one word a line ("the / dink / circle"), as in the Narrandjeri venue page design.
-    A one-word name such as "PickleBall" is split at its capitals.
---}}
+{{-- The name is stacked one word a line; a one-word name like "PickleBall" is split at its capitals. --}}
 @props(['dark' => false])
 
 @php
@@ -11,7 +7,7 @@
         $words = preg_split('/(?<=[a-z])(?=[A-Z])/', $words[0]);
     }
     $words = array_map('mb_strtolower', $words);
-    // The last word is the darkest, the one before it carries the colour, and any before that are small.
+    // Last word darkest, the one before it coloured, any earlier ones small.
     $last = array_pop($words);
     $middle = array_pop($words);
     $small = implode(' ', $words);

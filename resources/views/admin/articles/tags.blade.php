@@ -1,4 +1,3 @@
-{{-- Tags: the groups on the left, the group's tags as a tree in the middle, the picked tag's settings on the right. --}}
 @php
     use App\Models\ArticleTag;
 

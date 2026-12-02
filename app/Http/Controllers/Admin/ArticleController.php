@@ -29,14 +29,7 @@ use Illuminate\View\View;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
-/**
- * The article studio, to the client's nine screens: the library, new article
- * with Claude, review and publish, scheduling (one article, many at once, or
- * the launch batch), editing a published article, history, and the bin.
- *
- * Writers save and send for review; publishing, scheduling and the bin need
- * articles.publish and articles.delete.
- */
+/** Writers save and send for review; publishing, scheduling and the bin need articles.publish/delete. */
 class ArticleController extends Controller implements HasMiddleware
 {
     /** Library tabs => label. "bin" lists deleted articles. */
@@ -86,7 +79,6 @@ class ArticleController extends Controller implements HasMiddleware
         ]);
     }
 
-    /** "Add article": the editor, empty. */
     public function create(Request $request): View
     {
         $plan = $this->openPlan($request);
@@ -103,7 +95,6 @@ class ArticleController extends Controller implements HasMiddleware
         return $this->save($request, new Article(['status' => 'draft', 'author_id' => $request->user()->id]));
     }
 
-    /** "New article with Claude". */
     public function claude(Request $request): View
     {
         return view('admin.articles.claude', [
@@ -164,10 +155,7 @@ class ArticleController extends Controller implements HasMiddleware
         ]);
     }
 
-    /**
-     * Have Claude write the draft, sending progress to the browser line by line
-     * (one JSON object per line) so the editor watches it being written.
-     */
+    /** Streams progress as NDJSON so the editor can show the draft as it's written. */
     public function write(Request $request, Article $article, DraftWriter $writer): StreamedResponse|JsonResponse
     {
         // Claim the job in one query, so a second tab or a double click can't start a second draft.
@@ -199,12 +187,12 @@ class ArticleController extends Controller implements HasMiddleware
         }, 200, [
             'Content-Type' => 'application/x-ndjson',
             'Cache-Control' => 'no-cache, no-transform',
-            // Tells nginx not to hold the lines back until the end.
+            // Otherwise nginx buffers the whole stream.
             'X-Accel-Buffering' => 'no',
         ]);
     }
 
-    /** Change what Claude is asked for and have it write (or rewrite) the draft. */
+    /** Update the brief and queue a fresh draft. */
     public function brief(Request $request, Article $article): RedirectResponse
     {
         if ($article->writing_status === 'writing' && ! $article->writingStalled()) {
@@ -226,7 +214,6 @@ class ArticleController extends Controller implements HasMiddleware
         return $this->save($request, $article);
     }
 
-    /** Adding and editing are the same form, so they share the one save: validate, clean, then save, send for review, publish or schedule. */
     private function save(Request $request, Article $article): RedirectResponse
     {
         $adding = ! $article->exists;
@@ -283,7 +270,7 @@ class ArticleController extends Controller implements HasMiddleware
         if (in_array($action, ['publish', 'schedule', 'unpublish'])) {
             abort_unless($request->user()->can('articles.publish'), 403);
         }
-        // Writers draft only (brief: "Writer (draft only)"): what's live or scheduled is an editor's to change.
+        // Writers can't touch anything live or scheduled.
         if (! $adding && in_array($article->status, ['published', 'scheduled']) && ! $request->user()->can('articles.publish')) {
             throw ValidationException::withMessages(['intent' => 'This article is live or scheduled, so only an editor can change it.']);
         }
@@ -344,7 +331,7 @@ class ArticleController extends Controller implements HasMiddleware
             },
         };
 
-        // Saved by hand, so a failed attempt by Claude is old news.
+        // Saved by hand, so any failed Claude attempt no longer matters.
         if ($article->writing_status === 'failed') {
             $article->fill(['writing_status' => null, 'writing_error' => null]);
         }
@@ -354,7 +341,6 @@ class ArticleController extends Controller implements HasMiddleware
         $article->extraCategories()->sync(collect($data['extra_categories'] ?? [])->reject(fn ($id) => (int) $id === (int) $article->article_category_id)->all());
         $article->keepRevision($note, $request->user());
 
-        // Started from a calendar row: tie the two together.
         if ($adding && ($data['plan_id'] ?? null)) {
             EditorialPlan::whereKey($data['plan_id'])->update(['article_id' => $article->id]);
         }
@@ -365,7 +351,7 @@ class ArticleController extends Controller implements HasMiddleware
         return redirect()->route('admin.articles.edit', $article)->with('status', $message);
     }
 
-    /** "Move to bin". It can be brought back from the Bin tab. */
+    /** Soft delete, restorable from the Bin tab. */
     public function destroy(Article $article): RedirectResponse
     {
         $article->delete();
@@ -395,7 +381,6 @@ class ArticleController extends Controller implements HasMiddleware
         return back()->with('status', 'Deleted for good.');
     }
 
-    /** The library's bulk actions: change category, add tags, schedule, or move to the bin. */
     public function bulk(Request $request): RedirectResponse
     {
         $data = $request->validate([
@@ -425,7 +410,7 @@ class ArticleController extends Controller implements HasMiddleware
             };
 
             if ($data['bulk'] === 'schedule') {
-                // Only finished work is scheduled; an empty draft or one Claude is still writing stays as it is.
+                // Skip empty drafts, ones Claude is still writing, and anything already live.
                 if (blank(strip_tags((string) $article->body, '<img>')) || $article->isBeingWritten() || $article->isLive()) {
                     $skipped++;
 
@@ -447,7 +432,7 @@ class ArticleController extends Controller implements HasMiddleware
             .($skipped ? " {$skipped} skipped: empty, still being written, or already live." : ''));
     }
 
-    /** Sets when the launch batch goes live; every article in it is scheduled for that moment. */
+    /** Moves every article in the launch batch to the new time. */
     public function launch(Request $request): RedirectResponse
     {
         $at = Carbon::parse($request->validate(['launch_at' => ['required', 'date', 'after:now']], ['launch_at.after' => 'The launch time has to be in the future.'], ['launch_at' => 'launch time'])['launch_at']);
@@ -459,7 +444,7 @@ class ArticleController extends Controller implements HasMiddleware
         return back()->with('status', "{$count} ".Str::plural('article', $count).' will go live '.$at->format('D j M Y, g:i a').'.');
     }
 
-    /** Images dropped or pasted into the editor: resized, saved as WebP, and the address sent back. */
+    /** Editor image uploads, resized and saved as WebP. */
     public function uploadImage(Request $request): JsonResponse
     {
         $request->validate(['image' => ['required', 'image', 'mimes:png,jpg,jpeg,webp,gif', 'max:8192']]);
@@ -473,7 +458,6 @@ class ArticleController extends Controller implements HasMiddleware
         return response()->json(['url' => '/'.$path]);
     }
 
-    /** Articles › Studio settings: shortcode switches, banned words, and the launch time. */
     public function settings(): View
     {
         return view('admin.articles.settings', [
@@ -525,7 +509,6 @@ class ArticleController extends Controller implements HasMiddleware
             ->with('status', 'Restored.'.($article->isLive() ? ' The article is live, so readers see this version now.' : ''));
     }
 
-    /** The library query for a set of filters. */
     private function filtered(array $filters): Builder
     {
         $search = $filters['search'] ? '%'.Str::lower($filters['search']).'%' : null;
@@ -546,13 +529,12 @@ class ArticleController extends Controller implements HasMiddleware
                 ->orWhereRaw('lower(primary_keyword) like ?', [$search])));
     }
 
-    /** A calendar row that hasn't been written yet, when the page was opened from its "Create article" button. */
+    /** The calendar row behind a "Create article" link, if it's still unwritten. */
     private function openPlan(Request $request): ?EditorialPlan
     {
         return $request->integer('plan') ? EditorialPlan::whereNull('article_id')->find($request->integer('plan')) : null;
     }
 
-    /** What the editor needs besides the article itself. */
     private function editorData(): array
     {
         return [

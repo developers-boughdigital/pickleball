@@ -1,5 +1,4 @@
-// The rich-text editor for article bodies. Loaded only on the article editor
-// page (see articles.js), so the rest of the admin doesn't carry its weight.
+// Imported on demand by articles.js so the rest of the admin doesn't load Tiptap.
 import { Editor } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
 import Placeholder from '@tiptap/extension-placeholder';
@@ -13,12 +12,8 @@ const escapeHtml = (text) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').r
 export const youtubeId = (text) =>
     (text.match(/(?:youtube(?:-nocookie)?\.com\/(?:embed\/|watch\?(?:.*&)?v=|shorts\/|live\/)|youtu\.be\/)([\w-]{11})/i) || [])[1] ?? null;
 
-/**
- * Word and Google Docs keep YouTube's embed code as plain text in a paragraph
- * (the client's court dimensions article does, with a Word bookmark in front).
- * Turn each of those into the video, so it shows in the editor straight away,
- * not only after saving. The server does the same when it cleans the body.
- */
+// Word and Google Docs paste YouTube embed code as plain text in a paragraph. Turn it into
+// the video so it shows before saving; the server does the same when it cleans the body.
 export const videosFromText = (html) => {
     if (!html || !html.includes('&lt;iframe')) return html;
 
@@ -37,8 +32,7 @@ export const videosFromText = (html) => {
     return doc.body.innerHTML;
 };
 
-// The YouTube block reads its own saved form; this also reads YouTube's own
-// "Embed" code (a bare iframe), so pasting that shows the video straight away.
+// Also accept YouTube's bare iframe embed code, not just the block's own saved markup.
 const Video = Youtube.extend({
     parseHTML() {
         return [
@@ -50,14 +44,14 @@ const Video = Youtube.extend({
 }).configure({ nocookie: true, width: 640, height: 360, HTMLAttributes: { class: 'article-video' } });
 
 /**
- * @param {HTMLElement} element where the editor goes
- * @param {string} html the saved body
+ * @param {HTMLElement} element
+ * @param {string} html
  * @param {{ onChange: (html: string, words: number) => void, onMove: () => void, upload: (file: File) => Promise<string> }} hooks
  */
 export function mountEditor(element, html, { onChange, onMove, upload }) {
     let editor;
 
-    // Images dropped or pasted in are uploaded first (resized and saved as WebP), then placed.
+    // Dropped or pasted images are uploaded before they're placed.
     const insertFiles = (files, position) => {
         const images = [...files].filter((file) => file.type.startsWith('image/'));
         images.forEach(async (file) => {
@@ -98,7 +92,7 @@ export function mountEditor(element, html, { onChange, onMove, upload }) {
             handlePaste: (view, event) => {
                 if (event.clipboardData?.files?.length && insertFiles(event.clipboardData.files)) return true;
 
-                // YouTube's embed code pasted as text becomes the video itself.
+                // Embed code pasted as text becomes the video.
                 const text = event.clipboardData?.getData('text/plain') ?? '';
                 const id = /^\s*<iframe[\s\S]*<\/iframe>\s*$/i.test(text) ? youtubeId(text) : null;
                 if (id) {
@@ -183,7 +177,7 @@ export function mountEditor(element, html, { onChange, onMove, upload }) {
 
         uploadImages: (files) => insertFiles(files),
 
-        // Each line becomes its own paragraph, which is how the site expects a shortcode.
+        // Shortcodes have to sit in their own paragraph.
         insertLines(lines) {
             editor.chain().focus().insertContent(lines.map((line) => `<p>${escapeHtml(line)}</p>`).join('')).run();
         },

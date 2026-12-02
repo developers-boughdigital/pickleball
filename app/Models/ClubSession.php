@@ -9,10 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Collection;
 
-/**
- * One of a club's regular weekly sessions at a venue. The venue page turns these
- * into dated sessions for the next two weeks (occurrences()).
- */
+/** A club's regular weekly session at a venue. */
 class ClubSession extends Model
 {
     use HasUuids;
@@ -63,7 +60,6 @@ class ClubSession extends Model
         return self::minutes($this->ends_at);
     }
 
-    /** "10am to 12pm" */
     public function timeRange(): string
     {
         return self::clock($this->startMinute()).' to '.self::clock($this->endMinute());
@@ -78,7 +74,7 @@ class ClubSession extends Model
         return ($hour % 12 ?: 12).($minute ? ':'.str_pad((string) $minute, 2, '0', STR_PAD_LEFT) : '').($hour < 12 ? 'am' : 'pm');
     }
 
-    /** The level keys it suits, in order; every level when none are picked. */
+    /** No levels picked means it suits every level. */
     public function levelKeys(): array
     {
         $picked = array_values(array_intersect(array_keys(Club::LEVELS), $this->levels ?? []));
@@ -111,8 +107,7 @@ class ClubSession extends Model
     }
 
     /**
-     * The dated sessions from today for $days days, in time order, in the venue's
-     * time zone. Today's that have ended are kept, marked past, for the week chart.
+     * Today's sessions that have already ended are kept but marked past, for the week chart.
      *
      * @param  Collection<int, self>  $sessions
      * @return Collection<int, object{session: self, date: CarbonImmutable, day: int, past: bool}>

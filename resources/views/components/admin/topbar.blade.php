@@ -2,10 +2,7 @@
 
 @php($user = auth()->user())
 
-{{--
-    Phones: the design's blue bar, logo, page name and a menu button on the right.
-    Tablets and up: a white bar with the menu toggle, breadcrumb, search, notices and the account menu.
---}}
+{{-- Blue bar on phones; white bar with breadcrumb, search and account menu from md up. --}}
 <header class="sticky top-0 z-20 flex h-14 items-center gap-2 bg-court-deep px-3 text-white md:border-b md:border-line md:bg-white md:px-4 md:text-navy lg:px-6">
     <button
         type="button"

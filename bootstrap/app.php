@@ -32,9 +32,8 @@ $app = Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        // An expired form on the sign-in pages (left open too long, submitted twice,
-        // or signed in from another tab) shouldn't end on a bare 419 page.
-        // Laravel has already turned the TokenMismatchException into a 419 here.
+        // An expired sign-in form shouldn't end on a bare 419 page. By this point
+        // Laravel has already turned the TokenMismatchException into an HttpException.
         $exceptions->render(function (HttpException $e, Request $request) {
             if (! $e->getPrevious() instanceof TokenMismatchException || ! $request->is('login', 'register', 'logout')) {
                 return null;
@@ -54,7 +53,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
         });
     })->create();
 
-// The web root is public_html (shared hosting convention) instead of public.
+// Shared hosting serves public_html, not public.
 $app->usePublicPath($app->basePath('public_html'));
 
 return $app;

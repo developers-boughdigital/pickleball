@@ -1,4 +1,3 @@
-{{-- A form screen's title with its icon in a court-blue tile. --}}
 @props(['icon' => null])
 
 <div class="flex items-center gap-3">

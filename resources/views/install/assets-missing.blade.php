@@ -1,4 +1,4 @@
-{{-- Shown by the installer when the front-end hasn't been built yet, so it can't use @vite. --}}
+{{-- Shown by the installer when the front-end hasn't been built yet, so it can't use Vite. --}}
 <!DOCTYPE html>
 <html lang="en">
 <head>

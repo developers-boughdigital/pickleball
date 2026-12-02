@@ -4,5 +4,5 @@ namespace App\Support\Articles;
 
 use RuntimeException;
 
-/** A draft could not be written, for a reason worth showing the editor as it is. */
+/** The message is shown to the editor as is. */
 class DraftFailed extends RuntimeException {}

@@ -76,7 +76,7 @@
                 @endforelse
             </section>
 
-            {{-- Weekly sessions: the venue pages build "Next sessions" and "Week at a glance" from these. --}}
+            {{-- Weekly sessions: the venue pages build their schedules from these. --}}
             <section id="sessions" class="card scroll-mt-4 p-3 sm:p-4" x-data="{ adding: @js(old('session_form') === 'new') }">
                 <div class="mb-3 flex items-center justify-between gap-3">
                     <h2 class="font-display text-lg leading-6 font-bold">Weekly sessions <span class="font-normal text-muted">({{ $club->sessions->count() }})</span></h2>

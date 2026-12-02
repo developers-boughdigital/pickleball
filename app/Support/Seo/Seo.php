@@ -4,14 +4,10 @@ namespace App\Support\Seo;
 
 use App\Models\PageMeta;
 
-/**
- * What the public layout puts in <head>: the title and description (an
- * override from Admin › SEO wins over what the page writes from its data),
- * canonical, robots, Open Graph and the JSON-LD graph.
- */
+/** Head tags for the public layout. A PageMeta override beats the page's own title and description. */
 final class Seo
 {
-    /** 1200×630 share image used when a page has none of its own. */
+    /** 1200x630 share image for pages without their own. */
     public const DEFAULT_IMAGE = 'images/og-default.png';
 
     public const FALLBACK_DESCRIPTION = 'Find pickleball clubs, courts and coaches across Australia: sessions, levels, fees and where to play.';
@@ -53,7 +49,6 @@ final class Seo
         $this->image = $image ?: asset(self::DEFAULT_IMAGE);
     }
 
-    /** One JSON-LD document for the whole page. */
     public function jsonLd(): string
     {
         $about = $this->schema[0]['@id'] ?? null;

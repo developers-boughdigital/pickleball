@@ -4,11 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-/**
- * Editable search titles and descriptions. Venues and clubs carry their own;
- * page_meta overrides any other page by its path (/, /play/vic, …). Empty means
- * the site writes one from the page's data.
- */
+// page_meta overrides any other page by path. Empty fields fall back to generated text.
 return new class extends Migration
 {
     public function up(): void

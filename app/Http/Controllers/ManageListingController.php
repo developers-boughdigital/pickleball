@@ -13,11 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\View\View;
 
-/**
- * The club admin's or venue manager's editor for their own listing, after an
- * approved claim. Just the public details; the name, address, location and
- * publishing stay with the platform team. The full club area is plan step 15.
- */
+/** Owners edit their listing's public details; name, address and publishing stay with admins. */
 class ManageListingController extends Controller
 {
     use FindsListing;

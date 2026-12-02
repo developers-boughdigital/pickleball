@@ -6,12 +6,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
-/*
- * The create_venues migration was rewritten after it had already run on some
- * servers (code/address/attributes/price_per_hour → ref/street_address/…).
- * This brings an old venues table up to the directory import schema without
- * requiring direct DB access. Safe to run where the table is already current.
- */
+// create_venues was rewritten after it had already run on some servers. This upgrades an
+// old venues table in place, and does nothing where the table is already current.
 return new class extends Migration
 {
     public function up(): void
@@ -142,10 +138,7 @@ return new class extends Migration
         });
     }
 
-    /**
-     * Old schema used status for the VA check ("To check"). New schema splits
-     * that into record_status and a publishing status (draft/published).
-     */
+    // The old status held the data check ("To check"); that's record_status now.
     private function splitLegacyStatus(): void
     {
         if (! Schema::hasColumn('venues', 'record_status') || ! Schema::hasColumn('venues', 'status')) {

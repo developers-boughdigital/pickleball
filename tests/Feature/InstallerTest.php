@@ -18,8 +18,7 @@ class InstallerTest extends TestCase
 
         $this->app->forgetInstance(Installer::class);
 
-        // Point Laravel at an empty folder so the app looks uninstalled, without
-        // touching the real .env.
+        // An empty env folder makes the app look uninstalled without touching the real .env.
         $this->dir = storage_path('framework/testing/installer-'.uniqid());
         File::ensureDirectoryExists($this->dir);
         $this->app->useEnvironmentPath($this->dir);
