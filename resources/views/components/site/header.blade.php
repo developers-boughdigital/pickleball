@@ -25,9 +25,8 @@
         <nav id="site-nav" data-swap aria-label="Main" class="hidden flex-1 gap-1 min-[1061px]:flex">
             @foreach ($nav as $label => [$href, $active])
                 <a href="{{ $href }}" @class([
-                    'px-3 py-2 font-bold text-navy no-underline',
-                    'rounded-none shadow-[inset_0_-3px_0_var(--color-court)]' => $active,
-                    'rounded-lg hover:bg-court-soft' => ! $active,
+                    'px-3 py-2 font-bold text-navy no-underline hover:shadow-[inset_0_-3px_0_var(--color-court)]',
+                    'shadow-[inset_0_-3px_0_var(--color-court)]' => $active,
                 ]) @if ($active) aria-current="page" @endif>{{ $label }}</a>
             @endforeach
         </nav>
@@ -55,12 +54,11 @@
         <nav aria-label="Main" class="site-wrap grid gap-1 py-3">
             @foreach ($nav as $label => [$href, $active])
                 <a href="{{ $href }}" @class([
-                    'rounded-lg px-3 py-3 text-lg font-bold no-underline',
-                    'bg-court-soft text-court-deep' => $active,
-                    'text-navy hover:bg-court-soft' => ! $active,
+                    'justify-self-start px-3 py-3 text-lg font-bold text-navy no-underline hover:shadow-[inset_0_-3px_0_var(--color-court)]',
+                    'shadow-[inset_0_-3px_0_var(--color-court)]' => $active,
                 ]) @if ($active) aria-current="page" @endif>{{ $label }}</a>
             @endforeach
-            <a href="{{ $forClubs }}" class="rounded-lg px-3 py-3 text-lg font-bold text-navy no-underline hover:bg-court-soft">For clubs</a>
+            <a href="{{ $forClubs }}" class="justify-self-start px-3 py-3 text-lg font-bold text-navy no-underline hover:shadow-[inset_0_-3px_0_var(--color-court)]">For clubs</a>
             <div class="mt-2 flex flex-wrap gap-2 border-t border-line pt-4 pb-1">
                 @auth
                     @if (auth()->user()->isStaff())
