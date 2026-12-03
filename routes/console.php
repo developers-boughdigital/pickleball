@@ -36,6 +36,18 @@ Artisan::command('views:warm', function () {
     $this->info("{$count} views compiled and read.");
 })->purpose('Compile every view ahead of time and let the virus scanner check them');
 
+Artisan::command('articles:demo {--remove : Take the demo articles out again}', function () {
+    if ($this->option('remove')) {
+        $this->info(\Database\Seeders\DemoArticlesSeeder::remove().' demo articles removed.');
+
+        return;
+    }
+
+    $this->info('Adding demo articles (downloading photos, about a minute)...');
+    $this->callSilent('db:seed', ['--class' => \Database\Seeders\DemoArticlesSeeder::class, '--force' => true]);
+    $this->info(\App\Models\Article::where('calendar_id', 'like', 'ED-9%')->count().' demo articles added, with calendar plans.');
+})->purpose('Add demo articles with photos and dates, for trying the list, paging and calendar');
+
 Artisan::command('directory:fill-locations', function () {
     $filled = \App\Support\Geography::fillDirectory();
     $this->info("Filled city and council on {$filled['venues']} venues and {$filled['clubs']} clubs.");

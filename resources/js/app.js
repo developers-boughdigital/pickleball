@@ -37,6 +37,31 @@ Alpine.data('publishing', (page) => ({
     },
 }));
 
+// The article list's "Load more": appends the next page's cards in place. The link
+// is a real next-page link, so it still works if this fails or JS is off.
+Alpine.data('loadMore', () => ({
+    loading: false,
+
+    async more() {
+        const link = this.$refs.next;
+        if (this.loading) return;
+        this.loading = true;
+        try {
+            const response = await fetch(link.href, { headers: { Accept: 'text/html' } });
+            if (!response.ok) throw new Error(response.statusText);
+            const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+            document.getElementById('article-grid').append(...page.querySelectorAll('#article-grid > *'));
+            this.$refs.count.textContent = page.querySelector('#article-more [x-ref="count"]')?.textContent ?? '';
+            const next = page.querySelector('#article-more [x-ref="next"]');
+            next ? (link.href = next.getAttribute('href')) : link.remove();
+        } catch {
+            window.location.href = link.href;
+        } finally {
+            this.loading = false;
+        }
+    },
+}));
+
 // Goes on the <form>, which needs hidden inputs with x-ref="lat" and x-ref="lng".
 Alpine.data('nearMe', (fallback = 'Try a suburb or postcode instead.') => ({
     locating: false,

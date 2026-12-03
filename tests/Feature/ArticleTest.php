@@ -863,4 +863,29 @@ class ArticleTest extends TestCase
 
         $this->actingAs(User::factory()->create()->assignRole('Viewer'))->postJson('/admin/settings/ai-test', ['provider' => 'groq', 'key' => 'x'])->assertForbidden();
     }
+
+    public function test_the_article_list_leads_with_the_newest_and_pages_the_rest(): void
+    {
+        $this->live(['title' => 'Newest guide', 'published_at' => now()->subHour(), 'body' => '<h2>Grip</h2><p>a</p><h2>Stance</h2><p>b</p>']);
+        foreach (range(1, 13) as $day) {
+            $this->live(['title' => sprintf('Older guide %02d', $day), 'published_at' => now()->subDays($day)]);
+        }
+
+        // The newest is featured with its first headings, and isn't repeated in the grid.
+        $page = $this->get('/university')->assertOk()
+            ->assertSee('Newest guide')->assertSee('01')->assertSee('Grip')->assertSee('/university/articles/newest-guide#stance', false)
+            ->assertSee('Showing 13 of 14 articles');
+        $this->assertSame(1, substr_count($page->getContent(), '>Newest guide<'));
+
+        // Page 2 holds the one left over, without the featured block.
+        $this->get('/university?page=2')->assertOk()
+            ->assertSee('Older guide 13')->assertDontSee('Older guide 01')->assertDontSee('Newest guide')
+            ->assertSee('Showing 14 of 14 articles');
+
+        // Sorting changes the grid, not which article is featured.
+        $this->get('/university?sort=oldest')->assertOk()->assertSeeInOrder(['Newest guide', 'Older guide 13', 'Older guide 12']);
+
+        // A search is a plain list of matches.
+        $this->get('/university?q=newest')->assertOk()->assertDontSee('Featured')->assertSee('Newest guide');
+    }
 }

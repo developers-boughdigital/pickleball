@@ -12,18 +12,14 @@ use Illuminate\View\View;
 /** Public article pages under /university. */
 class UniversityController extends Controller
 {
+    public const SORTS = ['newest' => 'Newest', 'oldest' => 'Oldest', 'title' => 'A to Z'];
+
     public function index(Request $request): View
     {
         $tag = $request->query('tag') ? ArticleTag::where('slug', $request->query('tag'))->first() : null;
         $search = trim((string) $request->query('q')) ?: null;
 
-        return view('university.index', [
-            'articles' => $this->listing($request, null, $tag, $search),
-            'category' => null,
-            'tag' => $tag,
-            'search' => $search,
-            'categories' => $this->menu(),
-        ]);
+        return view('university.index', $this->listing($request, null, $tag, $search));
     }
 
     public function category(Request $request, string $category, ?string $child = null): View
@@ -31,13 +27,7 @@ class UniversityController extends Controller
         $parent = ArticleCategory::whereNull('parent_id')->where('slug', $category)->firstOrFail();
         $current = $child ? $parent->children()->where('slug', $child)->firstOrFail() : $parent;
 
-        return view('university.index', [
-            'articles' => $this->listing($request, $current),
-            'category' => $current,
-            'tag' => null,
-            'search' => null,
-            'categories' => $this->menu(),
-        ]);
+        return view('university.index', $this->listing($request, $current));
     }
 
     public function article(Request $request, string $slug): View
@@ -66,22 +56,74 @@ class UniversityController extends Controller
         return redirect()->to($slug ? route('university.article', $slug) : route('university'), 301);
     }
 
-    private function listing(Request $request, ?ArticleCategory $category = null, ?ArticleTag $tag = null, ?string $search = null)
+    private function listing(Request $request, ?ArticleCategory $category = null, ?ArticleTag $tag = null, ?string $search = null): array
     {
         $level = array_key_exists((string) $request->query('level'), Article::LEVELS) ? $request->query('level') : null;
+        $sort = array_key_exists((string) $request->query('sort'), self::SORTS) ? $request->query('sort') : 'newest';
         $categoryIds = $category ? [$category->id, ...$category->children()->pluck('id')] : [];
 
-        return Article::live()
+        $matching = Article::live()
             ->with(['category.parent', 'author'])
             // Includes sub-categories, and articles that have it as an extra category.
             ->when($category, fn ($query) => $query->where(fn ($query) => $query->whereIn('article_category_id', $categoryIds)
                 ->orWhereHas('extraCategories', fn ($query) => $query->whereIn('article_categories.id', $categoryIds))))
             ->when($tag, fn ($query) => $query->whereHas('tags', fn ($query) => $query->whereIn('article_tags.id', $tag->branchIds())))
             ->when($level, fn ($query) => $query->where('level', $level))
-            ->when($search, fn ($query) => $query->whereRaw('lower(title) like ?', ['%'.mb_strtolower($search).'%']))
-            ->latest('published_at')
-            ->paginate(12)
-            ->withQueryString();
+            ->when($search, fn ($query) => $query->whereRaw('lower(title) like ?', ['%'.mb_strtolower($search).'%']));
+
+        // The newest article leads the page. It stays out of the grid on every page,
+        // so paging doesn't repeat it. Search results are a plain list.
+        $featured = $search ? null : (clone $matching)->latest('published_at')->first();
+
+        $articles = (clone $matching)->when($featured, fn ($query) => $query->whereKeyNot($featured->id));
+        match ($sort) {
+            'oldest' => $articles->oldest('published_at'),
+            'title' => $articles->orderBy('title'),
+            default => $articles->latest('published_at'),
+        };
+        $articles = $articles->paginate(12)->withQueryString();
+        abort_if($articles->isEmpty() && ! $articles->onFirstPage(), 404);
+
+        $points = $featured && $articles->onFirstPage()
+            ? array_slice(Article::withHeadingIds($featured->renderedBody())[1], 0, 3)
+            : [];
+
+        return [
+            'articles' => $articles,
+            'featured' => $articles->onFirstPage() ? $featured : null,
+            'points' => $points,
+            'shown' => ($articles->lastItem() ?? 0) + ($featured ? 1 : 0),
+            'total' => $articles->total() + ($featured ? 1 : 0),
+            'more' => $this->keepReading($categoryIds, $tag, $level, $search, [$featured?->id, ...$articles->pluck('id')]),
+            'category' => $category,
+            'tag' => $tag,
+            'search' => $search,
+            'level' => $level,
+            'sort' => $sort,
+            'categories' => $this->menu(),
+        ];
+    }
+
+    /**
+     * Three articles for the band at the foot of the list: beginner guides on the
+     * home page, the newest from other categories on a category page, otherwise the
+     * newest that aren't already on the page.
+     *
+     * @param  array<int, int|string>  $categoryIds
+     * @param  array<int, int|string|null>  $shown
+     * @return array{articles: \Illuminate\Support\Collection<int, Article>, beginners: bool}
+     */
+    private function keepReading(array $categoryIds, ?ArticleTag $tag, ?string $level, ?string $search, array $shown): array
+    {
+        $beginners = ! $categoryIds && ! $tag && ! $level && ! $search;
+
+        $articles = Article::live()->with('category')
+            ->whereNotIn('id', array_filter($shown))
+            ->when($categoryIds, fn ($query) => $query->where(fn ($query) => $query->whereNull('article_category_id')->orWhereNotIn('article_category_id', $categoryIds)))
+            ->when($beginners, fn ($query) => $query->where('level', 'beginner'))
+            ->latest('published_at')->take(3)->get();
+
+        return ['articles' => $articles, 'beginners' => $beginners];
     }
 
     private function menu()
