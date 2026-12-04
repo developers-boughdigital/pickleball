@@ -41,12 +41,26 @@
             'badge' => auth()->user()?->can('claims.view') ? rescue(fn () => \App\Models\ListingClaim::pending()->count(), 0, report: false) : 0],
         $articles,
         ['label' => 'Import', 'short' => 'Import', 'icon' => 'upload', 'rail' => 'upload', 'route' => 'admin.import', 'active' => ['admin.import*'], 'can' => ['venues.import', 'clubs.import']],
+        ['label' => 'Content', 'short' => 'Content', 'icon' => 'pencil', 'rail' => 'pencil', 'route' => 'admin.pages', 'active' => ['admin.pages*', 'admin.menus*', 'admin.faqs*'], 'can' => ['pages.view', 'menus.view', 'faqs.view'], 'children' => [
+            ['label' => 'Pages', 'route' => 'admin.pages', 'active' => ['admin.pages*'], 'can' => 'pages.view'],
+            ['label' => 'Menus', 'route' => 'admin.menus', 'active' => ['admin.menus*'], 'can' => 'menus.view'],
+            ['label' => 'FAQs', 'route' => 'admin.faqs', 'active' => ['admin.faqs*'], 'can' => 'faqs.view'],
+        ]],
         ['label' => 'SEO', 'short' => 'SEO', 'icon' => 'search', 'rail' => 'search', 'route' => 'admin.seo', 'active' => ['admin.seo*'], 'can' => 'settings.view'],
         ['label' => 'System Settings', 'short' => 'Settings', 'icon' => 'sliders', 'rail' => 'settings', 'route' => 'admin.settings', 'active' => ['admin.settings*'], 'can' => 'settings.view'],
         ['label' => 'Database', 'short' => 'Database', 'icon' => 'database', 'rail' => 'database', 'route' => 'admin.database', 'active' => ['admin.database*'], 'role' => \App\Models\Role::SUPER_ADMIN],
     ])->filter(fn (array $item) => empty($item['hidden'])
         && (! isset($item['role']) || auth()->user()?->hasRole($item['role']))
-        && (! isset($item['can']) || auth()->user()?->canAny((array) $item['can'])));
+        && (! isset($item['can']) || auth()->user()?->canAny((array) $item['can'])))
+        // Sub-links can have their own permission; the parent then opens the first one left.
+        ->map(function (array $item) {
+            if (isset($item['children'])) {
+                $item['children'] = array_values(array_filter($item['children'], fn (array $child) => ! isset($child['can']) || auth()->user()?->can($child['can'])));
+                $item['route'] = $item['children'][0]['route'] ?? $item['route'];
+            }
+
+            return $item;
+        });
     $home = Studio::here() ? route('studio.home') : route('dashboard');
 
     $href = fn (array $item) => isset($item['route']) ? route($item['route']) : '#';

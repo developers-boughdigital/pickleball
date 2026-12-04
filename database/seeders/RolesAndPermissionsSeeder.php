@@ -67,6 +67,20 @@ class RolesAndPermissionsSeeder extends Seeder
             'articles.publish' => 'Publish, schedule and unpublish articles',
             'articles.delete' => 'Delete articles',
         ],
+        'Pages' => [
+            'pages.view' => 'See the editable text on site pages',
+            'pages.update' => 'Change the text on site pages',
+        ],
+        'Menus' => [
+            'menus.view' => 'See the site menus',
+            'menus.update' => 'Add, edit, reorder and remove menu links',
+        ],
+        'FAQs' => [
+            'faqs.view' => 'See the FAQs and which pages show them',
+            'faqs.create' => 'Add FAQs',
+            'faqs.update' => 'Edit FAQs, reorder them and choose their pages',
+            'faqs.delete' => 'Delete FAQs',
+        ],
         'System Settings' => [
             'settings.view' => 'View system settings',
             'settings.update' => 'Change system settings',

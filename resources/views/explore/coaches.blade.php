@@ -51,8 +51,8 @@
                 </nav>
                 <div class="mt-5 flex flex-wrap items-end gap-8">
                     <div class="min-w-0 flex-[1_1_480px]">
-                        <h1 class="font-display text-[40px] leading-[44px] font-bold sm:text-5xl sm:leading-[52px]">Find a coach who fits your game.</h1>
-                        <p class="mt-3.5 max-w-[620px] text-lg leading-7 text-muted">Private lessons, small groups and clinics near you, filtered by your level.</p>
+                        <h1 class="font-display text-[40px] leading-[44px] font-bold sm:text-5xl sm:leading-[52px]">{{ page_text('coaches.title') }}</h1>
+                        <p class="mt-3.5 max-w-[620px] text-lg leading-7 text-muted">{{ page_text('coaches.intro') }}</p>
                     </div>
                     <div class="flex min-w-0 flex-[1_1_420px] flex-wrap items-end gap-3">
                         <div class="flex flex-[1_1_240px] flex-col gap-1.5">

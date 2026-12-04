@@ -11,7 +11,15 @@
     'head' => null,
 ])
 
-@php($seo = new \App\Support\Seo\Seo($title, $description, $canonical, $noindex, $image, $pageType, $breadcrumbs, $schema))
+@php
+    // FAQs from Content > FAQs join the page's own FAQ markup, if it has some (locations, articles).
+    $faqs = \App\Models\Faq::forPath(request()->path());
+    $ownFaq = \App\Models\Faq::schemaHasFaq($schema);
+    if ($faqs) {
+        $schema = \App\Models\Faq::addToSchema($schema, $faqs);
+    }
+    $seo = new \App\Support\Seo\Seo($title, $description, $canonical, $noindex, $image, $pageType, $breadcrumbs, $schema);
+@endphp
 
 <!DOCTYPE html>
 <html lang="en-AU">
@@ -57,6 +65,10 @@
 
     <main id="main" data-swap class="flex-1">
         {{ $slot }}
+
+        @if ($faqs)
+            <x-site.faqs :faqs="$faqs" :title="$ownFaq ? 'More questions' : 'Common questions'" />
+        @endif
     </main>
 
     <x-site.footer />

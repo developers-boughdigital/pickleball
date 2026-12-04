@@ -8,9 +8,9 @@
         (bool) $tag => 'Articles on '.$tag->name,
         (bool) $search => 'Articles matching “'.$search.'”',
         (bool) $level => Article::LEVELS[$level][0].' articles',
-        default => 'The Dink Circle University',
+        default => page_text('university.title'),
     };
-    $intro = $category ? ($category->intro ?: $category->description) : 'Guides to the rules, courts, technique and gear, written for players in Australia.';
+    $intro = $category ? ($category->intro ?: $category->description) : page_text('university.intro');
     $crumbs = array_values(array_filter([
         ['Home', route('home')],
         ['University', route('university')],

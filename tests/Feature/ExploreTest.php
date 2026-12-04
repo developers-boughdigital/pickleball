@@ -140,7 +140,8 @@ class ExploreTest extends TestCase
     {
         $home = $this->get('/')->assertOk();
         foreach (['/calendar', '/gear', '/sessions', '/find-my-level', '/guides', '/rules', '/contact', '/privacy', '/terms'] as $path) {
-            $home->assertSee('href="'.url($path).'"', false);
+            // The menus link to the articles home for guides now; /guides stays for old links.
+            $path === '/guides' || $home->assertSee('href="'.url($path).'"', false);
 
             $this->get($path)->assertOk()
                 ->assertSee('Coming soon')

@@ -9,7 +9,7 @@
     $active = collect($filters)->filter()->isNotEmpty();
     $place = $area->level() === 'australia' ? null : $area->name();
     $here = $area->query();
-    $title = $tab === 'clubs' ? 'Pickleball clubs' : 'Courts and venues';
+    $title = page_text($tab === 'clubs' ? 'clubs.title' : 'venues.title');
 
     // One indexable page per area (and page number); searches and filters are for people, not Google.
     $canonical = route($route, [...$here, ...($results->currentPage() > 1 ? ['page' => $results->currentPage()] : [])]);
@@ -53,7 +53,7 @@
                     <div class="min-w-0 flex-[1_1_420px]">
                         <h1 class="font-display text-[40px] leading-[44px] font-bold sm:text-5xl sm:leading-[52px]">{{ $title }}{{ $place ? ' in '.$place : '' }}</h1>
                         <p class="mt-3 max-w-[620px] text-lg leading-7 text-muted">
-                            {{ $tab === 'clubs' ? 'Social sessions, coaching and competition, from first-timers to DUPR leagues.' : 'Indoor halls, outdoor courts and leisure centres, with what’s there and how to book.' }}
+                            {{ page_text($tab === 'clubs' ? 'clubs.intro' : 'venues.intro') }}
                         </p>
                     </div>
                     <div class="flex min-w-0 flex-[1_1_420px] flex-wrap items-end gap-3">

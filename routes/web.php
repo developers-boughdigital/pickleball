@@ -23,6 +23,9 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ListingReportController;
 use App\Http\Controllers\LocationController;
 use App\Http\Controllers\SitemapController;
+use App\Http\Controllers\Admin\FaqController;
+use App\Http\Controllers\Admin\MenuController;
+use App\Http\Controllers\Admin\PageController;
 use App\Http\Controllers\Admin\SeoController;
 use App\Http\Controllers\Admin\ClaimController as AdminClaimController;
 use App\Http\Controllers\AccountController;
@@ -146,6 +149,31 @@ Route::middleware('auth')->group(function () {
         Route::post('seo', [SeoController::class, 'store'])->middleware('permission:settings.update')->name('seo.store');
         Route::put('seo/{pageMeta}', [SeoController::class, 'update'])->middleware('permission:settings.update')->name('seo.update');
         Route::delete('seo/{pageMeta}', [SeoController::class, 'destroy'])->middleware('permission:settings.update')->name('seo.destroy');
+
+        Route::controller(PageController::class)->prefix('pages')->name('pages')->group(function () {
+            Route::get('/', 'index')->middleware('permission:pages.view');
+            Route::get('{page}', 'edit')->middleware('permission:pages.view')->name('.edit');
+            Route::put('{page}', 'update')->middleware('permission:pages.update')->name('.update');
+        });
+
+        Route::controller(MenuController::class)->prefix('menus')->name('menus')->group(function () {
+            Route::get('/', 'index')->middleware('permission:menus.view');
+            Route::middleware('permission:menus.update')->group(function () {
+                Route::post('/', 'store')->name('.store');
+                Route::post('reset/{menu}', 'reset')->name('.reset');
+                Route::put('{item}', 'update')->name('.update');
+                Route::post('{item}/move', 'move')->name('.move');
+                Route::delete('{item}', 'destroy')->name('.destroy');
+            });
+        });
+
+        Route::controller(FaqController::class)->prefix('faqs')->name('faqs')->group(function () {
+            Route::get('/', 'index')->middleware('permission:faqs.view');
+            Route::post('/', 'store')->middleware('permission:faqs.create')->name('.store');
+            Route::put('{faq}', 'update')->middleware('permission:faqs.update')->name('.update');
+            Route::post('{faq}/move', 'move')->middleware('permission:faqs.update')->name('.move');
+            Route::delete('{faq}', 'destroy')->middleware('permission:faqs.delete')->name('.destroy');
+        });
 
         Route::get('settings', [SettingController::class, 'edit'])->middleware('permission:settings.view')->name('settings');
         Route::put('settings', [SettingController::class, 'update'])->middleware('permission:settings.update')->name('settings.update');

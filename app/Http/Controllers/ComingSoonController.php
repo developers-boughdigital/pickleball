@@ -22,8 +22,11 @@ class ComingSoonController extends Controller
 
     public function __invoke(string $page): View
     {
-        [$title, $summary] = self::PAGES[$page];
-
-        return view('coming-soon', ['page' => $page, 'title' => $title, 'summary' => $summary]);
+        // The wording can be changed in Content > Pages; these are the built-in versions.
+        return view('coming-soon', [
+            'page' => $page,
+            'title' => page_text("soon.{$page}_title"),
+            'summary' => page_text("soon.{$page}_summary"),
+        ]);
     }
 }

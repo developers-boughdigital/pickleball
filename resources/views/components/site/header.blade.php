@@ -1,21 +1,10 @@
-{{-- Links fold into Menu below 1060px, and Sign in joins them below 640px. --}}
+{{-- Links fold into Menu below 1060px, and Sign in joins them below 640px. The links are edited in Content > Menus. --}}
 @php
-    $soon = fn (string $page) => [route('soon', $page), request()->routeIs('soon') && request()->route('page') === $page];
-    $learn = \App\Models\Article::anyLive()
-        ? [route('university'), request()->routeIs('university', 'university.*')]
-        : $soon('guides');
+    use App\Models\MenuItem;
 
-    // Label => [address, is this the current page].
-    $nav = [
-        // Venue pages and the venue list count as "Find play".
-        'Find play' => [route('play'), request()->routeIs('play', 'play.*', 'explore.venues', 'explore.venue')],
-        'Clubs' => [route('explore.clubs'), request()->routeIs('explore.clubs', 'explore.club')],
-        'Coaches' => [route('explore.coaches'), request()->routeIs('explore.coaches')],
-        'Calendar' => $soon('calendar'),
-        'Learn' => $learn,
-        'Gear' => $soon('gear'),
-    ];
-    $forClubs = route('home').'#for-clubs';
+    $path = request()->path();
+    $nav = collect(MenuItem::tree('main'))->map(fn (array $link) => [...$link, 'href' => MenuItem::href($link['url']), 'active' => MenuItem::isActive($link, $path)]);
+    $extra = collect(MenuItem::tree('header_link'))->map(fn (array $link) => [...$link, 'href' => MenuItem::href($link['url'])]);
 @endphp
 
 <header class="sticky top-0 z-30 border-b border-line bg-white" x-data="{ open: false }" @spa-navigated.window="open = false" @keydown.escape.window="open = false">
@@ -23,16 +12,18 @@
         <x-site.logo />
 
         <nav id="site-nav" data-swap aria-label="Main" class="hidden flex-1 gap-1 min-[1061px]:flex">
-            @foreach ($nav as $label => [$href, $active])
-                <a href="{{ $href }}" @class([
+            @foreach ($nav as $link)
+                <a href="{{ $link['href'] }}" @if ($link['new_tab']) target="_blank" rel="noopener" @endif @class([
                     'px-3 py-2 font-bold text-navy no-underline hover:shadow-[inset_0_-3px_0_var(--color-court)]',
-                    'shadow-[inset_0_-3px_0_var(--color-court)]' => $active,
-                ]) @if ($active) aria-current="page" @endif>{{ $label }}</a>
+                    'shadow-[inset_0_-3px_0_var(--color-court)]' => $link['active'],
+                ]) @if ($link['active']) aria-current="page" @endif>{{ $link['label'] }}</a>
             @endforeach
         </nav>
 
         <div id="site-account" data-swap class="flex items-center gap-4">
-            <a href="{{ $forClubs }}" class="hidden font-bold text-navy no-underline hover:text-court min-[1061px]:inline">For clubs</a>
+            @foreach ($extra as $link)
+                <a href="{{ $link['href'] }}" @if ($link['new_tab']) target="_blank" rel="noopener" @endif class="hidden font-bold text-navy no-underline hover:text-court min-[1061px]:inline">{{ $link['label'] }}</a>
+            @endforeach
             @auth
                 @if (auth()->user()->isStaff())
                     <a href="{{ route('dashboard') }}" data-reload class="site-btn-outline hidden min-h-11 px-[18px] sm:inline-flex">Admin</a>
@@ -52,13 +43,12 @@
     {{-- The folded menu for tablets and phones. --}}
     <div id="site-menu" data-swap x-show="open" x-cloak x-transition.opacity.duration.150ms class="border-t border-line bg-white min-[1061px]:hidden">
         <nav aria-label="Main" class="site-wrap grid gap-1 py-3">
-            @foreach ($nav as $label => [$href, $active])
-                <a href="{{ $href }}" @class([
+            @foreach ($nav->concat($extra) as $link)
+                <a href="{{ $link['href'] }}" @if ($link['new_tab']) target="_blank" rel="noopener" @endif @class([
                     'justify-self-start px-3 py-3 text-lg font-bold text-navy no-underline hover:shadow-[inset_0_-3px_0_var(--color-court)]',
-                    'shadow-[inset_0_-3px_0_var(--color-court)]' => $active,
-                ]) @if ($active) aria-current="page" @endif>{{ $label }}</a>
+                    'shadow-[inset_0_-3px_0_var(--color-court)]' => $link['active'] ?? false,
+                ]) @if ($link['active'] ?? false) aria-current="page" @endif>{{ $link['label'] }}</a>
             @endforeach
-            <a href="{{ $forClubs }}" class="justify-self-start px-3 py-3 text-lg font-bold text-navy no-underline hover:shadow-[inset_0_-3px_0_var(--color-court)]">For clubs</a>
             <div class="mt-2 flex flex-wrap gap-2 border-t border-line pt-4 pb-1">
                 @auth
                     @if (auth()->user()->isStaff())
