@@ -11,7 +11,11 @@ use Spatie\Permission\Middleware\PermissionMiddleware;
 use Spatie\Permission\Middleware\RoleMiddleware;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
-$app = Application::configure(basePath: dirname(__DIR__))
+// Our global helpers, like page_text(). composer.json lists this file too, but the FTP
+// deploy doesn't upload vendor/, so the server's autoloader may never have heard of it.
+require_once __DIR__.'/../app/helpers.php';
+
+$app =Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
         commands: __DIR__.'/../routes/console.php',

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\LocationController;
 use App\Models\ActivityLog;
 use App\Models\Faq;
 use App\Models\PageMeta;
@@ -24,6 +25,7 @@ class FaqController extends Controller
         $faqs = Faq::with('author:id,name')->orderBy('position')->orderBy('id')->get()
             ->when($search !== '', fn ($faqs) => $faqs->filter(fn (Faq $faq) => Str::contains($faq->question.' '.$faq->answer, $search, ignoreCase: true)))
             ->when($on !== '', fn ($faqs) => $faqs->filter(fn (Faq $faq) => Faq::matches($faq->pages, $on)));
+        $examples = rescue(fn () => app(LocationController::class)->exampleFaqFills(), [], report: false);
 
         return view('admin.faqs.index', [
             'faqs' => $faqs->values(),
@@ -31,6 +33,11 @@ class FaqController extends Controller
             'search' => $search,
             'on' => $on,
             'suggestions' => $this->suggestions(),
+            // How each auto-fill reads on /play, for the form's help.
+            'fills' => collect(Faq::FILLS)->map(fn (array $fill, string $name) => [
+                $fill[0],
+                $examples[$name] ?? $fill[1],
+            ])->all(),
         ]);
     }
 
@@ -100,6 +107,18 @@ class FaqController extends Controller
 
         if ($pages->contains(fn (string $path) => preg_match('#^(admin|dashboard|login|register|install)(/|$)#', $path))) {
             throw ValidationException::withMessages(['pages' => 'FAQs only show on public pages.'])->errorBag($bag);
+        }
+
+        // {place} and friends: only names we know, and only on pages that can fill them in.
+        $text = $data['question'].' '.$data['answer'];
+        preg_match_all('/\{([a-z_]+)\}/i', $text, $used);
+        $unknown = array_diff(array_unique($used[1]), array_keys(Faq::FILLS));
+        if ($unknown) {
+            $field = preg_match('/\{('.implode('|', array_map('preg_quote', $unknown)).')\}/', $data['question']) ? 'question' : 'answer';
+            throw ValidationException::withMessages([$field => 'There’s no auto-fill called {'.reset($unknown).'}. You can use '.collect(array_keys(Faq::FILLS))->map(fn ($name) => '{'.$name.'}')->join(', ', ' and ').'.'])->errorBag($bag);
+        }
+        if (Faq::fillsIn($text) && $pages->contains(fn (string $path) => $path !== 'play' && ! str_starts_with($path, 'play/'))) {
+            throw ValidationException::withMessages(['pages' => 'Auto-filled answers only work on Find play pages, so use play and play/* (or one area, like play/vic/*).'])->errorBag($bag);
         }
 
         return [...$data, 'pages' => $pages->all(), 'published' => $request->boolean('published')];

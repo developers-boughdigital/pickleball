@@ -392,15 +392,8 @@
     {{-- FAQ, nearby areas and "Run a club or venue?" --}}
     <section class="border-t border-line bg-white">
         <div class="site-wrap grid gap-6 py-6 sm:gap-8 sm:py-8 md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-            <div class="flex flex-col">
-                <h2 class="area-h2 mb-3">Questions about pickleball in {{ $place }}</h2>
-                @foreach ($faq as [$question, $reply])
-                    <details class="border-t border-line py-3" @if ($loop->first) open @endif>
-                        <summary class="min-h-7 cursor-pointer text-lg font-bold">{{ $question }}</summary>
-                        <p class="mt-1.5 text-muted">{{ $reply }}</p>
-                    </details>
-                @endforeach
-            </div>
+            {{-- Filled in per visit (play.partials.faq), so FAQs edited in the dashboard show at once. --}}
+            <!--faq-->
 
             <div class="flex flex-col gap-4">
                 @if ($chips->isNotEmpty() || $parent)

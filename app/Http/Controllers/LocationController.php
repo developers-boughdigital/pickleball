@@ -27,7 +27,7 @@ class LocationController extends Controller
     private const THIN_AREA = 3;
 
     /** Part of the cache key, bump it when the layout changes. */
-    private const TEMPLATE = 'concept-2-v5';
+    private const TEMPLATE = 'concept-2-v7';
 
     public function hub(Request $request): View
     {
@@ -99,15 +99,7 @@ class LocationController extends Controller
     {
         $drafts = $request->boolean('drafts') && $request->user()?->canAny(['clubs.view', 'venues.view']);
 
-        // ~30 queries per page, so cache until the directory version or the build changes.
-        // Stored as HTML and arrays since the cache won't hold objects. Admin previews skip it.
-        $page = $drafts
-            ? $this->content($area, true)
-            : Cache::remember(
-                'location-page:'.self::TEMPLATE.':'.Venue::directoryVersion().':'.Vite::manifestHash().':'.implode('/', $area->values()),
-                now()->addDay(),
-                fn () => $this->content($area, false),
-            );
+        $page = $drafts ? $this->content($area, true) : $this->cachedContent($area);
 
         // Sessions show "Today"/"Tomorrow", so load them fresh from the cached ids.
         $now = CarbonImmutable::now(Venue::timezoneFor($area->state));
@@ -128,14 +120,36 @@ class LocationController extends Controller
     }
 
     /**
-     * @return array{content: string, title: string, description: string, schema: array, thin: bool, sessionIds: list<string>}
+     * The auto-fills as they read on /play, as examples for the FAQ form.
+     *
+     * @return array<string, ?string>
+     */
+    public function exampleFaqFills(): array
+    {
+        return $this->cachedContent(Area::australia())['faqFills'];
+    }
+
+    /**
+     * ~30 queries per page, so cache until the directory version or the build changes.
+     * Stored as HTML and arrays since the cache won't hold objects. Admin previews skip it.
+     */
+    private function cachedContent(Area $area): array
+    {
+        return Cache::remember(
+            'location-page:'.self::TEMPLATE.':'.Venue::directoryVersion().':'.Vite::manifestHash().':'.implode('/', $area->values()),
+            now()->addDay(),
+            fn () => $this->content($area, false),
+        );
+    }
+
+    /**
+     * @return array{content: string, title: string, description: string, schema: array, faqFills: array<string, ?string>, thin: bool, sessionIds: list<string>}
      */
     private function content(Area $area, bool $drafts): array
     {
         $data = $this->pageData($area, $drafts);
         $place = $data['place'];
         $stats = $data['stats'];
-        $faq = $this->faq($area, $data);
         $plural = fn (int $count, string $word) => number_format($count).' '.str($word)->plural($count);
 
         // The item list matches what's on screen: venues, or areas on Australia and state pages.
@@ -144,10 +158,13 @@ class LocationController extends Controller
             : Schema::itemList($data['rankTitle'], $data['ranking']->map(fn (object $row) => ['name' => 'Pickleball in '.$row->area->name(), 'url' => $row->area->url()]));
 
         return [
-            'content' => view('play.partials.location-content', [...$data, 'faq' => $faq, 'drafts' => $drafts])->render(),
+            'content' => view('play.partials.location-content', [...$data, 'drafts' => $drafts])->render(),
             'title' => 'Pickleball in '.$place,
             'description' => 'Pickleball in '.$place.': '.$plural($stats['venues'], 'venue').' and '.$plural($stats['clubs'], 'club').', with courts, sessions, fees and coaches.',
-            'schema' => [$list, Schema::faq($faq)],
+            // The FAQ itself comes from Content > FAQs on each visit (so edits show at once);
+            // the layout adds its FAQPage markup. Only the auto-fill values are cached.
+            'schema' => [$list],
+            'faqFills' => $this->faqFills($area, $data),
             'thin' => $data['thin'],
             'sessionIds' => $data['sessionIds'],
         ];
@@ -233,61 +250,37 @@ class LocationController extends Controller
     }
 
     /**
-     * Questions the data can't answer are left out.
+     * What the {place}, {venues}... auto-fills in Content > FAQs say on this page.
+     * Null means the page has no data for it, so a question needing it is left out.
      *
-     * @return list<array{0: string, 1: string}>
+     * @return array<string, ?string>
      */
-    private function faq(Area $area, array $data): array
+    private function faqFills(Area $area, array $data): array
     {
-        $place = $data['place'];
         $stats = $data['stats'];
-        $biggest = $data['biggest'];
         $dollars = fn (int $cents) => '$'.number_format($cents / 100, $cents % 100 ? 2 : 0);
-        $plural = fn (int $count, string $word) => number_format($count).' '.str($word)->plural($count);
-        $listOf = fn (array $items) => collect($items)->join(', ', ' and ');
+        $venues = fn (int $count) => $count ? number_format($count).' '.str('venue')->plural($count) : null;
+        $listOf = fn ($items) => collect($items)->join(', ', ' and ') ?: null;
+        $named = fn ($venue) => $venue->name.($venue->suburb ? " in {$venue->suburb}" : '');
+        $fees = $stats['fees'];
 
-        $where = match (true) {
-            $stats['venues'] === 0 => null,
-            in_array($area->level(), ['australia', 'state']) && $data['ranking']->isNotEmpty() => "There are {$plural($stats['venues'], 'pickleball venue')} in {$place}. "
-                .$listOf($data['ranking']->take(4)->map(fn (object $row) => $row->area->name().' has '.$row->venues)->all()).'.',
-            default => ($data['radius'] ? "There ".($stats['venues'] === 1 ? 'is' : 'are')." {$plural($stats['venues'], 'venue')} within {$data['radius']} km of {$place}." : "{$place} has {$plural($stats['venues'], 'venue')}.")
-                .' '.match (true) {
-                    $data['venues']->count() === 1 => 'It’s ',
-                    $data['showDistance'] => 'The closest are ',
-                    default => 'They include ',
-                }
-                .$listOf($data['venues']->take(3)->map(fn (Venue $venue) => $venue->name.($venue->suburb ? " in {$venue->suburb}" : '')
-                    .($data['showDistance'] && $venue->distanceKm() !== null ? ' ('.$this->km($venue->distance).')' : ''))->all()).'.',
-        };
-
-        return array_values(array_filter([
-            $where ? ["Where can I play pickleball in {$place}?", $where] : null,
-            $stats['indoor'] ? [
-                "Where can I play pickleball indoors in {$place}?",
-                "{$stats['indoor']} of {$place}’s {$plural($stats['venues'], 'venue')} have indoor courts."
-                    .($biggest->isNotEmpty() ? ' The largest include '.$biggest->map(fn ($venue) => $venue->name.($venue->suburb ? " in {$venue->suburb}" : ''))->join(', ', ' and ').'.' : ''),
-            ] : null,
-            $stats['fees']?->low !== null ? [
-                'How much does a session cost?',
-                $stats['fees']->low === $stats['fees']->high
-                    ? "Casual club sessions listed here cost {$dollars($stats['fees']->low)}."
-                    : "Casual club sessions listed here cost {$dollars($stats['fees']->low)} to {$dollars($stats['fees']->high)}. Many clubs also offer a yearly membership.",
-            ] : null,
-            $stats['outdoor'] ? [
-                'Are there outdoor courts?',
-                "{$plural($stats['outdoor'], 'venue')} ".($stats['outdoor'] === 1 ? 'has' : 'have').' outdoor courts'
-                    .($stats['free'] ? ", and {$stats['free']} ".($stats['free'] === 1 ? 'is' : 'are').' free to use.' : '.'),
-            ] : null,
-            [
-                'Do I need my own paddle?',
-                'No. Most come and try and beginner sessions lend paddles and balls.'
-                    .($stats['equipment'] ? " {$plural($stats['equipment'], 'club')} here ".($stats['equipment'] === 1 ? 'says' : 'say').' they provide equipment.' : ''),
-            ],
-            [
-                'How do I know which level to play?',
-                'Clubs list their sessions by level, from New to Open. If you are unsure, start with a beginner or come and try session and ask the club where you fit.',
-            ],
-        ]));
+        return [
+            'place' => $data['place'],
+            // Suburb pages take in venues nearby, so say so.
+            'venues' => $stats['venues'] ? $venues($stats['venues']).($data['radius'] ? " within {$data['radius']} km" : '') : null,
+            // Australia and states: their biggest areas. Smaller places: their (closest) venues.
+            'highlights' => match (true) {
+                $stats['venues'] === 0 => null,
+                in_array($area->level(), ['australia', 'state']) && $data['ranking']->isNotEmpty() => $listOf($data['ranking']->take(4)->map(fn (object $row) => "{$row->venues} in {$row->area->name()}")),
+                default => $listOf($data['venues']->take(3)->map(fn (Venue $venue) => $named($venue)
+                    .($data['showDistance'] && $venue->distanceKm() !== null ? ' ('.$this->km($venue->distance).')' : ''))),
+            },
+            'indoor' => $venues($stats['indoor']),
+            'largest' => $listOf($data['biggest']->map($named)),
+            'price' => $fees?->low === null ? null : ($fees->low === $fees->high ? $dollars($fees->low) : "{$dollars($fees->low)} to {$dollars($fees->high)}"),
+            'outdoor' => $venues($stats['outdoor']),
+            'free' => $venues($stats['free']),
+        ];
     }
 
     private function pageData(Area $area, bool $drafts): array
@@ -355,7 +348,6 @@ class LocationController extends Controller
                 'outdoor' => $venues()->whereIn('indoor_outdoor', ['outdoor', 'both'])->count(),
                 'free' => $venues()->where('free_to_use', true)->count(),
                 'beginners' => $clubs()->where('beginners_welcome', true)->count(),
-                'equipment' => $clubs()->where('equipment_provided', true)->count(),
                 'withSessions' => $clubs()->whereNotNull('session_times_text')->count(),
                 'fees' => $clubs()->whereNotNull('casual_fee_cents')->selectRaw('min(casual_fee_cents) as low, max(casual_fee_cents) as high')->toBase()->first(),
             ],

@@ -9,11 +9,15 @@
     'breadcrumbs' => [],
     'schema' => [],
     'head' => null,
+    // The page lists the Content > FAQs questions in its own FAQ section (location pages).
+    'faqsInPage' => false,
+    // Values for the {place}, {venues}... auto-fills; only Find play pages have them.
+    'faqFills' => [],
 ])
 
 @php
-    // FAQs from Content > FAQs join the page's own FAQ markup, if it has some (locations, articles).
-    $faqs = \App\Models\Faq::forPath(request()->path());
+    // FAQs from Content > FAQs join the page's own FAQ markup, if it has some (articles).
+    $faqs = \App\Models\Faq::forPath(request()->path(), $faqFills);
     $ownFaq = \App\Models\Faq::schemaHasFaq($schema);
     if ($faqs) {
         $schema = \App\Models\Faq::addToSchema($schema, $faqs);
@@ -66,7 +70,7 @@
     <main id="main" data-swap class="flex-1">
         {{ $slot }}
 
-        @if ($faqs)
+        @if ($faqs && ! $faqsInPage)
             <x-site.faqs :faqs="$faqs" :title="$ownFaq ? 'More questions' : 'Common questions'" />
         @endif
     </main>

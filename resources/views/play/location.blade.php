@@ -3,11 +3,12 @@
     [$top, $main] = explode('<!--preview-->', $content, 2);
     [$beforeSessions, $main] = explode('<!--sessions-->', $main, 2);
     [$afterSessions, $bottom] = explode('<!--tell-us-->', $main, 2);
+    [$beforeFaq, $afterFaq] = explode('<!--faq-->', $bottom, 2);
     $level = $area->level();
     $crumbs = [['Home', route('home')], ...collect($area->trail())->map(fn ($step) => [$step->level() === 'australia' ? 'Play' : $step->name(), $step->url()])->all()];
 @endphp
 
-<x-site :title="$title" :description="$description" :canonical="$area->url()" :noindex="$drafts" page-type="CollectionPage" :breadcrumbs="$crumbs" :schema="$schema">
+<x-site :title="$title" :description="$description" :canonical="$area->url()" :noindex="$drafts" page-type="CollectionPage" :breadcrumbs="$crumbs" :schema="$schema" :faqs-in-page="true" :faq-fills="$faqFills">
     {!! $top !!}
 
     @if ($canPreview)
@@ -72,5 +73,7 @@
         @endif
     </section>
 
-    {!! $bottom !!}
+    {!! $beforeFaq !!}
+    @include('play.partials.faq', ['faqs' => \App\Models\Faq::forPath(request()->path(), $faqFills)])
+    {!! $afterFaq !!}
 </x-site>

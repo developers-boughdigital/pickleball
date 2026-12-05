@@ -33,11 +33,30 @@ class Faq extends Model
     }
 
     /**
-     * The published questions for one page, in order.
+     * Words in braces that the Find play pages fill in with their own data.
+     * The examples are only a fallback; the form shows how each reads on /play.
+     */
+    public const FILLS = [
+        'place' => ['The place name', 'New South Wales'],
+        'venues' => ['How many venues there are (suburb pages add “within 5 km”)', '17 venues'],
+        'highlights' => ['The busiest areas, or on smaller places the closest venues', '8 in Sydney and 2 in Richmond and Tweed'],
+        'indoor' => ['How many venues have indoor courts', '8 venues'],
+        'largest' => ['The venues with the most courts', 'Pickledome in Fadden and Kariong Courts in Kariong'],
+        'price' => ['What a casual club session costs', '$7 to $12'],
+        'outdoor' => ['How many venues have outdoor courts', '9 venues'],
+        'free' => ['How many venues are free to use', '2 venues'],
+    ];
+
+    /** Pages that have the FILLS values. */
+    public const FILL_PAGES = ['play', 'play/*'];
+
+    /**
+     * The published questions for one page, in order, with the auto-fills filled in.
      *
+     * @param  array<string, ?string>  $fills  the page's values for FILLS (only Find play pages have them)
      * @return list<array{question: string, answer: string}>
      */
-    public static function forPath(string $path): array
+    public static function forPath(string $path, array $fills = []): array
     {
         $all = once(fn () => rescue(fn () => Cache::rememberForever('faqs', fn () => static::where('published', true)
             ->orderBy('position')->orderBy('id')
@@ -45,10 +64,64 @@ class Faq extends Model
             ->map(fn (self $faq) => $faq->only(['question', 'answer', 'pages']))
             ->all()), [], report: false));
 
-        return array_values(array_map(
-            fn (array $faq) => ['question' => $faq['question'], 'answer' => $faq['answer']],
-            array_filter($all, fn (array $faq) => static::matches($faq['pages'] ?? [], $path)),
-        ));
+        $faqs = [];
+        foreach ($all as $faq) {
+            if (! static::matches($faq['pages'] ?? [], $path)) {
+                continue;
+            }
+            $question = static::fillIn($faq['question'], $fills);
+            $answer = static::fillIn($faq['answer'], $fills);
+            if ($question !== null && $answer !== null) {
+                $faqs[] = ['question' => $question, 'answer' => $answer];
+            }
+        }
+
+        return $faqs;
+    }
+
+    /**
+     * Puts the page's values into {place}, {venues}... Text in [square brackets] around a
+     * fill is dropped when that fill has no data on the page; a fill outside brackets with
+     * no data means the page can't answer, so null.
+     *
+     * @param  array<string, ?string>  $fills
+     */
+    public static function fillIn(string $text, array $fills): ?string
+    {
+        if (static::fillsIn($text) === []) {
+            return $text;
+        }
+
+        $known = fn (string $part) => static::fillsIn($part) !== [] && collect(static::fillsIn($part))->every(fn ($name) => filled($fills[$name] ?? null));
+
+        // Optional parts first: kept (without the brackets) only when every fill in them has a value.
+        $text = preg_replace_callback('/\[([^\[\]]*)\]/', fn (array $m) => static::fillsIn($m[1]) === []
+            ? $m[0]
+            : ($known($m[1]) ? $m[1] : ''), $text);
+
+        if (static::fillsIn($text) !== [] && ! $known($text)) {
+            return null;
+        }
+
+        return preg_replace_callback('/\{([a-z_]+)\}/', fn (array $m) => array_key_exists($m[1], static::FILLS) ? $fills[$m[1]] : $m[0], $text);
+    }
+
+    /**
+     * The auto-fills a piece of text uses, by name.
+     *
+     * @return list<string>
+     */
+    public static function fillsIn(string $text): array
+    {
+        preg_match_all('/\{([a-z_]+)\}/', $text, $matches);
+
+        return array_values(array_unique(array_intersect($matches[1], array_keys(static::FILLS))));
+    }
+
+    /** Does this FAQ use any auto-fills? */
+    public function isAutoFilled(): bool
+    {
+        return static::fillsIn($this->question.' '.$this->answer) !== [];
     }
 
     /**

@@ -15,14 +15,40 @@
     @if ($bag->has('question')) <p class="mt-1 text-xs font-bold text-[#b42318]">{{ $bag->first('question') }}</p> @endif
 </div>
 
-<div>
+<div x-data="{
+    add(word) {
+        const box = $refs.answer;
+        const at = box.selectionStart ?? box.value.length;
+        box.setRangeText(word, at, box.selectionEnd ?? at, 'end');
+        box.focus();
+    },
+}">
     <label for="{{ $prefix }}answer" class="mb-1 block text-sm font-bold">Answer</label>
-    <textarea id="{{ $prefix }}answer" name="answer" rows="5" maxlength="3000" required @class(['field h-auto w-full py-2 leading-5', 'border-[#b42318]' => $bag->has('answer')])>{{ $value('answer', $faq?->answer) }}</textarea>
+    <textarea id="{{ $prefix }}answer" x-ref="answer" name="answer" rows="5" maxlength="3000" required @class(['field h-auto w-full py-2 leading-5', 'border-[#b42318]' => $bag->has('answer')])>{{ $value('answer', $faq?->answer) }}</textarea>
     @if ($bag->has('answer'))
         <p class="mt-1 text-xs font-bold text-[#b42318]">{{ $bag->first('answer') }}</p>
     @else
         <p class="mt-1 text-xs text-muted">Plain text. Leave a blank line to start a new paragraph.</p>
     @endif
+
+    {{-- The words each Find play page fills in from the directory. --}}
+    <details class="mt-2 rounded-lg border border-line bg-surface/60 text-xs" @if ($faq?->isAutoFilled()) open @endif>
+        <summary class="cursor-pointer px-3 py-2 font-bold">Auto-fill on Find play pages</summary>
+        <div class="space-y-2 px-3 pb-3">
+            <p class="text-muted">
+                Each state, city and suburb page puts its own data in place of these, in the question or the answer. Click one to add it to the answer.
+                If a page has no data for one, the question is left out there; put a part in [square brackets] to drop just that part.
+            </p>
+            <ul class="divide-y divide-line rounded-md bg-white ring-1 ring-line">
+                @foreach ($fills as $name => [$meaning, $example])
+                    <li class="flex items-start gap-2 px-2 py-1.5">
+                        <button type="button" @click="add(@js('{'.$name.'}'))" class="shrink-0 rounded bg-court-soft px-1.5 py-0.5 font-mono font-bold text-court-deep hover:bg-court hover:text-white" title="Add to the answer">{{ '{'.$name.'}' }}</button>
+                        <span class="min-w-0 text-muted">{{ $meaning }}. <span class="text-navy">On /play: “{{ $example }}”</span></span>
+                    </li>
+                @endforeach
+            </ul>
+        </div>
+    </details>
 </div>
 
 <div x-data="{

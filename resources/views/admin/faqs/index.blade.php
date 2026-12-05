@@ -52,6 +52,7 @@
                                 <p class="flex flex-wrap items-center gap-2">
                                     <span @class(['font-bold', 'text-muted' => ! $faq->published])>{{ $faq->question }}</span>
                                     @unless ($faq->published) <span class="badge-pending">Hidden</span> @endunless
+                                    @if ($faq->isAutoFilled()) <span class="badge-muted" title="Words in {braces} are filled in by each page from the directory">Auto-filled</span> @endif
                                 </p>
                                 <p class="line-clamp-2 text-muted">{{ $faq->answer }}</p>
                                 <p class="flex flex-wrap gap-1.5 pt-0.5">
@@ -111,7 +112,10 @@
                 <h2 class="font-display text-lg leading-6 font-bold">How FAQs show</h2>
                 <ul class="mt-2 list-disc space-y-1.5 pl-4 text-muted">
                     <li>They appear under “Common questions” at the foot of each page they’re on, first one open.</li>
-                    <li>Location and article pages already answer their own questions; yours show after theirs as “More questions”.</li>
+                    <li>On Find play pages they show under “Questions about pickleball in …”.</li>
+                    <li>Words in {braces}, like {place} or {venues}, are filled in by each Find play page from the directory, so one FAQ reads right on every state, city and suburb page. The add form lists them.</li>
+                    <li>A question is left out on a page that has no data for one of its {braces}. Put a part in [square brackets] to drop just that part instead.</li>
+                    <li>Article pages have their own questions too; yours show after them as “More questions”.</li>
                     <li>Each page tells Google about its questions, so keep answers short and true for every page you pick.</li>
                 </ul>
             </section>

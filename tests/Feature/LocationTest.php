@@ -74,6 +74,40 @@ class LocationTest extends TestCase
         $this->get('/play/vic/melbourne/banyule')->assertSee('Greensborough Leisure Centre');
     }
 
+    /** Every question is a Content > FAQs entry; {place}, {venues}... are filled in per page. */
+    public function test_location_faq_comes_from_the_dashboard_with_the_page_data_filled_in(): void
+    {
+        $this->get('/play/vic/melbourne/banyule')->assertOk()
+            ->assertSeeInOrder([
+                'Questions about pickleball in Banyule',
+                'Where can I play pickleball in Banyule?', 'Banyule has 3 venues, including Greensborough Leisure in Greensborough',
+                'Where can I play pickleball indoors in Banyule?', 'Banyule has indoor courts at 1 venue. The largest venues include Greensborough Leisure in Greensborough.',
+                'Are there outdoor courts?', 'Yes, at 1 venue.',
+                'Do I need my own paddle?', 'How do I know which level to play?',
+            ])
+            // No session prices here, so that question is left out, and no free courts, so that part is.
+            ->assertDontSee('How much does a session cost?')
+            ->assertDontSee('free to use')
+            ->assertDontSee('{place}')
+            ->assertSee('"name":"Where can I play pickleball in Banyule?"', false)
+            // In the page's own list, not a second block under it.
+            ->assertDontSee('site-faqs-title', false);
+
+        // The page is cached, but an edit in the dashboard shows straight away.
+        \App\Models\Faq::firstWhere('question', 'Are there outdoor courts?')->update(['answer' => 'Yes: {outdoor} in and around {place}.']);
+        $this->get('/play/vic/melbourne/banyule')->assertSee('Yes: 1 venue in and around Banyule.');
+
+        // The form explains the auto-fills, with how they read on /play.
+        $this->seed(RolesAndPermissionsSeeder::class);
+        $this->actingAs(User::factory()->create()->assignRole(Role::SUPER_ADMIN))->get('/admin/faqs')->assertOk()
+            ->assertSee('Auto-filled')
+            ->assertSeeInOrder(['Auto-fill on Find play pages', '{venues}', 'On /play: “6 venues”'], false);
+
+        // Hidden one by one, like the dashboard does, so the FAQ cache is cleared.
+        \App\Models\Faq::all()->each->update(['published' => false]);
+        $this->get('/play/vic/melbourne/banyule')->assertDontSee('Do I need my own paddle?')->assertDontSee('Questions about pickleball in Banyule');
+    }
+
     public function test_hub_and_state_pages(): void
     {
         $this->get('/play')->assertOk()

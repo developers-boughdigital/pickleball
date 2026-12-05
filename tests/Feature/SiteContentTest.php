@@ -128,25 +128,26 @@ class SiteContentTest extends TestCase
     public function test_faqs_show_on_their_pages_with_structured_data(): void
     {
         $this->actingAs($this->admin)->post('/admin/faqs', [
-            'question' => 'Do I need my own paddle?',
-            'answer' => "No. Most clubs lend paddles.\n\nBring water.",
+            'question' => 'Can I bring a friend?',
+            'answer' => "Yes. Most clubs welcome guests.\n\nBring water.",
             'pages' => "https://example.com/explore/clubs/\nplay/*",
             'published' => '1',
         ])->assertSessionHas('status');
 
-        $faq = Faq::firstOrFail();
+        // The migrations already add two questions for the location pages.
+        $faq = Faq::firstWhere('question', 'Can I bring a friend?');
         $this->assertSame(['explore/clubs', 'play/*'], $faq->pages);
 
         $this->get('/explore/clubs')->assertOk()
-            ->assertSee('Common questions')->assertSee('Do I need my own paddle?')
-            ->assertSee('<p>No. Most clubs lend paddles.</p>', false)
+            ->assertSee('Common questions')->assertSee('Can I bring a friend?')
+            ->assertSee('<p>Yes. Most clubs welcome guests.</p>', false)
             ->assertSee('"@type":"FAQPage"', false);
-        $this->get('/explore/coaches')->assertDontSee('Do I need my own paddle?');
-        $this->get('/')->assertDontSee('Do I need my own paddle?');
+        $this->get('/explore/coaches')->assertDontSee('Can I bring a friend?');
+        $this->get('/')->assertDontSee('Can I bring a friend?');
 
         // Hidden ones don't show.
         $this->put("/admin/faqs/{$faq->id}", ['question' => $faq->question, 'answer' => $faq->answer, 'pages' => 'explore/clubs', 'published' => '0']);
-        $this->get('/explore/clubs')->assertDontSee('Do I need my own paddle?');
+        $this->get('/explore/clubs')->assertDontSee('Can I bring a friend?');
 
         $this->post('/admin/faqs', ['question' => 'Q', 'answer' => 'A', 'pages' => 'admin/users'])->assertSessionHasErrors('pages');
         $this->post('/admin/faqs', ['question' => 'Q', 'answer' => 'A', 'pages' => ''])->assertSessionHasErrors('pages');
@@ -161,6 +162,32 @@ class SiteContentTest extends TestCase
         $this->assertTrue(Faq::matches(['play', 'play/*'], 'play'));
         $this->assertTrue(Faq::matches(['*'], 'explore/coaches'));
         $this->assertFalse(Faq::matches(['explore/clubs'], 'explore/clubs/sunshine-club'));
+    }
+
+    public function test_auto_fills(): void
+    {
+        $fills = ['place' => 'Banyule', 'venues' => '3 venues', 'free' => null];
+
+        $this->assertSame('Banyule has 3 venues.', Faq::fillIn('{place} has {venues}.', $fills));
+        // A bracketed part drops out without data; outside brackets the question can't be answered.
+        $this->assertSame('Yes, at 3 venues.', Faq::fillIn('Yes, at {venues}.[ {free} are free.]', $fills));
+        $this->assertNull(Faq::fillIn('{free} are free.', $fills));
+        $this->assertNull(Faq::fillIn('{place}', []));
+        // Ordinary text, brackets and braces included, is left alone.
+        $this->assertSame('Bring [optional] water {really}.', Faq::fillIn('Bring [optional] water {really}.', $fills));
+    }
+
+    public function test_auto_fills_are_checked_on_save(): void
+    {
+        $this->actingAs($this->admin);
+
+        $this->post('/admin/faqs', ['question' => 'Q', 'answer' => 'There are {courts}.', 'pages' => 'play/*'])
+            ->assertSessionHasErrors(['answer' => 'There’s no auto-fill called {courts}. You can use {place}, {venues}, {highlights}, {indoor}, {largest}, {price}, {outdoor} and {free}.']);
+        $this->post('/admin/faqs', ['question' => 'Courts in {place}?', 'answer' => 'Yes.', 'pages' => "play/*\nexplore/clubs"])
+            ->assertSessionHasErrors('pages');
+
+        $this->post('/admin/faqs', ['question' => 'Courts in {place}?', 'answer' => '{place} has {venues}.', 'pages' => 'play/vic/*', 'published' => '1'])
+            ->assertSessionHasNoErrors();
     }
 
     public function test_a_page_with_its_own_faq_gets_one_faq_block_in_its_data(): void
