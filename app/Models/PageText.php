@@ -109,11 +109,19 @@ class PageText extends Model
                     'clubs_title' => ['Bottom box: heading', 'Run a club? Put your sessions on the calendar.'],
                     'clubs_text' => ['Bottom box: text', 'Find your club, choose “Claim this listing” and add your session times. They show here, on your club page and on the home page.', 'textarea'],
                 ]],
+                'contact' => ['name' => 'Contact us', 'path' => 'contact', 'note' => 'The form’s fields are in Contact > Form and email.', 'fields' => [
+                    'title' => ['Heading', 'Contact us'],
+                    'intro' => ['Intro', 'Questions, ideas or something we got wrong? Send us a message and a real person will read it.', 'textarea'],
+                    'form_title' => ['Form heading', 'Send us a message'],
+                    'reply' => ['Under the form heading', 'We usually reply within two working days.'],
+                    'sent_title' => ['After sending: heading', 'Thanks, your message is on its way'],
+                    'sent_text' => ['After sending: text', 'We’ve got it and will reply to the email you gave us, usually within two working days.', 'textarea'],
+                ]],
                 'university' => ['name' => 'Articles home', 'path' => Studio::section(), 'fields' => [
                     'title' => ['Heading', 'The Dink Circle University'],
                     'intro' => ['Intro', 'Guides to the rules, courts, technique and gear, written for players in Australia.', 'textarea'],
                 ]],
-                'soon' => ['name' => 'Coming soon pages', 'path' => null, 'note' => 'Placeholders for pages that aren’t built yet, such as /rules and /contact.', 'fields' => $soon],
+                'soon' => ['name' => 'Coming soon pages', 'path' => null, 'note' => 'Placeholders for pages that aren’t built yet, such as /rules and /privacy.', 'fields' => $soon],
                 'footer' => ['name' => 'Footer', 'path' => null, 'note' => 'Shown at the foot of every page. The links are in Content > Menus.', 'fields' => [
                     'tagline' => ['Tagline', 'Your home for pickleball.'],
                     'subline' => ['Line under the tagline', 'Built in Melbourne by people who play.'],

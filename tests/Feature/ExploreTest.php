@@ -139,7 +139,7 @@ class ExploreTest extends TestCase
     public function test_menu_pages_not_built_yet_say_coming_soon(): void
     {
         $home = $this->get('/')->assertOk();
-        foreach (['/sessions', '/find-my-level', '/guides', '/rules', '/contact', '/privacy', '/terms'] as $path) {
+        foreach (['/sessions', '/find-my-level', '/guides', '/rules', '/privacy', '/terms'] as $path) {
             // The menus link to the articles home for guides now; /guides stays for old links.
             $path === '/guides' || $home->assertSee('href="'.url($path).'"', false);
 

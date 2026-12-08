@@ -18,6 +18,8 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Admin\LocationController as AdminLocationController;
 use App\Http\Controllers\Admin\ListingReportController as AdminListingReportController;
 use App\Http\Controllers\CalendarController;
+use App\Http\Controllers\ContactController;
+use App\Http\Controllers\Admin\ContactController as AdminContactController;
 use App\Http\Controllers\ComingSoonController;
 use App\Http\Controllers\ExploreController;
 use App\Http\Controllers\GearController;
@@ -57,6 +59,10 @@ Route::get('{page}', ComingSoonController::class)->whereIn('page', array_keys(Co
 // Club sessions by day or month, for Australia, a state or a city: /calendar/vic/melbourne.
 Route::get('calendar/{state?}/{city?}', CalendarController::class)->name('calendar')
     ->where(['state' => '[A-Za-z]{2,3}', 'city' => '[a-z0-9-]+']);
+
+// Contact us. The form's fields are set in the dashboard (Contact > Form and email).
+Route::get('contact', [ContactController::class, 'show'])->name('contact');
+Route::post('contact', [ContactController::class, 'send'])->middleware('throttle:5,60')->name('contact.send');
 
 // Gear: the Paddle Finder, paddle reviews, brands and shops, and "best paddles" guides.
 Route::prefix('gear')->name('gear')->group(function () {
@@ -261,6 +267,26 @@ Route::middleware('auth')->group(function () {
                 Route::put('reviews/{review}', 'review')->name('reviews.update');
                 Route::delete('reviews/{review}', 'destroyReview')->name('reviews.destroy');
             });
+        });
+
+        // Contact: messages, the form's fields, who gets the emails and the mail server.
+        Route::controller(AdminContactController::class)->prefix('contact')->name('contact')->group(function () {
+            Route::get('/', 'index')->middleware('permission:contact.view');
+            Route::get('form', 'form')->middleware('permission:contact.view')->name('.form');
+            Route::get('messages/{message}', 'show')->middleware('permission:contact.view')->name('.show');
+            Route::post('messages/{message}/unread', 'unread')->middleware('permission:contact.view')->name('.unread');
+            Route::middleware('permission:contact.update')->group(function () {
+                Route::post('fields', 'storeField')->name('.fields.store');
+                Route::put('fields/{field}', 'updateField')->name('.fields.update');
+                Route::post('fields/{field}/move', 'moveField')->name('.fields.move');
+                Route::put('recipients', 'recipients')->name('.recipients');
+                Route::post('messages/{message}/resend', 'resend')->name('.resend');
+            });
+            Route::delete('fields/{field}', 'destroyField')->middleware('permission:contact.delete')->name('.fields.destroy');
+            Route::delete('messages/{message}', 'destroy')->middleware('permission:contact.delete')->name('.destroy');
+            // The mail server is a site-wide setting, so it needs settings rights.
+            Route::put('mail', 'mail')->middleware('permission:settings.update')->name('.mail');
+            Route::post('mail/test', 'testMail')->middleware(['permission:settings.update', 'throttle:10,1'])->name('.mail.test');
         });
 
         Route::get('settings', [SettingController::class, 'edit'])->middleware('permission:settings.view')->name('settings');

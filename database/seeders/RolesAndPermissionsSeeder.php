@@ -81,6 +81,11 @@ class RolesAndPermissionsSeeder extends Seeder
             'faqs.update' => 'Edit FAQs, reorder them and choose their pages',
             'faqs.delete' => 'Delete FAQs',
         ],
+        'Contact' => [
+            'contact.view' => 'Read messages sent from the contact page',
+            'contact.update' => 'Change the contact form’s fields and who gets its emails',
+            'contact.delete' => 'Delete contact messages and form fields',
+        ],
         'Gear' => [
             'gear.view' => 'See paddles, brands, shops, prices and paddle guides',
             'gear.update' => 'Add and edit paddles, brands, shops, prices and guides, and answer player questions and reviews',

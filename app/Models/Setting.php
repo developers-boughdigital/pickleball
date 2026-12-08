@@ -43,10 +43,19 @@ class Setting extends Model
         'articles_section' => 'studio.public.section',
         'articles_folder' => 'studio.public.folder',
         'articles_url_history' => 'studio.public.history',
+        // Sending email (Contact > Form and email). Not saved means the .env MAIL_* values.
+        'mail_mailer' => 'mail.default',
+        'mail_host' => 'mail.mailers.smtp.host',
+        'mail_port' => 'mail.mailers.smtp.port',
+        'mail_scheme' => 'mail.mailers.smtp.scheme',
+        'mail_username' => 'mail.mailers.smtp.username',
+        'mail_password' => 'mail.mailers.smtp.password',
+        'mail_from_address' => 'mail.from.address',
+        'mail_from_name' => 'mail.from.name',
     ];
 
     /** Stored encrypted with APP_KEY. */
-    public const SECRET = ['google_client_secret', 'anthropic_api_key', 'ai_key_gemini', 'ai_key_openrouter', 'ai_key_groq', 'ai_key_deepseek', 'ai_key_custom'];
+    public const SECRET = ['mail_password', 'google_client_secret', 'anthropic_api_key', 'ai_key_gemini', 'ai_key_openrouter', 'ai_key_groq', 'ai_key_deepseek', 'ai_key_custom'];
 
     /**
      * Saved settings, secrets decrypted.

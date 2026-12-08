@@ -67,7 +67,7 @@ class SitemapController extends Controller
     /** @return Collection<int, array{loc: string, lastmod?: ?string}> */
     private function pages(): Collection
     {
-        return collect(['home', 'play', 'calendar', 'explore.clubs', 'explore.venues'])->map(fn (string $route) => ['loc' => route($route), 'lastmod' => $this->lastModified()])
+        return collect(['home', 'play', 'calendar', 'contact', 'explore.clubs', 'explore.venues'])->map(fn (string $route) => ['loc' => route($route), 'lastmod' => $this->lastModified()])
             // Pages made in the page builder.
             ->concat(PageLayout::whereNotNull('path')->whereNotNull('published_at')->get()->map(fn (PageLayout $page) => ['loc' => url($page->path), 'lastmod' => $this->w3c((string) $page->published_at)]));
     }

@@ -35,7 +35,7 @@
         <li class="flex flex-col rounded-xl bg-court p-6 text-white">
             <h3 class="font-display text-[32px] leading-9 font-bold">{{ page_text('home.coach_box_title') }}</h3>
             <p class="mt-3 text-lg leading-7 text-white/90">{{ page_text('home.coach_box_text') }}</p>
-            <a href="{{ route('soon', 'contact') }}" class="site-btn mt-6 border-white bg-white text-court hover:bg-court-soft lg:mt-auto">List yourself as a coach</a>
+            <a href="{{ route('contact') }}" class="site-btn mt-6 border-white bg-white text-court hover:bg-court-soft lg:mt-auto">List yourself as a coach</a>
         </li>
     </ul>
 </section>

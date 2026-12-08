@@ -384,7 +384,7 @@
     @endif
 
     <x-block name="sell" label="Banner for brands and shops">
-    <x-gear.banner :title="page_text('gear.sell_title')" :text="page_text('gear.sell_text')" button="List your paddles" :href="route('soon', 'contact')"
-        link="Brand or shop? Claim your page" :link-href="route('soon', 'contact')" />
+    <x-gear.banner :title="page_text('gear.sell_title')" :text="page_text('gear.sell_text')" button="List your paddles" :href="route('contact')"
+        link="Brand or shop? Claim your page" :link-href="route('contact')" />
     </x-block>
 </x-site>

@@ -54,5 +54,5 @@
         </div>
     </div>
 
-    <x-gear.banner :title="page_text('gear.sell_title')" :text="page_text('gear.sell_text')" button="Get in touch" :href="route('soon', 'contact')" />
+    <x-gear.banner :title="page_text('gear.sell_title')" :text="page_text('gear.sell_text')" button="Get in touch" :href="route('contact')" />
 </x-site>

@@ -37,6 +37,7 @@ class PageLayout extends Model
             'clubs' => ['name' => 'Clubs list', 'note' => '/explore/clubs and its filtered lists.', 'shared' => true, 'sample' => fn () => route('explore.clubs')],
             'venues' => ['name' => 'Courts and venues list', 'note' => '/explore/venues and its filtered lists.', 'shared' => true, 'sample' => fn () => route('explore.venues')],
             'coaches' => ['name' => 'Coaches', 'note' => '/explore/coaches.', 'shared' => false, 'sample' => fn () => route('explore.coaches')],
+            'contact' => ['name' => 'Contact us', 'note' => '/contact. The form itself comes from Contact > Form and email.', 'shared' => false, 'sample' => fn () => route('contact')],
             'calendar' => ['name' => 'Calendar', 'note' => '/calendar and its state and city pages.', 'shared' => true, 'sample' => fn () => route('calendar')],
             'gear' => ['name' => 'Gear: Paddle Finder', 'note' => '/gear, where the Paddle Finder starts.', 'shared' => false, 'sample' => fn () => route('gear')],
             'gear-results' => ['name' => 'Gear: your top 3', 'note' => 'The Paddle Finder’s results, different for every search.', 'shared' => true, 'sample' => fn () => route('gear.results')],
@@ -47,7 +48,7 @@ class PageLayout extends Model
             'venue' => ['name' => 'Venue page', 'note' => 'One layout for every venue’s page.', 'shared' => true, 'sample' => fn () => ($venue = Venue::where('status', 'published')->first()) ? route('explore.venue', $venue) : null],
             'articles' => ['name' => 'Articles home', 'note' => 'The articles home and its topic pages.', 'shared' => true, 'sample' => fn () => url(Studio::section())],
             'article' => ['name' => 'Article page', 'note' => 'One layout for every article.', 'shared' => true, 'sample' => fn () => Article::live()->latest('published_at')->first()?->url()],
-            'soon' => ['name' => 'Coming soon pages', 'note' => 'Placeholders such as /rules and /contact.', 'shared' => true, 'sample' => fn () => route('soon', 'rules')],
+            'soon' => ['name' => 'Coming soon pages', 'note' => 'Placeholders such as /rules and /privacy.', 'shared' => true, 'sample' => fn () => route('soon', 'rules')],
         ];
     }
 

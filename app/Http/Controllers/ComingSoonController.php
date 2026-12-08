@@ -13,7 +13,6 @@ class ComingSoonController extends Controller
         'find-my-level' => ['Find my level', 'A few quick questions that place you between new player and open, so you can pick sessions that suit you.'],
         'guides' => ['Guides', 'Plain-English guides to playing pickleball, from your first game to tournament play.'],
         'rules' => ['Rules', 'The rules of pickleball in plain English, from the serve to the kitchen, with diagrams.'],
-        'contact' => ['Contact us', 'A way to reach our team with questions, ideas and corrections.'],
         'privacy' => ['Privacy', 'How we collect, use and look after your information.'],
         'terms' => ['Terms of use', 'The terms for using the site and listing a club, venue or coach.'],
     ];
