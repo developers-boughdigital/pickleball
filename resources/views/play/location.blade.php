@@ -8,7 +8,7 @@
     $crumbs = [['Home', route('home')], ...collect($area->trail())->map(fn ($step) => [$step->level() === 'australia' ? 'Play' : $step->name(), $step->url()])->all()];
 @endphp
 
-<x-site :title="$title" :description="$description" :canonical="$area->url()" :noindex="$drafts" page-type="CollectionPage" :breadcrumbs="$crumbs" :schema="$schema" :faqs-in-page="true" :faq-fills="$faqFills">
+<x-site :title="$title" :description="$description" :canonical="$area->url()" :noindex="$drafts" page-type="CollectionPage" :breadcrumbs="$crumbs" :schema="$schema" :faqs-in-page="true" :faq-fills="$faqFills" layout="location">
     {!! $top !!}
 
     @if ($canPreview)

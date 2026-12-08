@@ -13,6 +13,8 @@
     'faqsInPage' => false,
     // Values for the {place}, {venues}... auto-fills; only Find play pages have them.
     'faqFills' => [],
+    // Which page-builder layout applies (Content > Pages > Build); the page itself shows until one is published.
+    'layout' => null,
 ])
 
 @php
@@ -33,7 +35,8 @@
     <title>{{ $seo->fullTitle }}</title>
     <meta name="description" content="{{ $seo->description }}">
     <link rel="canonical" href="{{ $seo->canonical }}">
-    <meta name="robots" content="{{ $seo->noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large' }}">
+    {{-- The whole site stays out of search until SEARCH_INDEXING is turned on (config/app.php). --}}
+    <meta name="robots" content="{{ $seo->noindex || ! config('app.search_indexing') ? 'noindex' : 'index' }}, follow, max-image-preview:large">
 
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="{{ config('app.name') }}">
@@ -68,7 +71,11 @@
     <x-site.header />
 
     <main id="main" data-swap class="flex-1">
-        {{ $slot }}
+        @if ($layout)
+            {!! \App\Support\PageBuilder\Layout::render($layout, (string) $slot) !!}
+        @else
+            {{ $slot }}
+        @endif
 
         @if ($faqs && ! $faqsInPage)
             <x-site.faqs :faqs="$faqs" :title="$ownFaq ? 'More questions' : 'Common questions'" />

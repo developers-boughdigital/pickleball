@@ -31,7 +31,7 @@
 
 {{-- Kept out of search (noindex) while the coaches are placeholders; only real clubs go in the structured data. --}}
 <x-site title="Find a pickleball coach" description="Private lessons, small groups and clinics near you, filtered by your level."
-    :canonical="route('explore.coaches')" noindex page-type="CollectionPage"
+    :canonical="route('explore.coaches')" noindex page-type="CollectionPage" layout="coaches"
     :breadcrumbs="[['Home', route('home')], ['Play', route('play')], ['Coaches', route('explore.coaches')]]"
     :schema="[\App\Support\Seo\Schema::itemList('Pickleball clubs that offer coaching', $coachingClubs->map(fn ($club) => ['name' => $club->name, 'url' => route('explore.club', $club)]))]">
     <form method="GET" action="{{ route('explore.coaches') }}"

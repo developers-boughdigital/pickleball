@@ -56,6 +56,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Search Indexing
+    |--------------------------------------------------------------------------
+    |
+    | Off until launch: every page tells search engines "noindex". Set
+    | SEARCH_INDEXING=true in .env to let them in. Pages that are always
+    | hidden (drafts, filtered lists, coming soon) stay noindex either way.
+    |
+    */
+
+    'search_indexing' => (bool) env('SEARCH_INDEXING', false),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Timezone
     |--------------------------------------------------------------------------
     |

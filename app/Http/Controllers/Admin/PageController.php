@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\Faq;
+use App\Models\PageLayout;
 use App\Models\PageMeta;
 use App\Models\PageText;
 use Illuminate\Http\RedirectResponse;
@@ -18,7 +19,14 @@ class PageController extends Controller
     {
         $changes = PageText::selectRaw('page, count(*) as total, max(updated_at) as last_changed')->groupBy('page')->get()->keyBy('page');
 
-        return view('admin.pages.index', ['pages' => PageText::pages(), 'changes' => $changes]);
+        // The site's own pages first, then the ones made in the builder.
+        $layouts = PageLayout::with('editor:id,name')->get()->keyBy('key');
+        $buildable = collect(PageLayout::builtIn())
+            ->map(fn (array $page, string $key) => ['key' => $key, 'name' => $page['name'], 'note' => $page['note'], 'layout' => $layouts[$key] ?? null])
+            ->values()
+            ->concat($layouts->filter->isNewPage()->sortBy('title')->map(fn (PageLayout $layout) => ['key' => $layout->key, 'name' => $layout->title, 'note' => '/'.$layout->path, 'layout' => $layout])->values());
+
+        return view('admin.pages.index', ['pages' => PageText::pages(), 'changes' => $changes, 'buildable' => $buildable]);
     }
 
     public function edit(string $page): View

@@ -134,8 +134,9 @@
 <x-site
     :title="$venue->meta_title ?: $venue->name.' pickleball courts'.($venue->suburb ? ', '.$venue->suburb : '')"
     :description="$venue->meta_description ?: 'Pickleball at '.$venue->name.($venue->suburb ? ', '.$venue->suburb : '').($venue->court_count ? ': '.$venue->court_count.' '.str('court')->plural($venue->court_count) : '').', facilities, prices and how to book.'"
-    :canonical="$url" :noindex="$venue->status !== 'published'" :breadcrumbs="$crumbs" :schema="[\App\Support\Seo\Schema::venue($venue, $url)]">
+    :canonical="$url" :noindex="$venue->status !== 'published'" :breadcrumbs="$crumbs" :schema="[\App\Support\Seo\Schema::venue($venue, $url)]" layout="venue">
 
+    <x-block name="hero" label="Venue name and photo">
     {{-- Hero --}}
     <section class="bg-court text-white" aria-labelledby="venue-name">
         <div class="site-wrap pt-4 pb-7 sm:pt-7 sm:pb-10">
@@ -177,7 +178,9 @@
             </div>
         </div>
     </section>
+    </x-block>
 
+    <x-block name="glance" label="At a glance bar">
     {{-- At a glance: a contents bar --}}
     @if ($glance)
         <nav class="border-b border-line bg-white" aria-label="On this page">
@@ -192,7 +195,9 @@
             </div>
         </nav>
     @endif
+    </x-block>
 
+    <x-block name="main" label="Venue details and booking">
     <div class="pt-5 pb-8 sm:pt-10 sm:pb-12" x-data="{ bar: false, toast: '' }">
         <div class="site-wrap grid items-start gap-0 min-[1061px]:grid-cols-[minmax(0,1fr)_360px] min-[1061px]:gap-14">
             <div class="grid min-w-0 gap-9 sm:gap-12">
@@ -561,7 +566,9 @@
             </div>
         @endif
     </div>
+    </x-block>
 
+    <x-block name="courts" label="The courts">
     {{-- The courts --}}
     <section class="border-t border-line bg-white py-8 sm:py-12" aria-labelledby="courts-h">
         <div class="site-wrap">
@@ -608,7 +615,9 @@
             </div>
         </div>
     </section>
+    </x-block>
 
+    <x-block name="getting" label="Getting there">
     {{-- Getting there --}}
     <section id="getting" class="scroll-mt-24 border-t border-line py-8 sm:py-12" aria-labelledby="getting-h">
         <div class="site-wrap">
@@ -659,7 +668,9 @@
             <x-site.claim-box :listing="$venue" kind="venue" class="mt-10" />
         </div>
     </section>
+    </x-block>
 
+    <x-block name="nearby" label="Nearby venues">
     {{-- Nearby --}}
     @if ($nearby->isNotEmpty())
         <section class="border-t border-line bg-white py-8 sm:py-12" aria-labelledby="nearby-h">
@@ -700,7 +711,9 @@
             </div>
         </section>
     @endif
+    </x-block>
 
+    <x-block name="questions" label="Questions">
     {{-- Questions --}}
     @if ($faqs)
         <section class="py-8 sm:py-12" aria-labelledby="faq-h">
@@ -720,7 +733,9 @@
             </div>
         </section>
     @endif
+    </x-block>
 
+    <x-block name="tell-us" label="Report a mistake">
     {{-- Report a mistake --}}
     <section id="tell-us" class="scroll-mt-24 pb-8 sm:pb-12" aria-labelledby="tell-us-h">
         <div class="site-wrap">
@@ -763,7 +778,9 @@
             @endif
         </div>
     </section>
+    </x-block>
 
+    <x-block name="states" label="Pickleball by state">
     {{-- Pickleball by state --}}
     @if ($states->isNotEmpty())
         <section class="border-t border-line bg-white py-7 sm:py-10" aria-labelledby="states-h">
@@ -775,4 +792,5 @@
             </div>
         </section>
     @endif
+    </x-block>
 </x-site>

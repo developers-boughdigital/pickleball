@@ -106,18 +106,30 @@ class SeoTest extends TestCase
         // Searches and filters are for people; the area page itself is what gets indexed.
         $this->get('/explore/clubs?state=ACT&beginners=1')
             ->assertSee('<link rel="canonical" href="'.url('/explore/clubs?state=ACT').'">', false)
-            ->assertSee('<meta name="robots" content="noindex, follow">', false);
+            ->assertSee('<meta name="robots" content="noindex, follow, max-image-preview:large">', false);
+    }
+
+    /** Before launch the whole site is noindex, published pages included. */
+    public function test_nothing_is_indexed_until_search_indexing_is_on(): void
+    {
+        config(['app.search_indexing' => false]);
+
+        foreach (['/', '/explore/venues/pickledome', '/play/act'] as $path) {
+            $this->get($path)->assertOk()
+                ->assertSee('<meta name="robots" content="noindex, follow, max-image-preview:large">', false)
+                ->assertDontSee('content="index,', false);
+        }
     }
 
     public function test_drafts_sample_coaches_and_sign_in_stay_out_of_search(): void
     {
         foreach (['/explore/coaches', '/login', '/register'] as $path) {
-            $this->get($path)->assertSee('<meta name="robots" content="noindex, follow">', false);
+            $this->get($path)->assertSee('<meta name="robots" content="noindex, follow, max-image-preview:large">', false);
         }
 
         $this->seed(RolesAndPermissionsSeeder::class);
         $this->actingAs(User::factory()->create()->assignRole(Role::SUPER_ADMIN));
-        $this->get('/explore/venues/draft-courts?drafts=1')->assertOk()->assertSee('<meta name="robots" content="noindex, follow">', false);
+        $this->get('/explore/venues/draft-courts?drafts=1')->assertOk()->assertSee('<meta name="robots" content="noindex, follow, max-image-preview:large">', false);
     }
 
     public function test_titles_and_descriptions_can_be_edited(): void
@@ -141,7 +153,7 @@ class SeoTest extends TestCase
 
         $entry = PageMeta::firstWhere('path', 'play/act');
         $this->put("/admin/seo/{$entry->id}", ['path' => '/play/act', 'title' => '', 'noindex' => 1])->assertSessionHas('status');
-        $this->get('/play/act')->assertSee('<title>Pickleball in Australian Capital Territory', false)->assertSee('content="noindex, follow"', false);
+        $this->get('/play/act')->assertSee('<title>Pickleball in Australian Capital Territory', false)->assertSee('content="noindex, follow, max-image-preview:large"', false);
 
         $this->delete("/admin/seo/{$entry->id}");
         $this->get('/play/act')->assertSee('content="index, follow', false);

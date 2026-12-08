@@ -145,7 +145,7 @@ class ExploreTest extends TestCase
 
             $this->get($path)->assertOk()
                 ->assertSee('Coming soon')
-                ->assertSee('<meta name="robots" content="noindex, follow">', false);
+                ->assertSee('<meta name="robots" content="noindex, follow, max-image-preview:large">', false);
         }
 
         $this->get('/calendar')->assertSee('<h1 id="soon-h" class="mt-2 font-display text-4xl leading-[42px] font-bold sm:text-5xl sm:leading-[52px]">Calendar</h1>', false)

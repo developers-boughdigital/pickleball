@@ -25,7 +25,8 @@
     :description="$tab === 'clubs'
         ? 'Pickleball clubs'.($place ? ' in '.$place : ' across Australia').': social play, coaching and competition, with levels, session times and fees.'
         : 'Pickleball courts and venues'.($place ? ' in '.$place : ' across Australia').': indoor halls and outdoor courts, with facilities, prices and how to book.'"
-    :canonical="$canonical" :noindex="$filtered || $drafts" page-type="CollectionPage" :breadcrumbs="$crumbs" :schema="$schema">
+    :canonical="$canonical" :noindex="$filtered || $drafts" page-type="CollectionPage" :breadcrumbs="$crumbs" :schema="$schema" :layout="$tab">
+    <x-block name="search" label="Heading, search and filters">
     <form
         method="GET"
         action="{{ route($route) }}"
@@ -145,7 +146,9 @@
             </div>
         </div>
     </form>
+    </x-block>
 
+    <x-block name="results" label="Results and pages">
     <div class="site-wrap pb-16">
         <p class="text-lg">
             <span class="font-display text-[28px] font-bold">{{ number_format($results->total()) }} {{ str($noun)->plural($results->total()) }}</span>
@@ -201,4 +204,5 @@
             @endif
         @endif
     </div>
+    </x-block>
 </x-site>

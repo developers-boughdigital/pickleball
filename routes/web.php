@@ -25,7 +25,9 @@ use App\Http\Controllers\LocationController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\Admin\FaqController;
 use App\Http\Controllers\Admin\MenuController;
+use App\Http\Controllers\Admin\PageBuilderController;
 use App\Http\Controllers\Admin\PageController;
+use App\Http\Controllers\BuiltPageController;
 use App\Http\Controllers\Admin\SeoController;
 use App\Http\Controllers\Admin\ClaimController as AdminClaimController;
 use App\Http\Controllers\AccountController;
@@ -150,6 +152,17 @@ Route::middleware('auth')->group(function () {
         Route::put('seo/{pageMeta}', [SeoController::class, 'update'])->middleware('permission:settings.update')->name('seo.update');
         Route::delete('seo/{pageMeta}', [SeoController::class, 'destroy'])->middleware('permission:settings.update')->name('seo.destroy');
 
+        // The page builder. Its paths come before {page} so "images" isn't taken for a page.
+        Route::controller(PageBuilderController::class)->prefix('pages')->name('pages')->group(function () {
+            Route::post('images', 'uploadImage')->middleware('permission:pages.update')->name('.images');
+            Route::post('/', 'store')->middleware('permission:pages.update')->name('.store');
+            Route::get('{page}/build', 'edit')->middleware('permission:pages.view')->name('.build');
+            Route::put('{page}/build', 'save')->middleware('permission:pages.update')->name('.save');
+            Route::delete('{page}/build', 'reset')->middleware('permission:pages.update')->name('.reset');
+            Route::put('{page}/details', 'update')->middleware('permission:pages.update')->name('.details');
+            Route::delete('{page}', 'destroy')->middleware('permission:pages.update')->name('.destroy');
+        });
+
         Route::controller(PageController::class)->prefix('pages')->name('pages')->group(function () {
             Route::get('/', 'index')->middleware('permission:pages.view');
             Route::get('{page}', 'edit')->middleware('permission:pages.view')->name('.edit');
@@ -239,3 +252,7 @@ Route::middleware('auth')->group(function () {
 
     Route::post('logout', LogoutController::class)->name('logout');
 });
+
+// Pages made from scratch in the page builder, at /{path}. A fallback, so it only runs when
+// nothing else answers; unknown addresses still get the normal 404.
+Route::fallback(BuiltPageController::class)->name('page');

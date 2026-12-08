@@ -17,6 +17,8 @@
         "alpinejs": "^3.17.5",
         "axios": "^1.11.0",
         "concurrently": "^9.0.1",
+        "grapesjs": "^0.23.9",
+        "grapesjs-blocks-basic": "^1.0.2",
         "laravel-vite-plugin": "^2.0.0",
         "leaflet": "^1.9.4",
         "leaflet.markercluster": "^1.5.3",

@@ -23,7 +23,8 @@
 
 <x-site :title="($category?->meta_title ?: $heading).$page" :description="$category?->meta_description ?: $intro"
     :canonical="($category ? $category->url() : route('university')).($articles->currentPage() > 1 ? '?page='.$articles->currentPage() : '')"
-    :noindex="(bool) ($tag || $search || $level)" :breadcrumbs="$crumbs">
+    :noindex="(bool) ($tag || $search || $level)" :breadcrumbs="$crumbs" layout="articles">
+    <x-block name="intro" label="Heading, topics and search">
     <section class="site-wrap pt-8 pb-10 sm:pt-10 sm:pb-12">
         <nav aria-label="Breadcrumb" class="flex flex-wrap gap-2 text-sm text-muted">
             @foreach (array_slice($crumbs, 0, -1) as [$label, $url])
@@ -65,7 +66,9 @@
             </nav>
         @endif
     </section>
+    </x-block>
 
+    <x-block name="featured" label="Featured article">
     @if ($featured)
         <section class="site-wrap pb-14 sm:pb-20" aria-labelledby="featured-title">
             <article class="group relative grid gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-14">
@@ -113,7 +116,9 @@
             </article>
         </section>
     @endif
+    </x-block>
 
+    <x-block name="latest" label="Latest articles">
     @if ($articles->isNotEmpty() || ! $featured)
         <section class="site-wrap pb-16 sm:pb-20" aria-labelledby="latest-title">
             <div class="flex flex-wrap items-end justify-between gap-4">
@@ -167,7 +172,9 @@
             @endif
         </section>
     @endif
+    </x-block>
 
+    <x-block name="more" label="More to read">
     @if ($more['articles']->isNotEmpty())
         <section class="border-t border-line bg-white py-14 sm:py-20" aria-labelledby="more-title">
             <div class="site-wrap">
@@ -194,4 +201,5 @@
             </div>
         </section>
     @endif
+    </x-block>
 </x-site>

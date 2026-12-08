@@ -21,7 +21,8 @@
 @endphp
 
 <x-site :title="$article->meta_title ?: $article->title" :description="$description" :canonical="$url" :noindex="$preview"
-    :image="$article->shareImageUrl()" :breadcrumbs="$crumbs" :schema="$schema" page-type="WebPage">
+    :image="$article->shareImageUrl()" :breadcrumbs="$crumbs" :schema="$schema" page-type="WebPage" layout="article">
+    <x-block name="preview" label="Preview notice (editors only)">
     @if ($preview)
         <p class="bg-navy px-4 py-2 text-center font-bold text-white">
             Preview: {{ match (true) {
@@ -31,7 +32,9 @@
             } }}. Only signed-in editors can see it.
         </p>
     @endif
+    </x-block>
 
+    <x-block name="article" label="The article">
     <article>
         <header class="border-b border-line bg-white">
             <div class="site-wrap max-w-[1100px] pt-6 pb-8">
@@ -130,7 +133,9 @@
             @endif
         </div>
     </article>
+    </x-block>
 
+    <x-block name="related" label="Keep reading">
     @if ($related->isNotEmpty())
         <section class="site-wrap max-w-[1100px] pb-12">
             <h2 class="site-h2">Keep reading</h2>
@@ -144,11 +149,14 @@
             </div>
         </section>
     @endif
+    </x-block>
 
+    <x-block name="find" label="Find a game band">
     <section class="site-wrap max-w-[1100px] pb-16">
         <div class="flex flex-wrap items-center justify-between gap-6 rounded-[20px] bg-navy p-8 text-white">
             <p class="font-display text-3xl leading-9 font-bold">Find a game near you</p>
             <a href="{{ route('play') }}" class="site-btn-ball min-h-14 px-6 text-lg">Search by suburb or postcode</a>
         </div>
     </section>
+    </x-block>
 </x-site>

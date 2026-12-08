@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Article;
 use App\Models\Club;
+use App\Models\PageLayout;
 use App\Models\Venue;
 use App\Support\Area;
 use Illuminate\Http\Response;
@@ -60,7 +61,9 @@ class SitemapController extends Controller
     /** @return Collection<int, array{loc: string, lastmod?: ?string}> */
     private function pages(): Collection
     {
-        return collect(['home', 'play', 'explore.clubs', 'explore.venues'])->map(fn (string $route) => ['loc' => route($route), 'lastmod' => $this->lastModified()]);
+        return collect(['home', 'play', 'explore.clubs', 'explore.venues'])->map(fn (string $route) => ['loc' => route($route), 'lastmod' => $this->lastModified()])
+            // Pages made in the page builder.
+            ->concat(PageLayout::whereNotNull('path')->whereNotNull('published_at')->get()->map(fn (PageLayout $page) => ['loc' => url($page->path), 'lastmod' => $this->w3c((string) $page->published_at)]));
     }
 
     /** Every state, city, council and suburb that has something published in it. */
@@ -102,7 +105,7 @@ class SitemapController extends Controller
     {
         return md5(Venue::directoryVersion().collect([Venue::class, Club::class])->map(fn (string $model) => $model::withTrashed()
             ->selectRaw("count(*) as total, sum(case when status = 'published' and deleted_at is null then 1 else 0 end) as live, max(updated_at) as updated, max(deleted_at) as deleted")
-            ->toBase()->first())->toJson());
+            ->toBase()->first())->toJson().PageLayout::max('updated_at'));
     }
 
     private function lastModified(): ?string

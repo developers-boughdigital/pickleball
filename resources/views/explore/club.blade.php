@@ -19,7 +19,8 @@
 <x-site
     :title="$club->meta_title ?: $club->name.($club->suburb ? ', '.$club->suburb : '')"
     :description="$club->meta_description ?: ($club->short_description ?: 'Pickleball club in '.($club->location() ?: 'Australia').': when they play, levels, fees and how to join.')"
-    :canonical="$url" :noindex="$club->status !== 'published'" :breadcrumbs="$crumbs" :schema="$schema">
+    :canonical="$url" :noindex="$club->status !== 'published'" :breadcrumbs="$crumbs" :schema="$schema" layout="club">
+    <x-block name="header" label="Club name and details">
     <section class="border-b border-line bg-white">
         <div class="site-wrap pt-6 pb-8">
             <nav aria-label="Breadcrumb" class="flex flex-wrap gap-2 text-muted">
@@ -55,7 +56,9 @@
             <x-site.claim-box :listing="$club" kind="club" class="mt-5" />
         </div>
     </section>
+    </x-block>
 
+    <x-block name="main" label="Sessions, fees and contact">
     <div class="site-wrap grid gap-6 py-8 pb-16 lg:grid-cols-3">
         <div class="space-y-4 lg:col-span-2">
             @if ($club->short_description || $club->description)
@@ -158,4 +161,5 @@
             </section>
         </aside>
     </div>
+    </x-block>
 </x-site>
