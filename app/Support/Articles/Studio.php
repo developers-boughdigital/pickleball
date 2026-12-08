@@ -13,7 +13,7 @@ class Studio
 {
     /** URL prefixes the site already uses. */
     public const RESERVED = [
-        'admin', 'account', 'api', 'auth', 'build', 'claim', 'claims', 'dashboard', 'explore', 'install', 'learn', 'login',
+        'admin', 'account', 'api', 'auth', 'build', 'calendar', 'claim', 'claims', 'dashboard', 'explore', 'gear', 'install', 'learn', 'login',
         'logout', 'manage', 'play', 'register', 'reports', 'sitemaps', 'storage', 'up', 'uploads', 'vendor',
     ];
 

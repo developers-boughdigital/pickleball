@@ -139,7 +139,7 @@ class ExploreTest extends TestCase
     public function test_menu_pages_not_built_yet_say_coming_soon(): void
     {
         $home = $this->get('/')->assertOk();
-        foreach (['/calendar', '/gear', '/sessions', '/find-my-level', '/guides', '/rules', '/contact', '/privacy', '/terms'] as $path) {
+        foreach (['/sessions', '/find-my-level', '/guides', '/rules', '/contact', '/privacy', '/terms'] as $path) {
             // The menus link to the articles home for guides now; /guides stays for old links.
             $path === '/guides' || $home->assertSee('href="'.url($path).'"', false);
 
@@ -148,8 +148,7 @@ class ExploreTest extends TestCase
                 ->assertSee('<meta name="robots" content="noindex, follow, max-image-preview:large">', false);
         }
 
-        $this->get('/calendar')->assertSee('<h1 id="soon-h" class="mt-2 font-display text-4xl leading-[42px] font-bold sm:text-5xl sm:leading-[52px]">Calendar</h1>', false)
-            ->assertSee('aria-current="page"', false);
+        $this->get('/rules')->assertSee('<h1 id="soon-h" class="mt-2 font-display text-4xl leading-[42px] font-bold sm:text-5xl sm:leading-[52px]">Rules</h1>', false);
         $this->get('/not-a-page')->assertNotFound();
     }
 

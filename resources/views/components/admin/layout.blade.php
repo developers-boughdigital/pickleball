@@ -44,6 +44,11 @@
                     {{ session('status') }}
                 </div>
             @endif
+            @if (session('error'))
+                <div class="mb-3 rounded-lg bg-red-50 px-3 py-2 font-bold text-[#b42318]" role="alert">
+                    {{ session('error') }}
+                </div>
+            @endif
 
             {{ $slot }}
         </main>

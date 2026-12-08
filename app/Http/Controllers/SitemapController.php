@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Article;
 use App\Models\Club;
+use App\Models\Paddle;
+use App\Models\PaddleGuide;
 use App\Models\PageLayout;
 use App\Models\Venue;
 use App\Support\Area;
@@ -15,7 +17,7 @@ use Illuminate\Support\Facades\Cache;
 /** Cached against the directory version, so listing changes show up straight away. */
 class SitemapController extends Controller
 {
-    public const TYPES = ['pages', 'locations', 'venues', 'clubs', 'articles'];
+    public const TYPES = ['pages', 'locations', 'venues', 'clubs', 'articles', 'gear'];
 
     public function index(): Response
     {
@@ -34,6 +36,10 @@ class SitemapController extends Controller
         // Articles can go live on a schedule, so they aren't cached with the directory.
         if ($type === 'articles') {
             return $this->xml(view('sitemap.urls', ['urls' => $this->articles()])->render());
+        }
+        // Gear pages change with paddle edits, not the directory, so they aren't cached either.
+        if ($type === 'gear') {
+            return $this->xml(view('sitemap.urls', ['urls' => $this->gear()])->render());
         }
 
         $body = Cache::remember("sitemap:{$type}:{$this->fingerprint()}", now()->addDay(), fn () => view('sitemap.urls', [
@@ -61,7 +67,7 @@ class SitemapController extends Controller
     /** @return Collection<int, array{loc: string, lastmod?: ?string}> */
     private function pages(): Collection
     {
-        return collect(['home', 'play', 'explore.clubs', 'explore.venues'])->map(fn (string $route) => ['loc' => route($route), 'lastmod' => $this->lastModified()])
+        return collect(['home', 'play', 'calendar', 'explore.clubs', 'explore.venues'])->map(fn (string $route) => ['loc' => route($route), 'lastmod' => $this->lastModified()])
             // Pages made in the page builder.
             ->concat(PageLayout::whereNotNull('path')->whereNotNull('published_at')->get()->map(fn (PageLayout $page) => ['loc' => url($page->path), 'lastmod' => $this->w3c((string) $page->published_at)]));
     }
@@ -90,6 +96,17 @@ class SitemapController extends Controller
     {
         return $model::query()->visible()->orderBy('slug')->get(['slug', 'updated_at'])
             ->map(fn ($listing) => ['loc' => route($route, $listing), 'lastmod' => $listing->updated_at?->toW3cString()]);
+    }
+
+    private function gear(): Collection
+    {
+        $paddles = Paddle::published()->get(['slug', 'updated_at']);
+        $guides = PaddleGuide::published()->get(['slug', 'updated_at']);
+        $latest = $paddles->concat($guides)->max('updated_at')?->toW3cString();
+
+        return collect(['gear', 'gear.paddles', 'gear.guides', 'gear.brands', 'gear.scoring'])->map(fn (string $route) => ['loc' => route($route), 'lastmod' => $latest])
+            ->concat($paddles->map(fn (Paddle $paddle) => ['loc' => route('gear.paddle', $paddle), 'lastmod' => $paddle->updated_at?->toW3cString()]))
+            ->concat($guides->map(fn (PaddleGuide $guide) => ['loc' => route('gear.guide', $guide), 'lastmod' => $guide->updated_at?->toW3cString()]));
     }
 
     private function articles(): Collection

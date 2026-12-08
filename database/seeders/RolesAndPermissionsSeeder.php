@@ -81,6 +81,12 @@ class RolesAndPermissionsSeeder extends Seeder
             'faqs.update' => 'Edit FAQs, reorder them and choose their pages',
             'faqs.delete' => 'Delete FAQs',
         ],
+        'Gear' => [
+            'gear.view' => 'See paddles, brands, shops, prices and paddle guides',
+            'gear.update' => 'Add and edit paddles, brands, shops, prices and guides, and answer player questions and reviews',
+            'gear.publish' => 'Publish and hide paddles and guides on the public site',
+            'gear.delete' => 'Delete paddles, brands, shops and guides',
+        ],
         'System Settings' => [
             'settings.view' => 'View system settings',
             'settings.update' => 'Change system settings',

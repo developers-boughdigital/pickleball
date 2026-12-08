@@ -56,7 +56,7 @@
         <p x-show="count === 0" x-cloak class="site-card mt-6 p-6 text-lg text-muted">Nothing at this level this week. Try another level, or see every club near you.</p>
 
         <div class="mt-8 flex justify-center">
-            <a href="{{ route('soon', 'calendar') }}" class="site-btn-outline min-h-12 px-6">See the full calendar</a>
+            <a href="{{ route('calendar') }}" class="site-btn-outline min-h-12 px-6">See the full calendar</a>
         </div>
     @endif
 </section>

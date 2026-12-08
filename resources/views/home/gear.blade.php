@@ -1,6 +1,6 @@
 {{--
-    Paddle Finder, first cut: three questions, and the kind of paddle to look for. Named paddles
-    and prices come once the gear reviews are in. The suggestions are worked out in app.js.
+    Paddle Finder, first cut: three questions, and the kind of paddle to look for. The suggestions are
+    worked out in app.js; the button takes the answers to the full Paddle Finder.
 --}}
 @php
     $questions = [
@@ -50,8 +50,9 @@
                     </li>
                 </template>
             </ol>
-            <a href="{{ route('soon', 'gear') }}" class="site-btn-primary mt-4 min-h-12 w-full">Compare paddles</a>
-            <p class="mt-3 text-sm text-muted">These are the specs to look for. Named paddles and Australian prices are on the way.</p>
+            {{-- The same answers, sent to the full Paddle Finder for named paddles and prices. --}}
+            <a href="{{ route('gear.results') }}" :href="'{{ route('gear.results') }}?' + finderQuery" class="site-btn-primary mt-4 min-h-12 w-full">See my top 3 paddles</a>
+            <p class="mt-3 text-sm text-muted">These are the specs to look for. The Paddle Finder names paddles with Australian prices.</p>
         </div>
     </div>
 </section>

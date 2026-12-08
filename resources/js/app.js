@@ -6,6 +6,7 @@ import venueMap from './map';
 import areaMap from './area-map';
 import { aiSettings, permissionForm, permissionPicker, settingsForm, userForm } from './forms';
 import { articleEditor, articleLibrary, categoryOrder, draftWriter } from './articles';
+import { compareList, gearFinder } from './gear';
 
 Alpine.store('nav', { loading: false });
 Alpine.magic('visit', () => visit);
@@ -21,6 +22,8 @@ Alpine.data('articleEditor', articleEditor);
 Alpine.data('draftWriter', draftWriter);
 Alpine.data('articleLibrary', articleLibrary);
 Alpine.data('categoryOrder', categoryOrder);
+Alpine.data('gearFinder', gearFinder);
+Alpine.data('compareList', compareList);
 
 // "all" means every row matching the filters, not just this page.
 Alpine.data('publishing', (page) => ({
@@ -82,6 +85,14 @@ Alpine.data('paddleFinder', () => {
 
         get summary() {
             return `${styles[this.want].name.replace(' paddle', '')} · ${budgets[bands.indexOf(this.budget)]}`;
+        },
+
+        // For the full Paddle Finder on /gear. "Over $250" has no upper limit, so no budget is sent.
+        get finderQuery() {
+            const style = { control: 'control', power: 'power', both: 'all_court' }[this.want];
+            const max = { low: 15000, mid: 25000 }[this.budget];
+
+            return new URLSearchParams({ style, ...(max ? { max } : {}) }).toString();
         },
 
         get picks() {

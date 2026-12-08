@@ -17,13 +17,20 @@ use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Admin\LocationController as AdminLocationController;
 use App\Http\Controllers\Admin\ListingReportController as AdminListingReportController;
+use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\ComingSoonController;
 use App\Http\Controllers\ExploreController;
+use App\Http\Controllers\GearController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ListingReportController;
 use App\Http\Controllers\LocationController;
+use App\Http\Controllers\PaddleController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\Admin\FaqController;
+use App\Http\Controllers\Admin\GearBrandController;
+use App\Http\Controllers\Admin\GearInboxController;
+use App\Http\Controllers\Admin\PaddleController as AdminPaddleController;
+use App\Http\Controllers\Admin\PaddleGuideController;
 use App\Http\Controllers\Admin\MenuController;
 use App\Http\Controllers\Admin\PageBuilderController;
 use App\Http\Controllers\Admin\PageController;
@@ -44,8 +51,30 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
 
-// "Coming soon" pages, already at their final URLs: route('soon', 'calendar') is /calendar.
+// "Coming soon" pages, already at their final URLs: route('soon', 'rules') is /rules.
 Route::get('{page}', ComingSoonController::class)->whereIn('page', array_keys(ComingSoonController::PAGES))->name('soon');
+
+// Club sessions by day or month, for Australia, a state or a city: /calendar/vic/melbourne.
+Route::get('calendar/{state?}/{city?}', CalendarController::class)->name('calendar')
+    ->where(['state' => '[A-Za-z]{2,3}', 'city' => '[a-z0-9-]+']);
+
+// Gear: the Paddle Finder, paddle reviews, brands and shops, and "best paddles" guides.
+Route::prefix('gear')->name('gear')->group(function () {
+    Route::get('/', [GearController::class, 'index']);
+    Route::get('paddle-finder/count', [GearController::class, 'count'])->name('.count');
+    Route::get('paddle-finder/results', [GearController::class, 'results'])->name('.results');
+    Route::get('compare', [GearController::class, 'compare'])->name('.compare');
+    Route::get('how-we-score', [GearController::class, 'scoring'])->name('.scoring');
+    Route::get('paddles', [PaddleController::class, 'index'])->name('.paddles');
+    Route::get('paddles/{paddle}', [PaddleController::class, 'show'])->name('.paddle');
+    Route::get('brands', [PaddleController::class, 'brands'])->name('.brands');
+    Route::get('best', [PaddleController::class, 'guides'])->name('.guides');
+    Route::get('best/{guide}', [PaddleController::class, 'guide'])->name('.guide');
+    Route::middleware(['auth', 'throttle:10,60'])->group(function () {
+        Route::post('paddles/{paddle}/questions', [PaddleController::class, 'ask'])->name('.paddle.ask');
+        Route::post('paddles/{paddle}/reviews', [PaddleController::class, 'review'])->name('.paddle.review');
+    });
+});
 
 // Location pages: /play/{state}/{city}/{council}/{suburb}/, each level a real page.
 Route::controller(LocationController::class)->prefix('play')->name('play')->group(function () {
@@ -186,6 +215,52 @@ Route::middleware('auth')->group(function () {
             Route::put('{faq}', 'update')->middleware('permission:faqs.update')->name('.update');
             Route::post('{faq}/move', 'move')->middleware('permission:faqs.update')->name('.move');
             Route::delete('{faq}', 'destroy')->middleware('permission:faqs.delete')->name('.destroy');
+        });
+
+        // Gear: permissions are set in each controller's middleware().
+        Route::prefix('gear')->name('gear.')->group(function () {
+            Route::controller(AdminPaddleController::class)->prefix('paddles')->name('paddles')->group(function () {
+                Route::get('/', 'index');
+                Route::get('create', 'create')->name('.create');
+                Route::post('/', 'store')->name('.store');
+                Route::get('{paddle}/edit', 'edit')->name('.edit');
+                Route::put('{paddle}', 'update')->name('.update');
+                Route::delete('{paddle}', 'destroy')->name('.destroy');
+                Route::post('{paddle}/prices', 'storePrice')->name('.prices.store');
+                Route::put('{paddle}/prices/{price}', 'updatePrice')->name('.prices.update');
+                Route::delete('{paddle}/prices/{price}', 'destroyPrice')->name('.prices.destroy');
+            });
+
+            Route::controller(PaddleGuideController::class)->prefix('guides')->name('guides')->group(function () {
+                Route::get('/', 'index');
+                Route::get('create', 'create')->name('.create');
+                Route::post('/', 'store')->name('.store');
+                Route::get('{guide}/edit', 'edit')->name('.edit');
+                Route::put('{guide}', 'update')->name('.update');
+                Route::delete('{guide}', 'destroy')->name('.destroy');
+                Route::post('{guide}/items', 'storeItem')->name('.items.store');
+                Route::put('{guide}/items/{item}', 'updateItem')->name('.items.update');
+                Route::post('{guide}/items/{item}/move', 'moveItem')->name('.items.move');
+                Route::delete('{guide}/items/{item}', 'destroyItem')->name('.items.destroy');
+            });
+
+            Route::controller(GearBrandController::class)->group(function () {
+                Route::get('brands', 'index')->name('brands');
+                Route::post('brands', 'storeBrand')->name('brands.store');
+                Route::put('brands/{brand}', 'updateBrand')->name('brands.update');
+                Route::delete('brands/{brand}', 'destroyBrand')->name('brands.destroy');
+                Route::post('shops', 'storeShop')->name('shops.store');
+                Route::put('shops/{shop}', 'updateShop')->name('shops.update');
+                Route::delete('shops/{shop}', 'destroyShop')->name('shops.destroy');
+            });
+
+            Route::controller(GearInboxController::class)->group(function () {
+                Route::get('inbox', 'index')->name('inbox');
+                Route::put('questions/{question}', 'answer')->name('questions.answer');
+                Route::delete('questions/{question}', 'destroyQuestion')->name('questions.destroy');
+                Route::put('reviews/{review}', 'review')->name('reviews.update');
+                Route::delete('reviews/{review}', 'destroyReview')->name('reviews.destroy');
+            });
         });
 
         Route::get('settings', [SettingController::class, 'edit'])->middleware('permission:settings.view')->name('settings');

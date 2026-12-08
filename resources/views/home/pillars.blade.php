@@ -6,9 +6,9 @@
             ['Beginner guide', $beginnerGuide],
             ['Rules', route('soon', 'rules')],
         ]],
-        ['Gear', 'ball', page_text('home.gear_text'), route('soon', 'gear'), [
-            ['Paddle Finder', '#paddle-finder'],
-            ['Gear guides', route('soon', 'gear')],
+        ['Gear', 'ball', page_text('home.gear_text'), route('gear'), [
+            ['Paddle Finder', route('gear')],
+            ['Best paddles', route('gear.guides')],
         ]],
         ['Clubs', 'users', page_text('home.clubs_text'), route('explore.clubs'), [
             [number_format($counts['clubs']).' '.str('club')->plural($counts['clubs']), route('explore.clubs')],
@@ -44,7 +44,7 @@
                 <div class="mt-5 mb-6 flex flex-wrap gap-2">
                     <a href="#this-week" class="site-chip">This week near you</a>
                     <a href="{{ route('explore.venues') }}" class="site-chip">Venues</a>
-                    <a href="{{ route('soon', 'calendar') }}" class="site-chip">Calendar</a>
+                    <a href="{{ route('calendar') }}" class="site-chip">Calendar</a>
                     <a href="{{ route('explore.clubs', ['come_and_try' => 1]) }}" class="site-chip">Come and try</a>
                 </div>
                 <div class="mt-auto flex flex-wrap items-center justify-between gap-4 border-t border-line pt-5">
