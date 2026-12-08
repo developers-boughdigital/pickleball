@@ -192,6 +192,12 @@ class LocationTest extends TestCase
             ->assertSeeInOrder(['Wed', '7pm to 9pm', 'Outdoor courts', 'Levels not listed yet'])
             ->assertSee('7pm · Outdoor');
 
+        // From the home page search: today only, starting on the level picked.
+        $this->get('/play/vic/melbourne/banyule?when=today&level=advanced')->assertOk()
+            ->assertSeeInOrder(['Sessions today in Banyule', 'Show every day this week', '10am to 12pm'])
+            ->assertDontSee('7pm to 9pm</b>', false)
+            ->assertSee("level: 'advanced'", false);
+
         // Australia and state pages pick an area first; no sessions there.
         $this->get('/play/vic')->assertOk()->assertDontSee('Sessions this week');
 
@@ -236,10 +242,10 @@ class LocationTest extends TestCase
         $this->get('/explore/clubs?state=VIC&city=Melbourne&council=Darebin')->assertSee('Darebin Dinkers')->assertDontSee('Banyule Pickleball Club');
     }
 
-    public function test_home_shows_popular_locations(): void
+    public function test_home_shows_places_by_state(): void
     {
         $this->get('/')->assertOk()
-            ->assertSee('Popular locations')
+            ->assertSee('id="locations"', false)
             ->assertSeeInOrder(['Pickleball in Melbourne', 'Pickleball in Geelong'])
             ->assertSee('href="'.url('/play/vic/melbourne').'"', false);
     }
@@ -288,6 +294,10 @@ class LocationTest extends TestCase
         // Not a place: search the clubs for it.
         $this->get('/play/find?q=Dinkers')->assertRedirect(route('explore.clubs', ['q' => 'Dinkers']));
         $this->get('/play/find?lat=-37.7&lng=145.1')->assertRedirect(route('explore.clubs', ['lat' => '-37.7', 'lng' => '145.1']));
+
+        // The home page search adds a level and a day; made-up values are dropped.
+        $this->get('/play/find?q=melbourne&level=beginner&when=weekend')->assertRedirect(url('/play/vic/melbourne?level=beginner&when=weekend'));
+        $this->get('/play/find?q=melbourne&level=pro&when=someday')->assertRedirect(url('/play/vic/melbourne'));
 
         // The area path links each level up; the ranking links one level down, most venues first.
         $this->get('/play/vic/melbourne')

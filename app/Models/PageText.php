@@ -33,23 +33,50 @@ class PageText extends Model
 
             return [
                 'home' => ['name' => 'Home', 'path' => '/', 'fields' => [
-                    'eyebrow' => ['Line above the heading', 'Pickleball across Australia'],
-                    'title' => ['Heading', 'Your home for pickleball.'],
-                    'intro' => ['Intro', 'Find a club to play with, a court near you, or a coach to lift your game.', 'textarea'],
-                    'search_title' => ['Search box heading', 'Find a game near you'],
-                    'play_title' => ['Card 1 heading', 'Play near you'],
-                    'play_text' => ['Card 1 text', 'Courts, clubs and sessions by state and suburb.'],
-                    'clubs_title' => ['Card 2 heading', 'Clubs'],
-                    'clubs_text' => ['Card 2 text', 'Social play, coaching and competition for every level.'],
-                    'venues_title' => ['Card 3 heading', 'Courts and venues'],
-                    'venues_text' => ['Card 3 text', 'Indoor halls and outdoor courts, and how to book.'],
-                    'coaches_title' => ['Card 4 heading', 'Coaches'],
-                    'coaches_text' => ['Card 4 text', 'Private lessons, small groups and clinics.'],
-                    'popular_title' => ['Locations heading', 'Popular locations'],
-                    'owners_title' => ['Club and venue box: heading', 'Run a club or a venue?'],
-                    'owners_text' => ['Club and venue box: text', 'Your club or courts may already be listed. Claim the listing for free to keep your sessions, fees, prices and contacts up to date. Our team checks every claim by hand.', 'textarea'],
-                    'owners_club_button' => ['Club and venue box: first button', 'Find your club'],
-                    'owners_venue_button' => ['Club and venue box: second button', 'Find your venue'],
+                    // Top of the page
+                    'eyebrow' => ['Top: line above the heading', 'Courts, clubs, coaches, gear and holidays'],
+                    'title' => ['Top: heading', 'Your home for pickleball.'],
+                    'tagline' => ['Top: line under the heading', 'Play · Learn · Gear · Travel · Clubs'],
+                    'search_button' => ['Top: search button', 'Find a game near you'],
+                    // This week
+                    'week_title' => ['This week: heading', 'This week on court'],
+                    'week_empty' => ['This week: when there are no sessions', 'No sessions are listed for the next seven days yet. Clubs add theirs when they claim their page.', 'textarea'],
+                    // Levels
+                    'levels_eyebrow' => ['Levels: line above the heading', 'Like trail grades, for pickleball'],
+                    'levels_title' => ['Levels: heading', 'Every game is sorted by level'],
+                    'levels_intro' => ['Levels: intro', 'Five level bands, from New to Open. Pick yours and you’ll only see games where you’ll have a good time. Not rated yet? That’s fine. Most people start at New.', 'textarea'],
+                    'start_title' => ['Levels: beginner box heading', 'Never played? Start here.'],
+                    'start_text' => ['Levels: beginner box text', 'Find a come and try session, learn the basics in 10 minutes, and turn up knowing what to expect.', 'textarea'],
+                    // Pillars
+                    'pillars_eyebrow' => ['Pillars: line above the heading', 'One place for all of it'],
+                    'pillars_title' => ['Pillars: heading', 'Play, learn, gear up and join a club'],
+                    'pillars_intro' => ['Pillars: intro', 'Everything you need for pickleball in Australia, matched to your level.'],
+                    'play_text' => ['Pillars: Play line', 'Find a game at your level.'],
+                    'learn_text' => ['Pillars: Learn line', 'Find a coach who fits your game.'],
+                    'gear_text' => ['Pillars: Gear line', 'The right paddle for how you play.'],
+                    'clubs_text' => ['Pillars: Clubs line', 'Your club night, sorted.'],
+                    // Locations
+                    'places_title' => ['Locations: heading', 'Pickleball near you, state by state'],
+                    'places_intro' => ['Locations: intro', 'Pick a state to see where people play.'],
+                    // Clubs
+                    'owners_eyebrow' => ['Clubs: line above the heading', 'For club volunteers'],
+                    'owners_title' => ['Clubs: heading', 'Your club night, sorted.'],
+                    'owners_text' => ['Clubs: text', 'No more whiteboards, paddle stacks and cash tins. Run the whole night from one iPad, even on patchy hall wifi.', 'textarea'],
+                    'owners_club_button' => ['Clubs: first button', 'Claim your club page'],
+                    'owners_venue_button' => ['Clubs: second button', 'Claim your venue page'],
+                    // Coaches
+                    'coaches_title' => ['Coaches: heading', 'Find a coach who fits your game'],
+                    'coach_box_title' => ['Coaches: blue box heading', 'Coach?'],
+                    'coach_box_text' => ['Coaches: blue box text', 'Get found by the right players. Your profile, your levels, enquiries straight to you.', 'textarea'],
+                    // Gear
+                    'gear_title' => ['Paddle Finder: heading', 'The right paddle for how you play'],
+                    'gear_intro' => ['Paddle Finder: intro', 'Three questions, and we’ll tell you what to look for in a paddle.', 'textarea'],
+                    // Articles
+                    'articles_title' => ['Articles: heading', 'New this week'],
+                    // Our promise
+                    'promise_eyebrow' => ['Promise: line above the heading', 'Our promise'],
+                    'promise_title' => ['Promise: heading', 'You can turn up knowing nobody and leave with a game next week.'],
+                    'promise_text' => ['Promise: text', 'We put courts, clubs, coaches, gear and holidays in one place, sorted by level, so everyone gets a good game. See you on court.', 'textarea'],
                 ]],
                 'clubs' => ['name' => 'Clubs list', 'path' => 'explore/clubs', 'fields' => [
                     'title' => ['Heading', 'Pickleball clubs'],

@@ -63,6 +63,42 @@ Alpine.data('loadMore', () => ({
 }));
 
 // Goes on the <form>, which needs hidden inputs with x-ref="lat" and x-ref="lng".
+// Home page Paddle Finder: three answers in, three kinds of paddle out.
+Alpine.data('paddleFinder', () => {
+    const styles = {
+        control: { name: 'Control paddle', core: '16mm core' },
+        power: { name: 'Power paddle', core: '13mm core' },
+        both: { name: 'All-court paddle', core: '14mm core' },
+    };
+    const budgets = ['Under $150', '$150 to $250', 'Over $250'];
+    const bands = ['low', 'mid', 'high'];
+    // Newer players do better with a lighter paddle, whatever they're after.
+    const weights = { new: 'light to mid weight', some: 'mid weight', long: 'mid to heavy weight' };
+
+    return {
+        played: 'new',
+        want: 'control',
+        budget: 'mid',
+
+        get summary() {
+            return `${styles[this.want].name.replace(' paddle', '')} · ${budgets[bands.indexOf(this.budget)]}`;
+        },
+
+        get picks() {
+            const style = styles[this.want];
+            const band = bands.indexOf(this.budget);
+            // A step up means the other way to play: all-court players try control, everyone else all-court.
+            const next = this.want === 'both' ? styles.control : styles.both;
+
+            return [
+                { badge: 'Best match', name: style.name, detail: `${style.core} · ${weights[this.played]} · ${budgets[band]}` },
+                { badge: 'Best value', name: style.name, detail: `${style.core} · ${budgets[Math.max(0, band - 1)]}` },
+                { badge: 'Step up', name: next.name, detail: `${next.core} · ${budgets[Math.min(2, band + 1)]}` },
+            ];
+        },
+    };
+});
+
 Alpine.data('nearMe', (fallback = 'Try a suburb or postcode instead.') => ({
     locating: false,
     problem: '',

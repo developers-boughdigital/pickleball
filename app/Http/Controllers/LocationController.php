@@ -38,6 +38,13 @@ class LocationController extends Controller
     public function find(Request $request): RedirectResponse
     {
         $keep = $request->boolean('drafts') ? ['drafts' => 1] : [];
+        // The home page search also picks a level and a day; the place's session list uses them.
+        if (array_key_exists((string) $request->query('level'), Club::LEVELS)) {
+            $keep['level'] = $request->query('level');
+        }
+        if (in_array($request->query('when'), ['today', 'weekend'], true)) {
+            $keep['when'] = $request->query('when');
+        }
 
         if ($request->filled('lat')) {
             return redirect()->route('explore.clubs', $request->only('lat', 'lng', 'drafts'));

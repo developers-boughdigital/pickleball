@@ -5,6 +5,16 @@
 
     $keep = $drafts ? ['drafts' => 1] : [];
     $rows = $upcoming->where('past', false)->values();
+    // The home page search can ask for a level and "today" or "this weekend".
+    $startLevel = array_key_exists((string) request('level'), Club::LEVELS) ? request('level') : 'any';
+    $when = match (request('when')) {
+        'today' => 'today',
+        'weekend' => 'this weekend',
+        default => null,
+    };
+    if ($when) {
+        $rows = $rows->filter(fn ($row) => $when === 'today' ? $row->day === 0 : $row->day < 7 && $row->date->isWeekend())->values();
+    }
     $levelColours = ['new' => '#0E7C86', 'beginner' => '#2E7D32', 'intermediate' => '#1F4FA3', 'advanced' => '#6A3FB5', 'open' => '#9E2A2B'];
     // The session's own setting, else the venue's when it's only one or the other.
     $settingOf = fn (ClubSession $s) => $s->setting ?? (in_array($s->venue?->indoor_outdoor, ['indoor', 'outdoor']) ? $s->venue->indoor_outdoor : null);
@@ -18,10 +28,13 @@
 @endphp
 
 <section id="sessions" class="flex scroll-mt-24 flex-col gap-3" aria-labelledby="sessions-h"
-    x-data="{ tab: 'next', level: 'any', rows: @js($rows->map(fn ($row) => $row->session->levelKeys())->all()),
+    x-data="{ tab: 'next', level: @js($startLevel), rows: @js($rows->map(fn ($row) => $row->session->levelKeys())->all()),
         fits(levels) { return this.level === 'any' || levels.includes(this.level) },
         get visible() { return this.rows.map((levels, i) => [levels, i]).filter(([levels]) => this.fits(levels)).slice(0, 6).map(([, i]) => i) } }">
-    <h2 id="sessions-h" class="area-h2">Sessions this week in {{ $place }}</h2>
+    <h2 id="sessions-h" class="area-h2">Sessions {{ $when ?? 'this week' }} in {{ $place }}</h2>
+    @if ($when)
+        <a class="site-link self-start" href="{{ request()->fullUrlWithoutQuery('when') }}#sessions">Show every day this week</a>
+    @endif
 
     <div class="flex flex-col gap-2">
         <b>Show sessions for</b>
@@ -90,7 +103,7 @@
             </div>
         @endforeach
         <p class="py-5 text-muted" x-show="visible.length === 0" x-cloak>
-            No sessions at this level here in the next two weeks. Try another level, or <a class="site-link" href="#areas">see nearby areas</a>.
+            No sessions at this level here {{ $when ?? 'in the next two weeks' }}. Try another level, or <a class="site-link" href="#areas">see nearby areas</a>.
         </p>
     </div>
 

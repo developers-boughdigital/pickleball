@@ -42,15 +42,15 @@ class SiteContentTest extends TestCase
         $this->get('/')->assertSee('Your home for pickleball.');
 
         $this->actingAs($this->admin)->get('/admin/pages')->assertOk()->assertSee('Home')->assertSee('Footer');
-        $this->get('/admin/pages/home')->assertOk()->assertSee('Line above the heading');
+        $this->get('/admin/pages/home')->assertOk()->assertSee('Top: line above the heading');
 
-        $this->put('/admin/pages/home', ['texts' => ['title' => 'Play more pickleball.', 'intro' => 'Find a game this week.']])
+        $this->put('/admin/pages/home', ['texts' => ['title' => 'Play more pickleball.', 'tagline' => 'Find a game this week.']])
             ->assertSessionHas('status', 'Saved. The page shows the new text now.');
         $this->get('/')->assertSee('Play more pickleball.')->assertSee('Find a game this week.')->assertDontSee('Your home for pickleball.</h1>', false);
         $this->assertSame(2, PageText::count());
 
         // Blank, or the same as the built-in wording, removes the change.
-        $this->put('/admin/pages/home', ['texts' => ['title' => '', 'intro' => 'Find a club to play with, a court near you, or a coach to lift your game.']]);
+        $this->put('/admin/pages/home', ['texts' => ['title' => '', 'tagline' => 'Play · Learn · Gear · Travel · Clubs']]);
         $this->assertSame(0, PageText::count());
         $this->get('/')->assertSee('Your home for pickleball.');
 
