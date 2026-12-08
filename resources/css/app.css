@@ -461,11 +461,15 @@
     background: none;
     border: 0;
     filter: drop-shadow(0 2px 3px rgb(15 27 45 / 0.25));
+}
+/* Scale the drawing, not the marker: Leaflet places markers with an inline transform. */
+.map-pin svg {
     transition: transform 0.15s ease;
     transform-origin: 50% 95%;
 }
-.map-pin:hover {
-    transform: scale(1.15);
+.map-pin:hover svg,
+.map-pin.is-hot svg {
+    transform: scale(1.25);
 }
 .map-cluster {
     background: none;
@@ -482,44 +486,16 @@
     font-weight: 700;
     box-shadow: 0 0 0 4px rgb(31 79 163 / 0.25), 0 4px 10px rgb(15 27 45 / 0.25);
     border: 3px solid #fff;
+    transition: transform 0.15s ease;
 }
 .map-cluster:hover span {
     background: var(--color-court-deep);
 }
-/* Location page map: numbered pins and area circles. */
-.map-num,
-.map-area {
-    background: none;
-    border: 0;
-}
-.map-num span,
-.map-area span {
-    display: grid;
-    place-items: center;
-    width: 100%;
-    height: 100%;
-    border-radius: 9999px;
-    border: 3px solid #fff;
-    background: var(--color-court);
-    color: #fff;
-    font-weight: 700;
-    font-size: 15px;
-    line-height: 1;
-    box-shadow: 0 1px 3px rgb(15 27 45 / 0.35);
-    transition: transform 0.15s ease;
-}
-.map-area span {
-    opacity: 0.92;
-}
-.map-num-here span,
-.map-num.is-hot span {
+/* A venue table row is hovered and its pin is inside this bubble. */
+.map-cluster.is-hot span {
     background: var(--color-ball);
     color: var(--color-navy);
-}
-.map-num.is-hot span,
-.map-num:hover span,
-.map-area:hover span {
-    transform: scale(1.2);
+    transform: scale(1.15);
 }
 .leaflet-container {
     font-family: var(--font-read);

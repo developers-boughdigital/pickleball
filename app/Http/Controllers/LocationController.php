@@ -27,7 +27,7 @@ class LocationController extends Controller
     private const THIN_AREA = 3;
 
     /** Part of the cache key, bump it when the layout changes. */
-    private const TEMPLATE = 'concept-2-v7';
+    private const TEMPLATE = 'concept-2-v8';
 
     public function hub(Request $request): View
     {
@@ -143,7 +143,9 @@ class LocationController extends Controller
     private function cachedContent(Area $area): array
     {
         return Cache::remember(
-            'location-page:'.self::TEMPLATE.':'.Venue::directoryVersion().':'.Vite::manifestHash().':'.implode('/', $area->values()),
+            // The host is in the key because the cached HTML holds full links, built from
+            // whichever address first opened the page (www or not, a second local port).
+            'location-page:'.self::TEMPLATE.':'.request()->getSchemeAndHttpHost().':'.Venue::directoryVersion().':'.Vite::manifestHash().':'.implode('/', $area->values()),
             now()->addDay(),
             fn () => $this->content($area, false),
         );
@@ -358,8 +360,10 @@ class LocationController extends Controller
                 'withSessions' => $clubs()->whereNotNull('session_times_text')->count(),
                 'fees' => $clubs()->whereNotNull('casual_fee_cents')->selectRaw('min(casual_fee_cents) as low, max(casual_fee_cents) as high')->toBase()->first(),
             ],
-            // Map pins. Australia and state maps show area circles instead.
-            'pins' => in_array($level, ['australia', 'state']) ? collect() : $venues()->whereNotNull('latitude')->whereNotNull('longitude')
+            // Every venue goes on the map, Australia and state pages too: the map groups them
+            // into numbered bubbles and a click zooms in, so nobody has to open another page.
+            'pins' => $venues()->whereNotNull('latitude')->whereNotNull('longitude')
+                ->withExists(['clubs' => fn (Builder $query) => $query->visible($drafts)])
                 ->get(['id', 'slug', 'name', 'suburb', 'latitude', 'longitude', 'indoor_outdoor']),
             'nearby' => $nearby,
             'venues' => $this->withDistance($venues(), $showDistance ? $centre : null)

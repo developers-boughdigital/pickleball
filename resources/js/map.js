@@ -20,7 +20,7 @@ export async function loadLeaflet() {
     return leaflet;
 }
 
-function pinIcon(L, club) {
+export function pinIcon(L, club) {
     const fill = club ? COLOURS.club : COLOURS.venue;
     const ball = club ? COLOURS.navy : COLOURS.ball;
 
@@ -38,7 +38,7 @@ function pinIcon(L, club) {
     });
 }
 
-function clusterIcon(L, cluster) {
+export function clusterIcon(L, cluster) {
     const count = cluster.getChildCount();
     const size = count < 10 ? 38 : count < 50 ? 46 : 54;
 
@@ -54,7 +54,7 @@ export function escape(text) {
 }
 
 // Drops the outer 2% each way so one stray coordinate can't zoom out to the whole country.
-function coreBounds(L, pins) {
+export function coreBounds(L, pins) {
     if (pins.length < 20) return L.latLngBounds(pins.map((p) => [p.lat, p.lng]));
 
     const at = (sorted, share) => sorted[Math.floor((sorted.length - 1) * share)];

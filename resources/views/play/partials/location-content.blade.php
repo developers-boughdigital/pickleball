@@ -21,40 +21,30 @@
     ];
     $settingOf = fn (?string $kind) => $setting[$kind] ?? ['Not confirmed', 'bg-[#e4e9f0] text-muted'];
 
-    // Map numbers match the venue table; on a thin page the nearest venues carry on the numbering.
-    $numbered = ($showTable ? $venues : collect())->values()->map(fn (Venue $venue, int $i) => [$venue, $i + 1, $thin])
-        ->concat($nearest->values()->map(fn (Venue $venue, int $i) => [$venue, $venues->count() + $i + 1, false]));
-    $numberedIds = $numbered->map(fn ($row) => $row[0]->id)->all();
+    // Every venue in the area, plus the nearest ones outside it on a thin page. Venues in the
+    // table keep their row number so hovering a row can light up the pin.
+    $rowNumbers = ($showTable ? $venues : collect())->concat($nearest)->values()
+        ->mapWithKeys(fn (Venue $venue, int $i) => [$venue->id => $i + 1]);
     $mapConfig = [
-        'pins' => $numbered->filter(fn ($row) => $row[0]->latitude !== null)->map(fn ($row) => [
-            'lat' => (float) $row[0]->latitude, 'lng' => (float) $row[0]->longitude, 'no' => $row[1], 'here' => $row[2],
-            'name' => $row[0]->name, 'suburb' => $row[0]->suburb, 'url' => route('explore.venue', [$row[0], ...$keep]),
+        'pins' => $pins->concat($nearest)->filter(fn (Venue $venue) => $venue->latitude !== null)->unique('id')->map(fn (Venue $venue) => [
+            'lat' => (float) $venue->latitude, 'lng' => (float) $venue->longitude, 'no' => $rowNumbers[$venue->id] ?? null,
+            'name' => $venue->name, 'suburb' => $venue->suburb, 'club' => (bool) $venue->clubs_exists,
+            'url' => route('explore.venue', [$venue, ...$keep]),
         ])->values(),
-        'dots' => $pins->reject(fn (Venue $venue) => in_array($venue->id, $numberedIds))->map(fn (Venue $venue) => [
-            'lat' => (float) $venue->latitude, 'lng' => (float) $venue->longitude, 'io' => $venue->indoor_outdoor,
-            'name' => $venue->name, 'suburb' => $venue->suburb, 'url' => route('explore.venue', [$venue, ...$keep]),
-        ])->values(),
-        'areas' => $big ? $ranking->filter(fn ($row) => $row->lat !== null && $row->venues > 0)->map(fn ($row) => [
-            'lat' => $row->lat, 'lng' => $row->lng, 'venues' => $row->venues, 'url' => $row->area->url($keep),
-            'name' => 'Pickleball in '.$row->area->name(), 'label' => $level === 'australia' ? $row->area->state : (string) $row->venues,
-        ])->values() : [],
         'ring' => $radius && $centre ? ['lat' => $centre['lat'], 'lng' => $centre['lng'], 'km' => $radius] : null,
+        // Australia and state maps cover big distances, so a far-off venue isn't a stray.
+        'trim' => ! $big,
     ];
     $mapLabel = match (true) {
-        $level === 'australia' => 'Australia · venues by state',
-        $level === 'state' => $place.' · venues by city',
+        $big => $place.' · all venues',
         $thin && $nearest->isNotEmpty() => $place.' and the nearest '.$nearest->count(),
         (bool) $radius => $place.' · '.$radius.' km',
         $level === 'council' => $place.' council area',
         default => $place,
     };
-    $mapKey = match (true) {
-        $big => 'Circle size = number of venues',
-        count($mapConfig['dots']) > 0 && count($mapConfig['pins']) > 0 => 'Numbers match the list · dots = all '.$pins->count(),
-        count($mapConfig['pins']) > 0 => 'Numbers match the list',
-        default => $plural($pins->count(), 'venue'),
-    };
-    $mapEmpty = ! count($mapConfig['pins']) && ! count($mapConfig['dots']) && ! count($mapConfig['areas']);
+    $mapCount = count($mapConfig['pins']);
+    $mapKey = $mapCount > 1 ? 'Tap a number to zoom in' : $plural($mapCount, 'venue');
+    $mapEmpty = $mapCount === 0;
 
     // "New to pickleball?" step 1: a club here that welcomes first-timers, from the city down.
     $starterVenue = $starter?->venues->first();

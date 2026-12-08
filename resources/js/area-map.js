@@ -1,25 +1,28 @@
-// Location page map. config: pins (numbered like the venue table), dots (other venues),
-// areas (one circle per area, sized by venue count), ring (suburb radius, { lat, lng, km }).
-import { escape, loadLeaflet } from './map';
+// Location page map. config: pins ({ lat, lng, name, suburb, url, club, no }; no is the
+// venue's number in the table, or null), ring (suburb radius, { lat, lng, km }) and trim
+// (leave stray coordinates out of the first view; off on Australia and state pages).
+//
+// Same pins as the venue page: teardrop pickleball pins, grouped into numbered bubbles
+// where they crowd. Clicking a bubble zooms this map into it and clicking a pin opens
+// its card here, so nobody has to leave the page to see what's in an area.
+import { clusterIcon, coreBounds, escape, loadLeaflet, pinIcon } from './map';
 
-const DOT = { indoor: '#1f4fa3', outdoor: '#1e6b49', both: '#b45309' };
-
-function popup(item, action = 'View venue') {
-    return `<a href="${escape(item.url)}" class="map-popup">
-        <strong>${escape(item.name)}</strong>
-        ${item.suburb ? `<span>${escape(item.suburb)}</span>` : ''}
-        <em>${escape(action)} →</em>
+function popup(pin) {
+    return `<a href="${escape(pin.url)}" class="map-popup">
+        <strong>${escape(pin.name)}</strong>
+        ${pin.suburb ? `<span>${escape(pin.suburb)}</span>` : ''}
+        <em>${pin.club ? 'A club plays here · ' : ''}View venue →</em>
     </a>`;
 }
 
 export default (config = {}) => {
     const pins = config.pins ?? [];
-    const dots = config.dots ?? [];
-    const areas = config.areas ?? [];
 
     // Outside the component: Leaflet objects break when Alpine proxies them.
     let map = null;
+    let group = null;
     let observer = null;
+    let hot = null;
     const numbered = new Map();
 
     return {
@@ -27,12 +30,8 @@ export default (config = {}) => {
         failed: false,
         big: false,
 
-        get empty() {
-            return !pins.length && !dots.length && !areas.length;
-        },
-
         init() {
-            if (this.empty) return;
+            if (!pins.length) return;
 
             observer = new IntersectionObserver((entries) => {
                 if (entries.some((entry) => entry.isIntersecting)) {
@@ -71,7 +70,7 @@ export default (config = {}) => {
             }).addTo(map);
             map.attributionControl.setPrefix(false);
 
-            const bounds = [];
+            let bounds = config.trim === false ? L.latLngBounds(pins.map((pin) => [pin.lat, pin.lng])) : coreBounds(L, pins);
 
             if (config.ring) {
                 L.circle([config.ring.lat, config.ring.lng], {
@@ -83,65 +82,52 @@ export default (config = {}) => {
                     fillOpacity: 0.06,
                     interactive: false,
                 }).addTo(map);
-                bounds.push(L.latLng(config.ring.lat, config.ring.lng).toBounds(config.ring.km * 2000));
+                bounds = bounds.extend(L.latLng(config.ring.lat, config.ring.lng).toBounds(config.ring.km * 2000));
             }
 
-            dots.forEach((dot) => {
-                L.circleMarker([dot.lat, dot.lng], { radius: 5, weight: 1, color: '#fff', fillColor: DOT[dot.io] ?? '#6f81a0', fillOpacity: 0.7 })
-                    .bindPopup(popup(dot))
-                    .addTo(map);
+            const markers = pins.map((pin) => {
+                const marker = L.marker([pin.lat, pin.lng], { icon: pinIcon(L, pin.club), title: pin.name, riseOnHover: true })
+                    .bindPopup(popup(pin));
+                if (pin.no) numbered.set(String(pin.no), marker);
+                return marker;
             });
 
-            // Square root so small areas still get a visible circle.
-            const most = Math.max(1, ...areas.map((area) => area.venues));
-            areas.forEach((area) => {
-                const size = Math.round(30 + Math.sqrt(area.venues / most) * 46);
-                L.marker([area.lat, area.lng], {
-                    title: area.name,
-                    riseOnHover: true,
-                    icon: L.divIcon({ className: 'map-area', iconSize: [size, size], html: `<span>${escape(area.label)}</span>` }),
-                })
-                    .bindPopup(popup({ ...area, suburb: `${area.venues} ${area.venues === 1 ? 'venue' : 'venues'}` }, 'See this area'))
-                    .addTo(map);
-                bounds.push(L.latLng(area.lat, area.lng));
+            // A bubble's click zooms in to the venues inside it (the cluster plugin's default);
+            // venues sharing one spot fan out once the map can't zoom any closer.
+            group = L.markerClusterGroup({
+                showCoverageOnHover: false,
+                maxClusterRadius: 48,
+                spiderfyOnMaxZoom: true,
+                iconCreateFunction: (cluster) => clusterIcon(L, cluster),
             });
+            group.addLayers(markers);
+            map.addLayer(group);
 
-            pins.forEach((pin) => {
-                const marker = L.marker([pin.lat, pin.lng], {
-                    title: pin.name,
-                    riseOnHover: true,
-                    icon: L.divIcon({ className: pin.here ? 'map-num map-num-here' : 'map-num', iconSize: [36, 36], html: `<span>${escape(pin.no)}</span>` }),
-                })
-                    .bindPopup(popup(pin))
-                    .addTo(map);
-                numbered.set(String(pin.no), marker);
-                bounds.push(L.latLng(pin.lat, pin.lng));
-            });
-
-            if (!bounds.length) dots.forEach((dot) => bounds.push(L.latLng(dot.lat, dot.lng)));
-
-            const box = L.latLngBounds(bounds);
-            if (bounds.length === 1 && !config.ring) {
-                map.setView(box.getCenter(), 14);
+            if (pins.length === 1 && !config.ring) {
+                map.setView([pins[0].lat, pins[0].lng], 14);
             } else {
-                map.fitBounds(box, { padding: [28, 28], maxZoom: 15 });
+                map.fitBounds(bounds, { padding: [28, 28], maxZoom: 15 });
             }
 
             this.ready = true;
         },
 
-        // Called on hover over a venue table row.
+        // Hovering a venue table row lights up its pin, or the bubble it's grouped into.
         highlight(no, on) {
+            hot?.classList.remove('is-hot');
+            hot = null;
+
             const marker = numbered.get(String(no));
-            if (!marker) return;
-            marker.getElement()?.classList.toggle('is-hot', on);
-            marker.setZIndexOffset(on ? 1000 : 0);
+            if (!on || !marker || !group) return;
+
+            hot = group.getVisibleParent(marker)?.getElement() ?? null;
+            hot?.classList.add('is-hot');
         },
 
         destroy() {
             observer?.disconnect();
             map?.remove();
-            map = observer = null;
+            map = group = observer = hot = null;
             numbered.clear();
             document.documentElement.classList.remove('overflow-hidden');
         },
