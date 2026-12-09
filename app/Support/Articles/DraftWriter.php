@@ -44,7 +44,7 @@ class DraftWriter
             }
 
             $emit('status', 'Reading the brief');
-            $sources = $this->readSources($article->brief['sources'] ?? [], $emit);
+            $sources = $this->readSources($article->brief['sources'] ?? [], filled($article->brief['pasted'] ?? null), $emit);
 
             $emit('status', 'Pulling venue and club numbers from the directory');
             $prompt = $this->prompt($article, $sources);
@@ -84,9 +84,10 @@ class DraftWriter
      * @param  array<int, string>  $urls
      * @return array<int, array{url: string, title: ?string, text: string, cut: bool, error: ?string}>
      */
-    private function readSources(array $urls, callable $emit): array
+    private function readSources(array $urls, bool $hasPasted, callable $emit): array
     {
         $sources = [];
+        $failed = [];
 
         foreach (array_values($urls) as $i => $url) {
             $emit('status', 'Reading source '.($i + 1).' of '.count($urls).': '.parse_url($url, PHP_URL_HOST));
@@ -95,6 +96,7 @@ class DraftWriter
             if ($source['error']) {
                 // Carry on with the sources that worked; the editor sees which one didn't.
                 $emit('status', "Couldn’t use {$url}: {$source['error']}");
+                $failed[] = Str::after((string) parse_url($url, PHP_URL_HOST), 'www.').': '.lcfirst(rtrim($source['error'], '.'));
 
                 continue;
             }
@@ -104,8 +106,10 @@ class DraftWriter
             $sources[] = $source;
         }
 
-        if ($urls && ! $sources) {
-            throw new DraftFailed('None of the source links could be read, so there was nothing to write from. Check the links, or remove them and write from the topic alone.');
+        // Pasted text is something to write from too, so only stop when there's nothing at all.
+        if ($urls && ! $sources && ! $hasPasted) {
+            throw new DraftFailed('None of the source links could be read ('.implode('; ', $failed).'). '
+                .'Open the page in your browser and paste the parts you need into “Paste text”, or remove the links and write from the topic alone.');
         }
 
         return $sources;

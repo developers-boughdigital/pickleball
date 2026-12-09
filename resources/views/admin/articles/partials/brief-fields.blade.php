@@ -52,8 +52,11 @@
         </div>
     </div>
 
-    <div x-show="mode === 'paste'" x-cloak>
-        <label for="pasted" class="mb-1 block text-sm font-medium">Paste results, a press release or your notes</label>
+    {{-- Also under the links: some sites block automated reading, so their text can be pasted here. --}}
+    <div x-show="mode === 'paste' || mode === 'urls'" x-cloak>
+        <label for="pasted" class="mb-1 block text-sm font-medium"
+            x-text="mode === 'urls' ? 'Or paste text from a page (optional)' : 'Paste results, a press release or your notes'">Paste results, a press release or your notes</label>
+        <p x-show="mode === 'urls'" class="mb-1 text-xs text-muted">Some sites, such as The Guardian, don’t let us read their pages automatically. Open the page yourself and paste the parts you need.</p>
         <textarea id="pasted" name="pasted" rows="6" maxlength="30000" class="field h-auto w-full py-2"
             placeholder="Men’s doubles final: Smith and Lee def. Nguyen and Brown 11-7, 9-11, 11-6. 64 players, 3 courts, Saturday 14 Nov.">{{ old('pasted', $brief['pasted'] ?? '') }}</textarea>
         <p class="mt-1 text-xs text-muted">For paywalled stories, paste only what you’re allowed to use.</p>

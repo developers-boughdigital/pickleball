@@ -91,7 +91,9 @@ class OpenAiStream extends AiStream
         return match (true) {
             in_array($status, [401, 403]) => "{$name} rejected the API key. Check it in System Settings.",
             $status === 402 => "{$name} says the account has no credit left.",
-            $status === 404 => "{$name} doesn’t know the model “".Ai::model()."”. Pick another in System Settings.",
+            // The service's own words often name the replacement model, so show them.
+            $status === 404 => "{$name} doesn’t know the model “".Ai::model()."”. Pick another in System Settings."
+                .($detail !== '' ? " {$name} said: {$detail}" : ''),
             $status === 429 => "{$name}’s limit is reached (free tiers allow only so many requests a day). Wait a while and try again, or switch provider in System Settings.",
             $status >= 500 => "{$name} is having trouble right now. Try again in a few minutes.",
             default => "{$name} turned the request down ({$status})".($detail !== '' ? ": {$detail}" : '.'),

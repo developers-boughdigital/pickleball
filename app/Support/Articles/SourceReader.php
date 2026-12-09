@@ -39,6 +39,11 @@ class SourceReader
                 ]])
                 ->get($url);
 
+            // Many news sites (The Guardian, for one) turn away automated readers. We respect
+            // that rather than pretend to be a browser; the editor can paste the text instead.
+            if (in_array($response->status(), [401, 403, 429, 451])) {
+                return [...$source, 'error' => "The site doesn’t allow automated reading (error {$response->status()}). Paste the text from it instead."];
+            }
             if (! $response->successful()) {
                 return [...$source, 'error' => "The site answered with an error ({$response->status()})."];
             }

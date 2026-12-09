@@ -59,7 +59,14 @@ class ArticleController extends Controller implements HasMiddleware
 
         $articles = $this->filtered($filters)
             ->with(['category', 'author', 'tags'])
-            ->latest('updated_at')
+            // Newest first by the date in the Date column (Article::dateLabel): the publish date
+            // for published and scheduled articles, the last edit otherwise, binning date in the bin.
+            ->when(
+                $filters['status'] === 'bin',
+                fn (Builder $query) => $query->orderByDesc('deleted_at'),
+                fn (Builder $query) => $query->orderByRaw("case when status in ('published', 'scheduled') and published_at is not null then published_at else updated_at end desc"),
+            )
+            ->orderByDesc('id')
             ->paginate(20)
             ->withQueryString();
 

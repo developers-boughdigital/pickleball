@@ -18,7 +18,7 @@ class Ai
             'cost' => 'Paid. Roughly $0.30 to $0.50 a full draft on Opus, about half on Sonnet. Best writing of the options.',
         ],
         'gemini' => [
-            'label' => 'Google Gemini', 'name' => 'Gemini', 'base' => 'https://generativelanguage.googleapis.com/v1beta/openai', 'model' => 'gemini-2.5-flash',
+            'label' => 'Google Gemini', 'name' => 'Gemini', 'base' => 'https://generativelanguage.googleapis.com/v1beta/openai', 'model' => 'gemini-3.5-flash-lite',
             'keys' => 'https://aistudio.google.com/apikey', 'key_hint' => 'AIza…',
             'cost' => 'Free tier with daily limits. On the free tier Google may use what you send to improve its products.',
         ],
@@ -43,6 +43,13 @@ class Ai
             'cost' => 'Any service with an OpenAI-style /chat/completions endpoint, including one you run yourself.',
         ],
     ];
+
+    /**
+     * Models a provider has switched off but that may still be saved in System Settings
+     * (gemini-2.5-flash was our old default). A saved one falls back to the provider's
+     * current suggestion instead of failing every draft. Add to this when a provider retires one.
+     */
+    public const RETIRED = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.5-pro', 'gemini-2.0-flash'];
 
     /** cURL error 60 is the server's PHP setup, not the key. Common on Windows PHP. */
     public const CERTIFICATE_HELP = 'This server can’t check the service’s security certificate (cURL error 60), so it won’t connect. Its PHP needs a certificate list: set curl.cainfo and openssl.cafile in php.ini to a cacert.pem file (from curl.se/ca/cacert.pem), then restart PHP. Your host can do this.';
@@ -86,7 +93,9 @@ class Ai
             return Str::startsWith($saved, 'claude-') ? $saved : (string) config('services.anthropic.model');
         }
 
-        return $saved !== '' && ! Str::startsWith($saved, 'claude-') ? $saved : self::PROVIDERS[$provider]['model'];
+        return $saved !== '' && ! Str::startsWith($saved, 'claude-') && ! in_array($saved, self::RETIRED, true)
+            ? $saved
+            : self::PROVIDERS[$provider]['model'];
     }
 
     public static function baseUrl(?string $provider = null): ?string

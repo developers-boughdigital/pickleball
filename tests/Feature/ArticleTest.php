@@ -770,6 +770,34 @@ class ArticleTest extends TestCase
         $this->assertSame("The serve\nServe underarm.\nDiagonally.", $text);
     }
 
+    public function test_a_site_that_blocks_reading_is_explained_and_pasted_text_still_gets_written(): void
+    {
+        // The real reader, minus the DNS lookup.
+        $reader = new class extends SourceReader
+        {
+            protected function isPublic(string $url): bool
+            {
+                return true;
+            }
+        };
+        Http::fake(['www.theguardian.com/*' => Http::response('Forbidden', 403, ['Content-Type' => 'text/plain'])]);
+        $this->assertStringContainsString('doesn’t allow automated reading (error 403)', $reader->read('https://www.theguardian.com/wellness/story')['error']);
+
+        // Every link failed and nothing was pasted: stop, and say which site and why.
+        $this->fakeClaude(self::DRAFT);
+        $this->actingAs($this->admin)->post('/admin/articles/claude', ['topic' => 'Pickleball and marriage', 'mode' => 'urls', 'sources' => ['https://broken.example/story']])->assertRedirect();
+        $article = Article::sole();
+        $stream = $this->post("/admin/articles/{$article->id}/write")->streamedContent();
+        $this->assertStringContainsString('None of the source links could be read (broken.example: we couldn', $stream);
+        $this->assertSame('failed', $article->refresh()->writing_status);
+
+        // The same failed link with the page's text pasted in: the draft is written from that.
+        $this->put("/admin/articles/{$article->id}/brief", ['topic' => 'Pickleball and marriage', 'mode' => 'urls', 'sources' => ['https://broken.example/story'], 'pasted' => 'A columnist says pickleball took over her weekends.'])->assertRedirect();
+        $this->post("/admin/articles/{$article->id}/write")->streamedContent();
+        $this->assertSame('done', $article->refresh()->writing_status);
+        $this->assertStringContainsString('took over her weekends', app(AiStream::class)->prompts[0]);
+    }
+
     private const SETTINGS = ['app_name' => 'PickleBall', 'app_url' => 'http://localhost', 'timezone' => 'Australia/Melbourne', 'google_client_id' => null, 'google_client_secret' => null, 'google_redirect' => null];
 
     public function test_ai_keys_are_saved_encrypted_and_each_provider_keeps_its_own(): void
@@ -783,11 +811,15 @@ class ArticleTest extends TestCase
         $this->assertInstanceOf(ClaudeStream::class, Ai::stream());
 
         // Switch to Gemini with its own key: the Claude key stays saved for switching back.
-        $this->put('/admin/settings', self::SETTINGS + ['ai_provider' => 'gemini', 'ai_key_gemini' => 'AIza-test', 'ai_model' => 'gemini-2.5-flash'])->assertSessionHasNoErrors();
+        $this->put('/admin/settings', self::SETTINGS + ['ai_provider' => 'gemini', 'ai_key_gemini' => 'AIza-test', 'ai_model' => 'gemini-3.5-flash'])->assertSessionHasNoErrors();
         $this->assertSame('gemini', Ai::provider());
         $this->assertSame('Gemini', Ai::name());
         $this->assertSame('AIza-test', Ai::key());
-        $this->assertSame('gemini-2.5-flash', Ai::model());
+        $this->assertSame('gemini-3.5-flash', Ai::model());
+
+        // A model Google has switched off, still saved from before, falls back to the current default.
+        $this->put('/admin/settings', self::SETTINGS + ['ai_provider' => 'gemini', 'ai_model' => 'gemini-2.5-flash']);
+        $this->assertSame('gemini-3.5-flash-lite', Ai::model());
         $this->assertInstanceOf(OpenAiStream::class, Ai::stream());
         $this->assertSame('sk-ant-test-123', Setting::values()['anthropic_api_key']);
         $this->assertNotSame('AIza-test', Setting::find('ai_key_gemini')->value);
@@ -862,6 +894,18 @@ class ArticleTest extends TestCase
         $this->postJson('/admin/settings/ai-test', ['provider' => 'deepseek', 'key' => 'x'])->assertJson(['ok' => false, 'message' => Ai::CERTIFICATE_HELP]);
 
         $this->actingAs(User::factory()->create()->assignRole('Viewer'))->postJson('/admin/settings/ai-test', ['provider' => 'groq', 'key' => 'x'])->assertForbidden();
+    }
+
+    public function test_the_dashboard_article_list_is_newest_date_first(): void
+    {
+        // Each sorts by the date its row shows: publish date when published or scheduled, last edit otherwise.
+        $this->article(['title' => 'Edited last week'])->forceFill(['updated_at' => now()->subWeek()])->saveQuietly();
+        $this->live(['title' => 'Published yesterday', 'published_at' => now()->subDay()])->forceFill(['updated_at' => now()->subMonth()])->saveQuietly();
+        $this->article(['title' => 'Scheduled for next week', 'status' => 'scheduled', 'published_at' => now()->addWeek()])->forceFill(['updated_at' => now()->subYear()])->saveQuietly();
+        $this->article(['title' => 'Edited an hour ago'])->forceFill(['updated_at' => now()->subHour()])->saveQuietly();
+
+        $this->actingAs($this->admin)->get('/admin/articles')->assertOk()
+            ->assertSeeInOrder(['Scheduled for next week', 'Edited an hour ago', 'Published yesterday', 'Edited last week']);
     }
 
     public function test_the_article_list_leads_with_the_newest_and_pages_the_rest(): void
