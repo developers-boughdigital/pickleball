@@ -12,11 +12,11 @@ use Illuminate\Support\Collection;
 /** Lives at /{section}/{slug}, or /{section}/{parent}/{slug} for a sub-category. */
 class ArticleCategory extends Model
 {
-    protected $fillable = ['name', 'slug', 'description', 'parent_id', 'position', 'intro', 'meta_title', 'meta_description', 'in_menu'];
+    protected $fillable = ['name', 'slug', 'description', 'parent_id', 'position', 'intro', 'meta_title', 'meta_description', 'in_menu', 'active'];
 
     protected function casts(): array
     {
-        return ['in_menu' => 'boolean'];
+        return ['in_menu' => 'boolean', 'active' => 'boolean'];
     }
 
     protected static function booted(): void
@@ -57,6 +57,15 @@ class ArticleCategory extends Model
     public function extraArticles(): BelongsToMany
     {
         return $this->belongsToMany(Article::class, 'article_category_links');
+    }
+
+    /**
+     * Switched on, and so is its parent. A category that's off has no page, menu entry or
+     * links on the public site; its articles stay live and just show without it.
+     */
+    public function isOn(): bool
+    {
+        return $this->active && ($this->parent_id === null || (bool) $this->parent?->active);
     }
 
     public function slugLocked(): bool

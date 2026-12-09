@@ -44,6 +44,17 @@ class ArticleTaxonomyController extends Controller
         return redirect()->route('admin.articles.categories', ['category' => $category->id])->with('status', 'Category saved.');
     }
 
+    /** The on/off switch in the category list. */
+    public function toggleCategory(ArticleCategory $category): RedirectResponse
+    {
+        $category->update(['active' => ! $category->active]);
+        ActivityLog::record('article_category.'.($category->active ? 'enabled' : 'disabled'), ($category->active ? 'Enabled' : 'Disabled')." the article category {$category->name}");
+
+        return back()->with('status', $category->active
+            ? "{$category->name} is on again."
+            : "{$category->name} is off. Its page and menu entry are hidden; its articles stay live.");
+    }
+
     /** Takes the ids in their new top-to-bottom order. */
     public function orderCategories(Request $request): RedirectResponse
     {
@@ -154,6 +165,7 @@ class ArticleTaxonomyController extends Controller
             'meta_title' => ['nullable', 'string', 'max:60'],
             'meta_description' => ['nullable', 'string', 'max:155'],
             'in_menu' => ['boolean'],
+            'active' => ['boolean'],
         ], [
             'slug.regex' => 'The address can only have lowercase letters, numbers and hyphens.',
             'slug.not_in' => 'That address is used by the University itself.',
@@ -165,7 +177,8 @@ class ArticleTaxonomyController extends Controller
             throw ValidationException::withMessages(['parent_id' => 'This category has its own sub-categories, so it has to stay at the top level.']);
         }
 
-        return [...$data, 'in_menu' => $request->boolean('in_menu')];
+        // A request without the switch (an older form, a script) leaves it as it was.
+        return [...$data, 'in_menu' => $request->boolean('in_menu'), 'active' => $request->boolean('active', $category?->active ?? true)];
     }
 
     private function tagData(Request $request, ?ArticleTag $tag = null): array

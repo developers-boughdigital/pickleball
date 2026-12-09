@@ -346,7 +346,7 @@
                     <select id="article_category_id" name="article_category_id" class="field w-full">
                         <option value="">No category</option>
                         @foreach ($categories as $category)
-                            <option value="{{ $category->id }}" @selected((string) old('article_category_id', $article->article_category_id) === (string) $category->id)>{{ $category->depth ? '— ' : '' }}{{ $category->name }}</option>
+                            <option value="{{ $category->id }}" @selected((string) old('article_category_id', $article->article_category_id) === (string) $category->id)>{{ $category->depth ? '— ' : '' }}{{ $category->name }}{{ $category->isOn() ? '' : ' (disabled)' }}</option>
                         @endforeach
                     </select>
                 </div>

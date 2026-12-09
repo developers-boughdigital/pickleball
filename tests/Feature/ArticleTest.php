@@ -680,6 +680,37 @@ class ArticleTest extends TestCase
         $this->assertTrue($article->exists);
     }
 
+    public function test_a_category_can_be_disabled_and_enabled_without_taking_its_articles_down(): void
+    {
+        $this->actingAs($this->admin);
+        $gear = ArticleCategory::create(['name' => 'Gear', 'in_menu' => true]);
+        $paddles = ArticleCategory::create(['name' => 'Paddles', 'parent_id' => $gear->id]);
+        $article = $this->live(['title' => 'Best paddles of the year', 'article_category_id' => $gear->id]);
+
+        $this->get('/university/gear')->assertOk();
+        $this->get('/university')->assertSee($gear->url(), false);
+
+        // Off with one click: no page for it or its sub-categories, no menu entry, no crumb. The article stays up.
+        $this->post("/admin/articles/categories/{$gear->id}/toggle")->assertSessionHas('status', 'Gear is off. Its page and menu entry are hidden; its articles stay live.');
+        $this->assertFalse($gear->refresh()->active);
+        $this->get('/university/gear')->assertNotFound();
+        $this->get('/university/gear/paddles')->assertNotFound();
+        $this->get('/university')->assertOk()->assertDontSee($gear->url(), false)->assertSee('Best paddles of the year');
+        $this->get($article->url())->assertOk()->assertDontSee($gear->url(), false);
+        $this->get('/admin/articles/categories')->assertOk()->assertSee('Disabled')->assertSee('Hidden: its parent is off');
+        $this->get("/admin/articles/{$article->id}/edit")->assertSee('Gear (disabled)');
+
+        // Saving the form without the switch leaves it alone; with it, it's back on.
+        $this->put("/admin/articles/categories/{$gear->id}", ['name' => 'Gear', 'in_menu' => '1'])->assertSessionHasNoErrors();
+        $this->assertFalse($gear->refresh()->active);
+        $this->put("/admin/articles/categories/{$gear->id}", ['name' => 'Gear', 'in_menu' => '1', 'active' => '1']);
+        $this->assertTrue($gear->refresh()->active);
+        $this->get('/university/gear/paddles')->assertOk();
+
+        // Someone who can only look can't flip it.
+        $this->actingAs(User::factory()->create()->assignRole('Viewer'))->post("/admin/articles/categories/{$gear->id}/toggle")->assertForbidden();
+    }
+
     public function test_each_calendar_row_has_a_create_article_button_that_carries_the_plan(): void
     {
         $this->actingAs($this->admin);

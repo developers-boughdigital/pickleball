@@ -24,8 +24,9 @@ class UniversityController extends Controller
 
     public function category(Request $request, string $category, ?string $child = null): View
     {
-        $parent = ArticleCategory::whereNull('parent_id')->where('slug', $category)->firstOrFail();
-        $current = $child ? $parent->children()->where('slug', $child)->firstOrFail() : $parent;
+        // A category that's switched off (or sits under one that is) has no page.
+        $parent = ArticleCategory::whereNull('parent_id')->where('slug', $category)->where('active', true)->firstOrFail();
+        $current = $child ? $parent->children()->where('slug', $child)->where('active', true)->firstOrFail() : $parent;
 
         return view('university.index', $this->listing($request, $current));
     }
@@ -128,7 +129,7 @@ class UniversityController extends Controller
 
     private function menu()
     {
-        return ArticleCategory::whereNull('parent_id')->where('in_menu', true)
+        return ArticleCategory::whereNull('parent_id')->where('in_menu', true)->where('active', true)
             ->whereHas('articles', fn ($query) => $query->live())
             ->orderBy('position')->get();
     }

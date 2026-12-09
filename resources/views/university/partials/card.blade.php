@@ -5,7 +5,7 @@
         @else
             <div class="aspect-[7/5] w-full"></div>
         @endif
-        @if ($article->category)
+        @if ($article->category?->isOn())
             <span class="absolute top-3 left-3 rounded-full bg-white/90 px-3 py-1 text-xs font-bold tracking-wide text-navy uppercase">{{ $article->category->name }}</span>
         @endif
     </div>

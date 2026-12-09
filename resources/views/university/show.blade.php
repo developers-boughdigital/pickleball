@@ -6,8 +6,8 @@
     $crumbs = array_values(array_filter([
         ['Home', route('home')],
         ['University', route('university')],
-        $category?->parent ? [$category->parent->name, $category->parent->url()] : null,
-        $category ? [$category->name, $category->url()] : null,
+        $category?->parent && $category->isOn() ? [$category->parent->name, $category->parent->url()] : null,
+        $category?->isOn() ? [$category->name, $category->url()] : null,
         [$article->title, $url],
     ]));
     $description = $article->meta_description ?: $article->key_answer ?: $article->excerpt ?: str(strip_tags((string) $article->body))->squish()->limit(155);

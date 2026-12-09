@@ -14,8 +14,8 @@
     $crumbs = array_values(array_filter([
         ['Home', route('home')],
         ['University', route('university')],
-        $category?->parent ? [$category->parent->name, $category->parent->url()] : null,
-        $category ? [$category->name, $category->url()] : null,
+        $category?->parent && $category->isOn() ? [$category->parent->name, $category->parent->url()] : null,
+        $category?->isOn() ? [$category->name, $category->url()] : null,
     ]));
     $page = $articles->currentPage() > 1 ? ', page '.$articles->currentPage() : '';
     $filtered = $category || $tag || $search || $level;
@@ -79,7 +79,7 @@
                     @else
                         <span class="block aspect-[3/2] w-full"></span>
                     @endif
-                    @if ($featured->category)
+                    @if ($featured->category?->isOn())
                         <span class="absolute top-4 left-4 rounded-full bg-white/90 px-3 py-1 text-xs font-bold tracking-wide text-navy uppercase">{{ $featured->category->name }}</span>
                     @endif
                 </a>

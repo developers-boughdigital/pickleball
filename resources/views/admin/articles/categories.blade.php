@@ -21,6 +21,7 @@
                             <th class="px-3 py-2 font-bold">Name</th>
                             <th class="px-3 py-2 font-bold">Articles</th>
                             <th class="px-3 py-2 font-bold">In menu</th>
+                            <th class="px-3 py-2 font-bold">Status</th>
                             <th class="px-3 py-2 text-right font-bold">Actions</th>
                         </tr>
                     </thead>
@@ -46,12 +47,24 @@
                                     <a href="{{ route('admin.articles.index', ['category' => $category->id]) }}" class="hover:underline">{{ $category->articles_count }}</a>
                                 </td>
                                 <td class="px-3 py-1.5 text-navy">{{ $category->depth ? 'Under parent' : ($category->in_menu ? 'Yes' : 'No') }}</td>
+                                <td class="px-3 py-1.5 whitespace-nowrap">
+                                    {{-- The button belongs to a form after the table: forms can't sit inside the order form. --}}
+                                    @if ($canEdit)
+                                        <button form="toggle-category-{{ $category->id }}" @class(['h-7 px-2.5 text-xs', 'badge-success' => $category->active, 'badge-muted' => ! $category->active])
+                                            title="{{ $category->active ? 'Click to disable' : 'Click to enable' }}">{{ $category->active ? 'Enabled' : 'Disabled' }}</button>
+                                    @else
+                                        <span class="{{ $category->active ? 'badge-success' : 'badge-muted' }}">{{ $category->active ? 'Enabled' : 'Disabled' }}</span>
+                                    @endif
+                                    @if ($category->active && $category->depth && ! $category->isOn())
+                                        <p class="mt-0.5 text-xs text-muted">Hidden: its parent is off</p>
+                                    @endif
+                                </td>
                                 <td class="px-3 py-1.5 text-right">
                                     <a href="{{ route('admin.articles.categories', ['category' => $category->id]) }}" class="btn-outline h-7 px-2.5 text-xs">Edit</a>
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="5" class="px-3 py-6 text-center text-muted">No categories yet. Run the Article Categories seeder (Admin › Database) to add the 17 from the editorial calendar, or add your own.</td></tr>
+                            <tr><td colspan="6" class="px-3 py-6 text-center text-muted">No categories yet. Run the Article Categories seeder (Admin › Database) to add the 17 from the editorial calendar, or add your own.</td></tr>
                         @endforelse
                     </tbody>
                 </table>
@@ -66,6 +79,11 @@
                 </div>
             @endif
         </form>
+        @if ($canEdit)
+            @foreach ($categories as $category)
+                <form id="toggle-category-{{ $category->id }}" method="POST" action="{{ route('admin.articles.categories.toggle', $category) }}" class="hidden">@csrf</form>
+            @endforeach
+        @endif
 
         {{-- Edit panel --}}
         <form method="POST" action="{{ $editing ? route('admin.articles.categories.update', $selected) : route('admin.articles.categories.store') }}" class="card space-y-3 p-4 lg:sticky lg:top-20"
@@ -123,6 +141,14 @@
                     <input type="hidden" name="in_menu" value="0">
                     <input type="checkbox" name="in_menu" value="1" class="size-4 accent-brand-500" @checked(old('in_menu', $selected->in_menu ?? true))>
                     Show in the University menu
+                </label>
+
+                <label class="flex items-start gap-2 text-sm">
+                    <input type="hidden" name="active" value="0">
+                    <input type="checkbox" name="active" value="1" class="mt-0.5 size-4 accent-brand-500" @checked(old('active', $selected->active ?? true))>
+                    <span>Enabled
+                        <span class="block text-xs text-muted">When off, the category’s page, menu entry and links are hidden from the site. Its articles stay live. Turning a top-level category off hides its sub-categories too.</span>
+                    </span>
                 </label>
             </fieldset>
 

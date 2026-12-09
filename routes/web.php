@@ -321,6 +321,7 @@ Route::middleware('auth')->group(function () {
                 Route::post('categories', 'storeCategory')->name('categories.store');
                 Route::post('categories/order', 'orderCategories')->name('categories.order');
                 Route::put('categories/{category}', 'updateCategory')->name('categories.update');
+                Route::post('categories/{category}/toggle', 'toggleCategory')->name('categories.toggle');
                 Route::delete('categories/{category}', 'destroyCategory')->name('categories.destroy');
                 Route::post('tags', 'storeTag')->name('tags.store');
                 Route::post('tags/merge', 'mergeTags')->name('tags.merge');

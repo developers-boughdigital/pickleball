@@ -31,8 +31,8 @@ class HomeController extends Controller
             'counts' => ['venues' => Venue::query()->visible()->count(), 'clubs' => Club::query()->visible()->count()],
             'states' => $this->states(),
             'articles' => Article::query()->live()->with('category')->latest('published_at')->limit(5)->get(),
-            // The "Getting started" guides, or the articles home until that category exists.
-            'beginnerGuide' => ArticleCategory::firstWhere('slug', 'getting-started')?->url() ?? route('university'),
+            // The "Getting started" guides, or the articles home while that category is missing or off.
+            'beginnerGuide' => ($guides = ArticleCategory::firstWhere('slug', 'getting-started'))?->isOn() ? $guides->url() : route('university'),
             // Sample coaches until coaches can list themselves, the same ones as the coaches page.
             'coaches' => SampleCoaches::all()->where('wwcc', true)->take(3)->values(),
         ]);
