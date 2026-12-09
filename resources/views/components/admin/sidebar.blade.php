@@ -22,7 +22,6 @@
         ['label' => 'Categories', 'short' => 'Categories', 'icon' => 'git-branch', 'rail' => 'git-branch', 'route' => 'admin.articles.categories', 'active' => ['admin.articles.categories*'], 'can' => 'articles.view'],
         ['label' => 'Tags', 'short' => 'Tags', 'icon' => 'tag', 'rail' => 'tag', 'route' => 'admin.articles.tags', 'active' => ['admin.articles.tags*'], 'can' => 'articles.view'],
         ['label' => 'Studio settings', 'short' => 'Settings', 'icon' => 'sliders', 'rail' => 'settings', 'route' => 'admin.articles.settings', 'active' => ['admin.articles.settings*'], 'can' => 'articles.view'],
-        ['label' => 'Main dashboard', 'short' => 'Main', 'icon' => 'chevron-left', 'rail' => 'chevron-left', 'route' => 'dashboard', 'active' => [], 'hidden' => auth()->user() && Studio::onlyStudio(auth()->user())],
     ];
 
     $nav = collect(Studio::here() ? $studioNav : [

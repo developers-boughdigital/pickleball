@@ -139,7 +139,7 @@ class StudioDashboardTest extends TestCase
         $this->get('/newsroom/articles')->assertOk()
             ->assertSee('data-layout="studio"', false)
             ->assertSee('Article studio</span>', false)
-            ->assertSee('Main dashboard')
+            ->assertDontSee('Main dashboard')
             ->assertDontSee('>Venues<', false);
 
         // Old links forward, query and all.

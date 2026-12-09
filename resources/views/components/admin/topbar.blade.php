@@ -14,7 +14,8 @@
         <x-icon name="menu" class="size-5" />
     </button>
 
-    <a href="{{ route('dashboard') }}" class="shrink-0 md:hidden" aria-label="{{ config('app.name') }}">
+    {{-- Inside the article studio the logo stays in the studio, like the sidebar's. --}}
+    <a href="{{ \App\Support\Articles\Studio::here() ? route('studio.home') : route('dashboard') }}" class="shrink-0 md:hidden" aria-label="{{ config('app.name') }}">
         <x-admin.brand-mark on-dark class="size-7" />
     </a>
 
