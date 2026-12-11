@@ -169,7 +169,8 @@
                         $from = $coach->fromPrice();
                         $lessons = collect([$coach->lesson_types, $coach->specialties])->filter()->join(' · ');
                     @endphp
-                    <article class="site-card flex flex-wrap gap-6 p-6">
+                    {{-- The whole card opens the profile (the name's link stretches over it); links inside sit above it. --}}
+                    <article class="site-card group relative flex flex-wrap gap-6 p-6 transition hover:shadow-[0_12px_32px_rgb(15_27_45/0.14)]">
                         @if ($coach->photoUrl())
                             <img src="{{ $coach->photoUrl() }}" alt="" loading="lazy" class="size-24 shrink-0 rounded-full object-cover">
                         @else
@@ -177,7 +178,7 @@
                         @endif
                         <div class="flex min-w-0 flex-[1_1_300px] flex-col gap-2.5">
                             <div class="flex flex-wrap items-baseline gap-x-4 gap-y-2">
-                                <h2 class="site-h2">{{ $coach->name() }}</h2>
+                                <h2 class="site-h2"><a href="{{ route('explore.coach', [$coach, ...($drafts ? ['drafts' => 1] : [])]) }}" class="text-navy no-underline after:absolute after:inset-0 after:rounded-[inherit] group-hover:text-court group-hover:underline">{{ $coach->name() }}</a></h2>
                                 <span class="text-muted">{{ $coach->location() ?: 'Australia' }}@if ($coach->km !== null) · {{ number_format($coach->km, 1) }} km @endif</span>
                             </div>
                             @if (($coach->accreditation && $coach->accreditation !== 'unaccredited') || $coach->showsJuniors())
@@ -204,7 +205,7 @@
                             @endif
                             @if ($coach->venues->isNotEmpty())
                                 <p class="text-muted"><span class="font-bold text-navy">Coaches at</span>
-                                    @foreach ($coach->venues as $venue)<a href="{{ route('explore.venue', $venue) }}" class="site-link font-normal">{{ $venue->name }}</a>@unless ($loop->last), @endunless @endforeach
+                                    @foreach ($coach->venues as $venue)<a href="{{ route('explore.venue', $venue) }}" class="site-link relative z-10 font-normal">{{ $venue->name }}</a>@unless ($loop->last), @endunless @endforeach
                                 </p>
                             @endif
                         </div>
@@ -217,10 +218,12 @@
                             @else
                                 <p class="text-muted">Ask for prices</p>
                             @endif
+                            {{-- Above the stretched link, so it works the same as clicking the card. --}}
+                            <a href="{{ route('explore.coach', [$coach, ...($drafts ? ['drafts' => 1] : [])]) }}{{ $coach->availabilities_exists ? '#book' : '' }}" class="{{ $coach->availabilities_exists ? 'site-btn-ball' : 'site-btn-primary' }} relative z-10">
+                                {{ $coach->availabilities_exists ? 'Book a lesson' : 'View profile' }}
+                            </a>
                             @if ($coach->website && preg_match('~^https?://~i', $coach->website))
-                                <a href="{{ $coach->website }}" target="_blank" rel="noopener" class="site-btn-outline">Visit their website <x-icon name="external-link" class="size-4" /></a>
-                            @else
-                                <span class="site-btn border-line text-muted" title="Enquiries open soon">Enquiries open soon</span>
+                                <a href="{{ $coach->website }}" target="_blank" rel="noopener" class="site-btn-outline relative z-10">Visit their website <x-icon name="external-link" class="size-4" /></a>
                             @endif
                         </div>
                     </article>

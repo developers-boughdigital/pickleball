@@ -24,7 +24,7 @@ class CoachDirectory
      */
     public static function listed(): Collection
     {
-        $coaches = Coach::query()->published()
+        $coaches = Coach::query()->published()->withExists('availabilities')
             ->with(['venues' => fn ($query) => $query->visible()->orderBy('name')])
             ->orderBy('first_name')->orderBy('last_name')
             ->get();

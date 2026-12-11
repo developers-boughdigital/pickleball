@@ -6,9 +6,13 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\CoachRequest;
 use App\Models\ActivityLog;
 use App\Models\Coach;
+use App\Models\CoachBooking;
 use App\Models\Venue;
+use App\Support\Coaches\Availability;
 use App\Support\Coaches\CoachPhotos;
 use App\Support\Coaches\CoachSheet;
+use App\Support\Coaches\Lessons;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -29,7 +33,7 @@ class CoachController extends Controller implements HasMiddleware
         return [
             new Middleware('permission:coaches.view', only: ['index', 'show']),
             new Middleware('permission:coaches.create', only: ['create', 'store']),
-            new Middleware('permission:coaches.update', only: ['edit', 'update', 'merge']),
+            new Middleware('permission:coaches.update', only: ['edit', 'update', 'merge', 'availability', 'cancelBooking']),
             new Middleware('permission:coaches.delete', only: ['destroy']),
             new Middleware('permission:coaches.import', only: ['import', 'template']),
             new Middleware('permission:coaches.export', only: ['export']),
@@ -77,13 +81,39 @@ class CoachController extends Controller implements HasMiddleware
 
     public function show(Coach $coach): View
     {
-        $coach->load(['venues' => fn ($query) => $query->orderBy('name'), 'user']);
+        $coach->load(['venues' => fn ($query) => $query->orderBy('name'), 'user', 'availabilities']);
 
         return view('admin.coaches.show', [
             'coach' => $coach,
+            'bookings' => $coach->bookings()->upcoming(CarbonImmutable::now($coach->timezone())->toDateString())
+                ->with(['user:id,name,email', 'venue:id,name'])->get(),
             // A sign-up may be a coach we already imported: offer to merge it into that profile.
             'matches' => $coach->user_id ? $coach->possibleMatches() : collect(),
         ]);
+    }
+
+    /** The weekly lesson times, for coaches without an account (from the sheet) or to help one out. */
+    public function availability(Request $request, Coach $coach): RedirectResponse
+    {
+        $data = Availability::validate($request, $coach);
+        $before = Availability::summary($coach);
+
+        Availability::save($coach, $data);
+        ActivityLog::record('coach.updated', "Changed {$coach->name()}’s lesson times", $coach, $coach->name(), [
+            'lesson times' => ['from' => $before, 'to' => Availability::summary($coach)],
+        ]);
+
+        return redirect()->to(route('admin.coaches.show', $coach).'#lesson-times')->with('status', 'Lesson times saved.');
+    }
+
+    /** Cancels a booked lesson; the player and the coach both get an email. */
+    public function cancelBooking(Coach $coach, CoachBooking $booking, Lessons $lessons): RedirectResponse
+    {
+        abort_unless($booking->coach_id === $coach->id, 404);
+        $lessons->cancel($booking, 'staff');
+        ActivityLog::record('coach.lesson_cancelled', "Cancelled a lesson with {$coach->name()} on {$booking->when()}", $coach, $coach->name());
+
+        return back()->with('status', 'Lesson cancelled. The player and the coach have been emailed.');
     }
 
     public function edit(Coach $coach): View

@@ -5,11 +5,13 @@ namespace App\Http\Controllers;
 use App\Models\Club;
 use App\Models\ClubSession;
 use App\Models\Coach;
+use App\Models\CoachBooking;
 use App\Models\Locality;
 use Carbon\CarbonImmutable;
 use App\Models\Venue;
 use App\Support\Area;
 use App\Support\CoachDirectory;
+use App\Support\Coaches\Lessons;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -97,6 +99,46 @@ class ExploreController extends Controller
                 ->when($filters['levels'], fn (Builder $query, array $levels) => $query->where(fn (Builder $query) => collect($levels)->each(fn ($level) => $query->orWhereJsonContains('levels', $level))))
                 ->orderByRaw('coach_names_text is null')->orderBy('name')
                 ->limit(6)->get(),
+        ]);
+    }
+
+    /** A coach's profile, with their lesson calendar to book from. */
+    public function coach(Request $request, Coach $coach, Lessons $lessons): View
+    {
+        $drafts = $this->showsDrafts($request);
+        $user = $request->user();
+        // Coaches can see their own profile before it's approved, to check how it looks.
+        $own = $user && $coach->user_id === $user->id;
+        abort_unless($coach->status === 'published' || $drafts || $own, 404);
+
+        $coach->load([
+            'venues' => fn ($query) => $query->visible($drafts)->orderBy('name'),
+            'availabilities.venue:id,slug,name,suburb,state',
+        ]);
+        $venueNames = $coach->availabilities->pluck('venue')->filter()->mapWithKeys(fn (Venue $venue) => [$venue->id => $venue->name]);
+
+        // Day => its free times, for the calendar.
+        $calendar = collect($lessons->calendar($coach))->map(fn (array $slots) => array_map(fn (array $slot) => [
+            'time' => CoachBooking::time($slot['start']),
+            'label' => ClubSession::clock($slot['start']),
+            'until' => ClubSession::clock($slot['end']),
+            'venue' => $venueNames[$slot['venue_id']] ?? null,
+        ], $slots));
+
+        $today = CarbonImmutable::now($coach->timezone())->toDateString();
+        $picked = collect([old('date'), $request->query('date')])->first(fn ($date) => is_string($date) && $calendar->has($date));
+
+        return view('explore.coach', [
+            'coach' => $coach,
+            'drafts' => $drafts,
+            'own' => $own,
+            'calendar' => $calendar,
+            'picked' => $picked,
+            'pickedTime' => old('time', $request->query('time')),
+            'today' => $today,
+            'lessonsOffered' => CoachBookingController::lessonsOffered($coach),
+            // The signed-in player's lessons still to come with this coach.
+            'mine' => $user ? $coach->bookings()->upcoming($today)->where('user_id', $user->id)->with('venue:id,name')->get() : collect(),
         ]);
     }
 

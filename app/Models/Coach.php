@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -62,6 +63,15 @@ class Coach extends Model
 
     public const STATES = Venue::STATES;
 
+    /** How far ahead players can book a lesson, as for club sessions. */
+    public const BOOKING_DAYS = 60;
+
+    /** A lesson can't be booked closer to its start than this, so the coach sees it in time. */
+    public const NOTICE_MINUTES = 120;
+
+    /** How long one lesson can be. */
+    public const LESSON_LENGTHS = [30 => '30 minutes', 45 => '45 minutes', 60 => '1 hour', 90 => '1½ hours', 120 => '2 hours'];
+
     protected $guarded = ['id', 'created_at', 'updated_at', 'deleted_at'];
 
     protected $attributes = ['consent' => 'not_asked', 'record_status' => 'to_check', 'status' => 'draft'];
@@ -72,6 +82,7 @@ class Coach extends Model
             'levels' => 'array',
             'rate_cents' => 'integer',
             'group_rate_cents' => 'integer',
+            'lesson_minutes' => 'integer',
             'coaches_juniors' => 'boolean',
             'wwcc_sighted' => 'boolean',
             'accreditation_expiry' => 'date',
@@ -114,6 +125,24 @@ class Coach extends Model
     public function venues(): BelongsToMany
     {
         return $this->belongsToMany(Venue::class)->withTimestamps();
+    }
+
+    /** The weekly times they teach, Monday first. */
+    public function availabilities(): HasMany
+    {
+        return $this->hasMany(CoachAvailability::class)
+            ->orderByRaw('case when weekday = 0 then 7 else weekday end')->orderBy('starts_at');
+    }
+
+    public function bookings(): HasMany
+    {
+        return $this->hasMany(CoachBooking::class);
+    }
+
+    /** Lesson times are the coach's local time: their home state's. */
+    public function timezone(): string
+    {
+        return Venue::timezoneFor($this->state);
     }
 
     public function name(): string

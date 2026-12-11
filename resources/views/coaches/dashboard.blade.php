@@ -39,7 +39,10 @@
                     <h1 class="font-display text-4xl leading-[42px] font-bold">{{ $coach->name() }}</h1>
                 </div>
             </div>
-            <a href="{{ route('account') }}" class="site-btn-outline">Your account and bookings</a>
+            <div class="flex flex-wrap gap-2">
+                <a href="{{ route('explore.coach', $coach) }}" class="site-btn-outline">See your profile</a>
+                <a href="{{ route('account') }}" class="site-btn-outline">Your account</a>
+            </div>
         </div>
 
         <section class="rounded-[20px] p-6 {{ $stateClass }}" aria-labelledby="state-h">
@@ -77,6 +80,10 @@
             </ul>
         </section>
 
+        @include('coaches.partials.lesson-bookings', ['bookings' => $bookings, 'cancel' => fn ($booking) => route('lessons.cancel', $booking)])
+
+        @include('coaches.partials.lesson-times', ['coach' => $coach, 'action' => route('coach.availability'), 'own' => true])
+
         <section class="site-card p-6" aria-labelledby="photo-h">
             <h2 id="photo-h" class="site-h2">Your photo</h2>
             <p class="mt-1 text-muted">A clear, friendly photo of your face. Players are far more likely to get in touch with a coach they can see.</p>
@@ -102,7 +109,7 @@
             @error('photo') <p class="mt-2 font-bold text-[#b42318]">{{ $message }}</p> @enderror
         </section>
 
-        @if ($errors->any() && ! $errors->has('photo'))
+        @if ($errors->any() && ! $errors->has('photo') && ! collect($errors->keys())->contains(fn ($key) => $key === 'lesson_minutes' || str_starts_with($key, 'times')))
             <p class="rounded-xl bg-[#fde8e6] px-4 py-3 font-bold text-[#b42318]">Please check the fields marked below.</p>
         @endif
 

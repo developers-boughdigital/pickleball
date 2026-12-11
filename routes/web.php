@@ -45,6 +45,7 @@ use App\Http\Controllers\Admin\SeoController;
 use App\Http\Controllers\Admin\ClaimController as AdminClaimController;
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\ClaimController;
+use App\Http\Controllers\CoachBookingController;
 use App\Http\Controllers\CoachDashboardController;
 use App\Http\Controllers\CoachSignupController;
 use App\Http\Controllers\ManageListingController;
@@ -78,6 +79,13 @@ Route::controller(SessionBookingController::class)->prefix('sessions/{session}/{
         Route::post('booking', 'book')->middleware('throttle:20,10')->name('book');
         Route::delete('booking', 'cancel')->middleware('throttle:20,10')->name('cancel');
     });
+});
+
+// Booking a lesson in a coach's calendar, on their profile (/explore/coaches/{coach}).
+Route::controller(CoachBookingController::class)->middleware('auth')->group(function () {
+    Route::get('explore/coaches/{coach}/book', 'signIn')->name('coaches.book.sign-in');
+    Route::post('explore/coaches/{coach}/book', 'book')->middleware('throttle:20,10')->name('coaches.book');
+    Route::delete('lessons/{booking}', 'cancel')->middleware('throttle:20,10')->name('lessons.cancel');
 });
 
 // Contact us. The form's fields are set in the dashboard (Contact > Form and email).
@@ -155,6 +163,7 @@ Route::controller(ExploreController::class)->prefix('explore')->name('explore')-
     Route::get('venues', 'venues')->name('.venues');
     Route::get('venues/{venue}', 'venue')->name('.venue');
     Route::get('coaches', 'coaches')->name('.coaches');
+    Route::get('coaches/{coach}', 'coach')->name('.coach');
 });
 
 // For clubs: how a club or venue claims its page and what they can change once it's theirs.
@@ -194,6 +203,7 @@ Route::middleware('auth')->group(function () {
         Route::post('photo', 'photo')->middleware('throttle:20,10')->name('photo');
         Route::delete('photo', 'removePhoto')->name('photo.destroy');
         Route::post('listing', 'listing')->name('listing');
+        Route::put('availability', 'availability')->name('availability');
     });
     Route::get('claim/{kind}/{slug}', [ClaimController::class, 'create'])->whereIn('kind', ['club', 'venue'])->name('claims.create');
     Route::post('claim/{kind}/{slug}', [ClaimController::class, 'store'])->whereIn('kind', ['club', 'venue'])->middleware('throttle:10,60')->name('claims.store');
@@ -239,6 +249,8 @@ Route::middleware('auth')->group(function () {
             Route::post('import', 'import')->name('import');
             Route::post('{coach}/status', 'status')->name('status');
             Route::post('{coach}/merge/{into}', 'merge')->name('merge');
+            Route::put('{coach}/availability', 'availability')->name('availability');
+            Route::delete('{coach}/bookings/{booking}', 'cancelBooking')->name('bookings.cancel');
         });
         Route::resource('coaches', CoachController::class);
 

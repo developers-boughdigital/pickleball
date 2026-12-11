@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Http\Requests\Admin\CoachRequest;
 use App\Models\ActivityLog;
 use App\Models\Coach;
+use App\Support\Coaches\Availability;
 use App\Support\Coaches\CoachPhotos;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -23,7 +25,11 @@ class CoachDashboardController extends Controller
             return redirect()->route('coaches.join');
         }
 
-        return view('coaches.dashboard', ['coach' => $coach->load('venues:id,name,suburb,state')]);
+        return view('coaches.dashboard', [
+            'coach' => $coach->load(['venues:id,name,suburb,state', 'availabilities']),
+            'bookings' => $coach->bookings()->upcoming(CarbonImmutable::now($coach->timezone())->toDateString())
+                ->with(['user:id,name,email', 'venue:id,name'])->get(),
+        ]);
     }
 
     public function update(Request $request): RedirectResponse
@@ -74,6 +80,21 @@ class CoachDashboardController extends Controller
         $coach->forceFill(['photo' => null])->save();
 
         return back()->with('status', 'Photo removed.');
+    }
+
+    /** The weekly times they teach, which players book lessons in. */
+    public function availability(Request $request): RedirectResponse
+    {
+        $coach = $this->coach($request);
+        $data = Availability::validate($request, $coach);
+        $before = Availability::summary($coach);
+
+        Availability::save($coach, $data);
+        ActivityLog::record('coach.self_updated', "{$coach->name()} changed their lesson times", $coach, $coach->name(), [
+            'lesson times' => ['from' => $before, 'to' => Availability::summary($coach)],
+        ]);
+
+        return redirect()->to(route('coach.dashboard').'#lesson-times')->with('status', 'Lesson times saved. Players can book them on your profile.');
     }
 
     /** Take the profile off the site (a no to being listed), or ask for it to be listed again. */

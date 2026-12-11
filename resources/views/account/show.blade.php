@@ -1,4 +1,4 @@
-{{-- A player's account: the listings they run and their claims. --}}
+{{-- A player's account: their sessions and lessons, the listings they run and their claims. --}}
 @php
     use App\Models\ListingClaim;
     use App\Models\Club;
@@ -53,6 +53,28 @@
                 <p class="mt-2 text-muted">
                     No sessions booked. Find one on the <a href="{{ route('calendar') }}" class="site-link">calendar</a> or a venue’s page.
                 </p>
+            @endforelse
+        </section>
+
+        <section class="site-card p-6" id="lessons">
+            <h2 class="site-h2">Your lessons</h2>
+            @forelse ($lessons as $lesson)
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line py-4 last:border-0 last:pb-0">
+                    <div class="min-w-0">
+                        <p class="site-h3">{{ $lesson->when() }}</p>
+                        <p class="text-muted">
+                            With <a href="{{ route('explore.coach', $lesson->coach) }}" class="site-link font-normal">{{ $lesson->coach->name() }}</a>
+                            · {{ $lesson->lessonLabel() }}@if ($lesson->venue) · {{ $lesson->venue->name }}@endif
+                        </p>
+                    </div>
+                    <form method="POST" action="{{ route('lessons.cancel', $lesson) }}" @submit="confirm('Cancel this lesson? We’ll let the coach know.') || $event.preventDefault()">
+                        @csrf
+                        @method('DELETE')
+                        <button class="site-btn-outline">Cancel</button>
+                    </form>
+                </div>
+            @empty
+                <p class="mt-2 text-muted">No lessons booked. <a href="{{ route('explore.coaches') }}" class="site-link">Find a coach</a> and pick a time in their calendar.</p>
             @endforelse
         </section>
 

@@ -131,6 +131,23 @@
                 @endforelse
             </section>
 
+            @php
+                $adminCard = ['card' => 'card p-4 text-sm sm:p-5', 'heading' => 'font-display text-lg font-bold'];
+            @endphp
+            @include('coaches.partials.lesson-bookings', $adminCard + [
+                'bookings' => $bookings,
+                'cancel' => fn ($booking) => route('admin.coaches.bookings.cancel', [$coach, $booking]),
+                'button' => 'btn-outline',
+            ])
+            @can('coaches.update')
+                @include('coaches.partials.lesson-times', $adminCard + [
+                    'action' => route('admin.coaches.availability', $coach),
+                    'field' => 'field',
+                    'primary' => 'btn-gold',
+                    'secondary' => 'btn-outline',
+                ])
+            @endcan
+
             @if ($coach->notes)
                 <section class="card p-4 text-sm sm:p-5">
                     <h2 class="mb-2 font-display text-lg font-bold">Notes <span class="text-sm font-normal text-muted">· staff only</span></h2>

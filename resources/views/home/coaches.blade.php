@@ -19,7 +19,7 @@
                     @endif
                 </div>
                 <h3 class="mt-4 font-display text-2xl leading-7 font-semibold">
-                    <a href="{{ route('explore.coaches') }}" class="text-court no-underline after:absolute after:inset-0 group-hover:underline">{{ $coach->name() }}</a>
+                    <a href="{{ route('explore.coach', $coach) }}" class="text-court no-underline after:absolute after:inset-0 group-hover:underline">{{ $coach->name() }}</a>
                 </h3>
                 <p class="mt-1 text-muted">{{ $coach->location() ?: 'Australia' }}</p>
                 <div class="mt-3 flex flex-wrap gap-1.5">
