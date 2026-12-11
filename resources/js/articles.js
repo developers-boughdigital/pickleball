@@ -1,7 +1,7 @@
 import { visit } from './router';
 
 // The body is kept in <textarea x-ref="body">, which stays usable if the editor fails to load.
-export const articleEditor = ({ title, metaTitle, metaText, image, faq, sources, uploadUrl, token }) => {
+export const articleEditor = ({ title, metaTitle, metaText, image, faq, sources, uploadUrl, token, credit, imageUrls }) => {
     // Outside the component: Alpine's proxies break the editor.
     let editor = null;
 
@@ -14,6 +14,20 @@ export const articleEditor = ({ title, metaTitle, metaText, image, faq, sources,
         return data.url;
     };
 
+    // The featured image buttons: JSON in, JSON out, with the server's message on failure.
+    const askForImage = async (url, body = {}) => {
+        const response = await fetch(url, {
+            method: 'POST',
+            body: JSON.stringify(body),
+            headers: { 'X-CSRF-TOKEN': token, Accept: 'application/json', 'Content-Type': 'application/json' },
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+            throw new Error(data.message || (response.status === 429 ? 'That’s a lot of images in a short time. Wait a few minutes.' : 'That didn’t work. Try again.'));
+        }
+        return data;
+    };
+
     return {
         dirty: false,
         ready: false,
@@ -24,6 +38,12 @@ export const articleEditor = ({ title, metaTitle, metaText, image, faq, sources,
         metaText: metaText ?? '',
         image,
         removeImage: false,
+        aiImage: '', // path of an image the AI made or found, kept when the article is saved
+        credit: credit ?? '',
+        imageBusy: '', // 'generate', 'search' or the id of the photo being saved
+        imageError: '',
+        photos: null,
+        photoSearch: '',
         words: 0,
         active: {},
         tagFilter: '',
@@ -144,12 +164,61 @@ export const articleEditor = ({ title, metaTitle, metaText, image, faq, sources,
             URL.revokeObjectURL(this.image);
             this.image = URL.createObjectURL(file);
             this.removeImage = false;
+            this.aiImage = '';
+            this.credit = '';
         },
 
         clearImage() {
             this.image = null;
             this.removeImage = true;
+            this.aiImage = '';
+            this.credit = '';
             this.$refs.image.value = '';
+            this.dirty = true;
+        },
+
+        async imageTask(busy, work) {
+            this.imageBusy = busy;
+            this.imageError = '';
+            try {
+                await work();
+            } catch (error) {
+                this.imageError = error.message;
+            } finally {
+                this.imageBusy = '';
+            }
+        },
+
+        generateImage() {
+            return this.imageTask('generate', async () => this.useImage(await askForImage(imageUrls.generate)));
+        },
+
+        // With no words, the AI reads the article and picks them.
+        findPhotos(words = '') {
+            return this.imageTask('search', async () => {
+                const data = await askForImage(imageUrls.search, { search: words });
+                this.photos = data.results;
+                this.photoSearch = data.search;
+            });
+        },
+
+        pickPhoto(photo) {
+            return this.imageTask(photo.id, async () => {
+                this.useImage(await askForImage(imageUrls.pick, { id: photo.id }));
+                this.photos = null;
+            });
+        },
+
+        // Shows the new image with its alt text and credit; saving the article makes it the featured image.
+        useImage({ path, url, alt, credit: imageCredit }) {
+            URL.revokeObjectURL(this.image);
+            this.image = url;
+            this.aiImage = path;
+            this.credit = imageCredit ?? '';
+            this.removeImage = false;
+            this.$refs.image.value = '';
+            const altField = this.$root.querySelector('[name="featured_image_alt"]');
+            if (altField && alt) altField.value = alt;
             this.dirty = true;
         },
 

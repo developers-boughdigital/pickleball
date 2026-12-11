@@ -254,6 +254,9 @@ class ArticleController extends Controller implements HasMiddleware
             // No SVG: it can carry scripts and is served from our own domain.
             'featured_image' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:8192'],
             'featured_image_alt' => ['nullable', 'string', 'max:200'],
+            // An image the AI made or found: its saved path, checked below. Becomes featured on save.
+            'ai_image' => ['nullable', 'string', 'max:200'],
+            'featured_image_credit' => ['nullable', 'string', 'max:300'],
             'remove_image' => ['boolean'],
             'intent' => ['required', Rule::in(['save', 'review', 'publish', 'schedule', 'unpublish'])],
             'launch_batch' => ['boolean'],
@@ -285,12 +288,13 @@ class ArticleController extends Controller implements HasMiddleware
             throw ValidationException::withMessages(['body' => 'Write the article before publishing it.']);
         }
 
-        $hasImage = $request->hasFile('featured_image') || ($article->featured_image && ! $request->boolean('remove_image'));
+        $aiImage = Images::isOurs($data['ai_image'] ?? null, 'featured') ? $data['ai_image'] : null;
+        $hasImage = $request->hasFile('featured_image') || $aiImage || ($article->featured_image && ! $request->boolean('remove_image'));
         if ($hasImage && blank($data['featured_image_alt'] ?? null)) {
             throw ValidationException::withMessages(['featured_image_alt' => 'Describe the featured image for people who can’t see it (alt text).']);
         }
 
-        $article->fill(collect($data)->only([...Article::CONTENT, 'article_category_id', 'level', 'format', 'calendar_id', 'primary_keyword', 'secondary_keywords', 'featured_image_alt'])->all());
+        $article->fill(collect($data)->only([...Article::CONTENT, 'article_category_id', 'level', 'format', 'calendar_id', 'primary_keyword', 'secondary_keywords', 'featured_image_alt', 'featured_image_credit'])->all());
         $article->author_id = $data['author_id'] ?? $article->author_id ?? $request->user()->id;
         filled($data['slug'] ?? null) && $article->slug = $data['slug'];
 
@@ -302,10 +306,14 @@ class ArticleController extends Controller implements HasMiddleware
             }
             Images::delete($article->featured_image);
             $article->featured_image = $path;
+        } elseif ($aiImage && $aiImage !== $article->featured_image) {
+            Images::delete($article->featured_image);
+            $article->featured_image = $aiImage;
         } elseif ($request->boolean('remove_image')) {
             Images::delete($article->featured_image);
             $article->featured_image = null;
             $article->featured_image_alt = null;
+            $article->featured_image_credit = null;
         }
 
         $wasLive = $article->isLive();

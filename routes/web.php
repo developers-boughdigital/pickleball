@@ -43,6 +43,8 @@ use App\Http\Controllers\AccountController;
 use App\Http\Controllers\ClaimController;
 use App\Http\Controllers\ManageListingController;
 use App\Http\Controllers\Admin\ArticleController;
+use App\Http\Controllers\Admin\ArticleImageController;
+use App\Http\Controllers\Admin\ArticleImportController;
 use App\Http\Controllers\Admin\ArticleTaxonomyController;
 use App\Http\Controllers\Admin\EditorialCalendarController;
 use App\Http\Controllers\UniversityController;
@@ -313,6 +315,11 @@ Route::middleware('auth')->group(function () {
             Route::put('{plan}', 'update')->middleware('permission:articles.update')->name('.update');
             Route::delete('{plan}', 'destroy')->middleware('permission:articles.update')->name('.destroy');
         });
+        // Imports from the editorial calendar workbook. Each checks its own permission.
+        Route::controller(ArticleImportController::class)->prefix('articles/import')->name('articles.import')->group(function () {
+            Route::post('{type}', 'store')->whereIn('type', array_keys(ArticleImportController::TYPES))->name('');
+            Route::get('{type}/template', 'template')->whereIn('type', array_keys(ArticleImportController::TYPES))->name('.template');
+        });
         Route::controller(ArticleTaxonomyController::class)->prefix('articles')->name('articles.')->group(function () {
             Route::get('categories', 'categories')->middleware('permission:articles.view')->name('categories');
             Route::get('tags', 'tags')->middleware('permission:articles.view')->name('tags');
@@ -334,6 +341,13 @@ Route::middleware('auth')->group(function () {
         Route::post('articles/launch', [ArticleController::class, 'launch'])->middleware('permission:articles.publish')->name('articles.launch');
         Route::post('articles/bulk', [ArticleController::class, 'bulk'])->middleware('permission:articles.update')->name('articles.bulk');
         Route::post('articles/images', [ArticleController::class, 'uploadImage'])->middleware('permission:articles.update')->name('articles.images');
+        // Featured image from the AI: Gemini draws one, or an openly licensed photo is found. Limited, as each call costs.
+        Route::controller(ArticleImageController::class)->prefix('articles/{article}/featured-image')->name('articles.featured-image.')
+            ->middleware(['permission:articles.update', 'throttle:30,10'])->group(function () {
+                Route::post('generate', 'generate')->name('generate');
+                Route::post('search', 'search')->name('search');
+                Route::post('pick', 'pick')->name('pick');
+            });
         Route::post('articles/{article}/unbin', [ArticleController::class, 'unbin'])->withTrashed()->middleware('permission:articles.delete')->name('articles.unbin');
         Route::delete('articles/{article}/forever', [ArticleController::class, 'purge'])->withTrashed()->middleware('permission:articles.delete')->name('articles.purge');
         Route::get('articles/claude', [ArticleController::class, 'claude'])->name('articles.claude');

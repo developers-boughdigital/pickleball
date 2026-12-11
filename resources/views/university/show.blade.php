@@ -61,7 +61,13 @@
         <div class="site-wrap max-w-[1100px] py-8 pb-12 lg:grid lg:grid-cols-[minmax(0,1fr)_260px] lg:gap-12">
             <div class="min-w-0 max-w-[760px]">
                 @if ($article->imageUrl())
-                    <img src="{{ $article->imageUrl() }}" alt="{{ $article->featured_image_alt }}" class="mb-8 aspect-video w-full rounded-[20px] object-cover">
+                    <figure class="mb-8">
+                        <img src="{{ $article->imageUrl() }}" alt="{{ $article->featured_image_alt }}" class="aspect-video w-full rounded-[20px] object-cover">
+                        {{-- Openly licensed photos must credit the photographer and licence. --}}
+                        @if ($article->featured_image_credit)
+                            <figcaption class="mt-2 text-sm text-muted">{{ $article->featured_image_credit }}</figcaption>
+                        @endif
+                    </figure>
                 @endif
 
                 @if ($article->key_answer)

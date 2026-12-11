@@ -42,6 +42,13 @@
         'faq' => array_values($faq),
         'sources' => array_values($sources),
         'uploadUrl' => route('admin.articles.images'),
+        'credit' => (string) old('featured_image_credit', $article->featured_image_credit),
+        // The AI needs a saved article to read, so a new one gets these after its first save.
+        'imageUrls' => $adding ? null : [
+            'generate' => route('admin.articles.featured-image.generate', $article),
+            'search' => route('admin.articles.featured-image.search', $article),
+            'pick' => route('admin.articles.featured-image.pick', $article),
+        ],
         'token' => csrf_token(),
     ]))"
     @input="dirty = true" @change="dirty = true" @submit="syncSource()">
@@ -54,6 +61,7 @@
     {{-- First submit button, so Enter in a field saves and never publishes. --}}
     <button name="intent" value="save" class="hidden" tabindex="-1" aria-hidden="true"></button>
     <input type="hidden" name="remove_image" :value="removeImage ? 1 : 0" value="0">
+    <input type="hidden" name="ai_image" :value="aiImage" value="">
 
     {{-- Status and actions --}}
     <div class="flex flex-wrap items-center justify-between gap-3">
@@ -450,6 +458,50 @@
                 </div>
                 <div class="mt-2" x-show="image" @if (! $article->imageUrl()) x-cloak @endif>
                     <x-admin.input name="featured_image_alt" label="Alt text" :value="old('featured_image_alt', $article->featured_image_alt)" maxlength="200" placeholder="What the image shows" hint="Required. Read out to people who can’t see the image." />
+                    <label for="featured_image_credit" class="mt-2 mb-1 flex items-baseline justify-between text-sm font-medium">Credit <span class="text-xs font-normal text-line-strong">Shown under the image</span></label>
+                    <input id="featured_image_credit" name="featured_image_credit" x-model="credit" maxlength="300" class="field w-full text-sm" placeholder="Photo: name, licence">
+                    @error('featured_image_credit') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                </div>
+
+                {{-- Let the AI read the article and make or find the image. --}}
+                <div class="mt-3 border-t border-line pt-3">
+                    @if ($adding)
+                        <p class="text-xs text-muted">Save the article once, then the AI can read it and make or find an image.</p>
+                    @else
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" class="btn-outline h-7 px-2.5 text-xs" @click="generateImage" :disabled="imageBusy !== ''">
+                                <x-icon name="image" class="size-3.5" />
+                                <span x-text="imageBusy === 'generate' ? 'Gemini is drawing…' : 'Generate with Gemini'">Generate with Gemini</span>
+                            </button>
+                            <button type="button" class="btn-outline h-7 px-2.5 text-xs" @click="findPhotos()" :disabled="imageBusy !== ''">
+                                <x-icon name="search" class="size-3.5" />
+                                <span x-text="imageBusy === 'search' ? 'Searching…' : 'Find a photo'">Find a photo</span>
+                            </button>
+                        </div>
+                        <p class="mt-1 text-xs text-muted">The AI reads the article first. Saving the article keeps the image.</p>
+                        <p x-show="imageError" x-cloak x-text="imageError" class="mt-2 rounded-md bg-amber-50 p-2 text-xs text-amber-900"></p>
+
+                        <div x-show="photos !== null" x-cloak class="mt-2 space-y-2">
+                            <div class="flex gap-1.5">
+                                <input x-model="photoSearch" @keydown.enter.prevent="findPhotos(photoSearch)" class="field h-7 min-w-0 flex-1 text-xs" aria-label="Search words" maxlength="80">
+                                <button type="button" class="btn-outline h-7 px-2 text-xs" @click="findPhotos(photoSearch)" :disabled="imageBusy !== ''">Search</button>
+                                <button type="button" class="h-7 px-1.5 text-xs text-muted hover:text-ink-950" @click="photos = null" aria-label="Close the photo results">✕</button>
+                            </div>
+                            <p x-show="photos && ! photos.length" class="text-xs text-muted">No photos found. Try other words.</p>
+                            <div class="grid grid-cols-2 gap-1.5">
+                                <template x-for="photo in photos ?? []" :key="photo.id">
+                                    <button type="button" @click="pickPhoto(photo)" :disabled="imageBusy !== ''" :title="photo.credit"
+                                        class="relative overflow-hidden rounded-md bg-surface ring-brand-500 hover:ring-2 disabled:opacity-60">
+                                        {{-- A preview the source won't serve would leave a blank tile, so hide that photo. --}}
+                                        <img :src="photo.thumb" :alt="photo.title" loading="lazy" class="aspect-video w-full object-cover"
+                                            x-on:error="$el.closest('button').classList.add('hidden')">
+                                        <span x-show="imageBusy === photo.id" class="absolute inset-0 grid place-items-center bg-white/75 text-xs font-medium">Saving…</span>
+                                    </button>
+                                </template>
+                            </div>
+                            <p class="text-xs text-muted">Openly licensed photos from Openverse that allow commercial use. The credit the licence asks for is filled in and shown under the photo.</p>
+                        </div>
+                    @endif
                 </div>
                 <p class="mt-1 text-xs text-muted">Saved as WebP, with a 1200 × 630 crop for sharing.</p>
                 @error('featured_image') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror

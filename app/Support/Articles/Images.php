@@ -18,7 +18,29 @@ class Images
     /** Returns the path relative to public/. */
     public static function store(UploadedFile $file, string $prefix, bool $withShareCrop = false): string
     {
-        $image = static::open($file);
+        return static::keep(static::open($file), $prefix, $withShareCrop);
+    }
+
+    /** The same, for an image that arrives as bytes: one Gemini drew, or a photo we fetched. */
+    public static function storeBytes(string $bytes, string $prefix, bool $withShareCrop = false): string
+    {
+        $image = @imagecreatefromstring($bytes);
+        if (! $image) {
+            throw new RuntimeException('That image couldn’t be read.');
+        }
+
+        return static::keep($image, $prefix, $withShareCrop);
+    }
+
+    /** True for a featured image this class saved, so a path sent back by the editor can be trusted. */
+    public static function isOurs(?string $path, string $prefix): bool
+    {
+        return $path !== null && preg_match('#^'.preg_quote(static::FOLDER, '#').'/'.preg_quote($prefix, '#').'-[a-z0-9]{12}\.webp$#', $path) === 1
+            && File::exists(public_path($path));
+    }
+
+    private static function keep(\GdImage $image, string $prefix, bool $withShareCrop): string
+    {
         $name = static::FOLDER.'/'.$prefix.'-'.Str::lower(Str::random(12)).'.webp';
         File::ensureDirectoryExists(public_path(static::FOLDER));
 

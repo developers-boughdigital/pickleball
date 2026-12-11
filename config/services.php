@@ -46,6 +46,8 @@ return [
         'model' => env('AI_MODEL'),
         'base_url' => env('AI_BASE_URL'),
         'max_tokens' => env('AI_MAX_TOKENS', 8192),
+        // Draws featured images with the Gemini key, whichever AI writes. Not in Gemini's free tier.
+        'image_model' => env('GEMINI_IMAGE_MODEL', 'gemini-nano-banana-3'),
         'keys' => [
             'gemini' => env('GEMINI_API_KEY'),
             'openrouter' => env('OPENROUTER_API_KEY'),

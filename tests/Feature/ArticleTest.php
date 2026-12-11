@@ -891,6 +891,19 @@ class ArticleTest extends TestCase
             && $request['messages'][0] === ['role' => 'system', 'content' => 'System']);
     }
 
+    public function test_a_reply_cut_off_on_the_way_is_not_kept_as_finished(): void
+    {
+        config(['services.ai.provider' => 'groq', 'services.ai.keys.groq' => 'gsk-test', 'services.ai.model' => 'llama-3.3-70b-versatile']);
+
+        // Two pieces, then the connection closes: no finish reason and no [DONE].
+        $events = collect(['Pickle', 'ball is'])->map(fn ($text) => 'data: '.json_encode(['choices' => [['delta' => ['content' => $text], 'finish_reason' => null]]]))->implode("\n\n")."\n\n";
+        Http::fake(['api.groq.com/openai/v1/chat/completions' => Http::response($events, 200, ['Content-Type' => 'text/event-stream'])]);
+
+        $this->expectException(DraftFailed::class);
+        $this->expectExceptionMessage('Groq stopped before finishing its reply. Try again.');
+        iterator_to_array((new OpenAiStream)->stream('System', 'Prompt'), false);
+    }
+
     public function test_a_free_tier_limit_is_explained_plainly(): void
     {
         config(['services.ai.provider' => 'openrouter', 'services.ai.keys.openrouter' => 'sk-or-test', 'services.ai.model' => 'some/model:free']);

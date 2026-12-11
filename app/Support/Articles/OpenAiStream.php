@@ -81,6 +81,12 @@ class OpenAiStream extends AiStream
                 }
             }
         }
+
+        // The connection closed without [DONE] or a finish reason: the reply was cut off on the
+        // way (Gemini does this now and then). Better to say so than keep half an answer.
+        if ($this->stopReason === null) {
+            throw new DraftFailed("{$name} stopped before finishing its reply. Try again.");
+        }
     }
 
     private function explain(int $status, string $body): string

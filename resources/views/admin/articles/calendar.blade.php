@@ -18,6 +18,10 @@
         </div>
     </x-admin.page-header>
 
+    @if ($canWrite)
+        @include('admin.articles.partials.import', ['type' => 'calendar', 'hint' => 'Each row of the Calendar sheet becomes a draft article with its ID, category, keywords, level, format and proposed URL. The planning columns (data hook, visuals, reviewer, US keywords, notes, word count) fill in its brief for Write with AI, and it goes on this calendar at its draft due date. Rows with an ID or title already in the studio are skipped.'])
+    @endif
+
     @if ($canEdit)
         <form method="POST" action="{{ route('admin.articles.calendar.store') }}" class="card mt-4 p-4">
             @csrf

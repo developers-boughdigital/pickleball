@@ -10,6 +10,10 @@
         @endif
     </x-admin.page-header>
 
+    @if ($canEdit)
+        @include('admin.articles.partials.import', ['type' => 'categories', 'hint' => 'Columns: Category and What it covers, as on the Categories sheet of the editorial calendar. New categories go to the end of the menu; ones with the same name as an existing category are skipped.'])
+    @endif
+
     <div class="mt-4 grid gap-3 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start">
         <form method="POST" action="{{ route('admin.articles.categories.order') }}" class="card overflow-hidden" x-data="categoryOrder">
             @csrf
