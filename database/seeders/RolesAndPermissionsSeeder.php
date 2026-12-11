@@ -78,11 +78,11 @@ class RolesAndPermissionsSeeder extends Seeder
             'claims.decide' => 'Approve or reject claims, which makes the claimant a club admin or venue manager',
         ],
         'Articles' => [
-            'articles.view' => 'See articles, the editorial calendar, categories and tags',
-            'articles.create' => 'Start articles, by hand or with Claude',
-            'articles.update' => 'Edit articles, and manage the calendar, categories and tags',
-            'articles.publish' => 'Publish, schedule and unpublish articles',
-            'articles.delete' => 'Delete articles',
+            'articles.view' => 'See articles and videos, the editorial calendar, categories and tags',
+            'articles.create' => 'Start articles and videos, by hand or with Claude',
+            'articles.update' => 'Edit articles and videos, and manage the calendar, categories and tags',
+            'articles.publish' => 'Publish, schedule and unpublish articles and videos',
+            'articles.delete' => 'Delete articles and videos',
         ],
         'Pages' => [
             'pages.view' => 'See the editable text on site pages',
@@ -102,12 +102,6 @@ class RolesAndPermissionsSeeder extends Seeder
             'contact.view' => 'Read messages sent from the contact page',
             'contact.update' => 'Change the contact form’s fields and who gets its emails',
             'contact.delete' => 'Delete contact messages and form fields',
-        ],
-        'Videos' => [
-            'videos.view' => 'See the videos in the Video hub, including drafts',
-            'videos.update' => 'Add and edit videos and tournament replays',
-            'videos.publish' => 'Publish and hide videos on the public site',
-            'videos.delete' => 'Delete videos',
         ],
         'Gear' => [
             'gear.view' => 'See paddles, brands, shops, prices and paddle guides',

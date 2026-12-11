@@ -6,8 +6,8 @@ use App\Models\Article;
 use App\Models\ArticleCategory;
 use App\Models\Role;
 use App\Models\User;
-use App\Models\Video;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Str;
 
 /**
  * TEST DATA for the Resource hub (/learn) and the Video hub (/learn/videos): real YouTube videos
@@ -17,7 +17,8 @@ use Illuminate\Database\Seeder;
  * - Every video id was checked on 12 Dec 2026 against YouTube's public oEmbed. The videos belong
  *   to the channels named as presenter. Our titles are shortened versions of theirs and the
  *   summaries are ours, written from the titles: watch each one before using it for real.
- * - No chapters or transcripts: we'd be making up timestamps. Add them in Videos in the admin.
+ * - Videos are articles with type "video", so each one opens in the article editor.
+ * - No chapters or transcripts: we'd be making up timestamps. Add them in the editor.
  * - The guides are short versions of the basic rules, written for this test data.
  *
  * Local and staging only: it refuses to run in production.
@@ -152,35 +153,58 @@ class LearnDemoSeeder extends Seeder
 
         // Newest first in the list, so the hub reads in this order.
         foreach (self::VIDEOS as $i => [$id, $title, $presenter, $topic, $level, $guide, $summary, $featured]) {
-            Video::updateOrCreate(['youtube_id' => $id], [
-                'title' => $title,
-                'kind' => 'video',
-                'presenter' => $presenter,
+            $this->video($id, $title, $presenter, $summary, [
                 'article_category_id' => $topics[$topic]->id,
                 'level' => $level,
-                'summary' => $summary,
-                'article_id' => $guides[$guide]->id,
-                'featured' => $featured,
-                'status' => 'published',
+                'guide_id' => $guides[$guide]->id,
+                'video_featured' => $featured,
                 'published_at' => now()->subDays($i + 1)->setTime(10, 0),
-                'created_by' => $author?->id,
+                'author_id' => $author?->id,
             ]);
         }
 
         foreach (self::REPLAYS as $i => [$id, $title, $presenter, $summary]) {
-            Video::updateOrCreate(['youtube_id' => $id], [
-                'title' => $title,
-                'kind' => 'replay',
-                'presenter' => $presenter,
+            $this->video($id, $title, $presenter, $summary, [
                 'article_category_id' => $topics['Events and Tournaments']->id,
-                'summary' => $summary,
-                'status' => 'published',
+                'video_replay' => true,
                 'published_at' => now()->subDays(2 + $i * 4)->setTime(18, 0),
-                'created_by' => $author?->id,
+                'author_id' => $author?->id,
             ]);
         }
 
         $this->command?->info(count(self::GUIDES).' guides and '.(count(self::VIDEOS) + count(self::REPLAYS)).' videos are ready at /learn and /learn/videos.');
+    }
+
+    /** A YouTube video article. Found again by its link, so videos moved from the old videos table aren't doubled. */
+    private function video(string $id, string $title, string $presenter, string $summary, array $extra): void
+    {
+        $url = 'https://www.youtube.com/watch?v='.$id;
+        $video = Article::where('type', 'video')->where('video_url', $url)->first() ?? new Article(['slug' => $this->freeSlug(Str::slug($title))]);
+
+        $video->fill([
+            'type' => 'video',
+            'title' => $title,
+            'excerpt' => $summary,
+            'meta_description' => $summary,
+            'body' => '<p>'.e($summary).'</p>',
+            'status' => 'published',
+            'video_source' => 'youtube',
+            'video_url' => $url,
+            'video_presenter' => $presenter,
+            'video_replay' => false,
+            'video_featured' => false,
+            ...$extra,
+        ])->save();
+    }
+
+    private function freeSlug(string $slug): string
+    {
+        $free = $slug;
+        for ($i = 2; Article::withTrashed()->where('slug', $free)->exists(); $i++) {
+            $free = $slug.'-'.$i;
+        }
+
+        return $free;
     }
 
     /** The topic, switched on if it was hidden, so its videos and guides show. */

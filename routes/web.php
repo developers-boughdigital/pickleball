@@ -56,7 +56,6 @@ use App\Http\Controllers\Admin\ArticleTaxonomyController;
 use App\Http\Controllers\Admin\EditorialCalendarController;
 use App\Http\Controllers\UniversityController;
 use App\Http\Controllers\VideoController;
-use App\Http\Controllers\Admin\VideoController as AdminVideoController;
 use App\Models\Role;
 use App\Support\Articles\Studio;
 use Illuminate\Http\Request;
@@ -121,7 +120,7 @@ Route::post('reports', [ListingReportController::class, 'store'])->middleware('t
 Route::get('learn', [LearnController::class, 'index'])->name('learn');
 Route::controller(VideoController::class)->prefix('learn/videos')->name('videos')->group(function () {
     Route::get('/', 'index');
-    Route::get('{video}', 'show')->where('video', '[a-z0-9-]+')->name('.show');
+    Route::get('{slug}', 'show')->where('slug', '[a-z0-9-]+')->name('.show');
 });
 
 // The public articles section's address is configurable; route names stay university.* so links follow a change.
@@ -300,16 +299,6 @@ Route::middleware('auth')->group(function () {
             Route::delete('{faq}', 'destroy')->middleware('permission:faqs.delete')->name('.destroy');
         });
 
-        // Videos in the Video hub; permissions are in the controller.
-        Route::controller(AdminVideoController::class)->prefix('videos')->name('videos')->group(function () {
-            Route::get('/', 'index');
-            Route::get('create', 'create')->name('.create');
-            Route::post('/', 'store')->name('.store');
-            Route::get('{video}/edit', 'edit')->name('.edit');
-            Route::put('{video}', 'update')->name('.update');
-            Route::delete('{video}', 'destroy')->name('.destroy');
-        });
-
         // Gear: permissions are set in each controller's middleware().
         Route::prefix('gear')->name('gear.')->group(function () {
             Route::controller(AdminPaddleController::class)->prefix('paddles')->name('paddles')->group(function () {
@@ -421,6 +410,8 @@ Route::middleware('auth')->group(function () {
                 Route::delete('tags/{tag}', 'destroyTag')->name('tags.destroy');
             });
         });
+        // Videos had their own screen for a day; they're articles now.
+        Route::get('articles/videos', fn () => redirect()->route('admin.articles.index', ['type' => 'video']))->middleware('permission:articles.view');
         Route::get('articles/settings', [ArticleController::class, 'settings'])->middleware('permission:articles.view')->name('articles.settings');
         Route::put('articles/settings', [ArticleController::class, 'saveSettings'])->middleware('permission:articles.publish')->name('articles.settings.update');
         Route::post('articles/launch', [ArticleController::class, 'launch'])->middleware('permission:articles.publish')->name('articles.launch');

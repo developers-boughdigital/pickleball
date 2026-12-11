@@ -47,7 +47,7 @@ class PageLayout extends Model
             'club' => ['name' => 'Club page', 'note' => 'One layout for every club’s page.', 'shared' => true, 'sample' => fn () => ($club = Club::where('status', 'published')->first()) ? route('explore.club', $club) : null],
             'venue' => ['name' => 'Venue page', 'note' => 'One layout for every venue’s page.', 'shared' => true, 'sample' => fn () => ($venue = Venue::where('status', 'published')->first()) ? route('explore.venue', $venue) : null],
             'articles' => ['name' => 'Articles home', 'note' => 'The articles home and its topic pages.', 'shared' => true, 'sample' => fn () => url(Studio::section())],
-            'article' => ['name' => 'Article page', 'note' => 'One layout for every article.', 'shared' => true, 'sample' => fn () => Article::live()->latest('published_at')->first()?->url()],
+            'article' => ['name' => 'Article page', 'note' => 'One layout for every article.', 'shared' => true, 'sample' => fn () => Article::live()->text()->latest('published_at')->first()?->url()],
             'soon' => ['name' => 'Coming soon pages', 'note' => 'Placeholders such as /rules and /privacy.', 'shared' => true, 'sample' => fn () => route('soon', 'rules')],
         ];
     }

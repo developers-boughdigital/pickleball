@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Models\Article;
-use App\Models\Video;
 use Database\Seeders\LearnDemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -17,10 +16,10 @@ class LearnDemoSeederTest extends TestCase
         $this->seed(LearnDemoSeeder::class);
         $this->seed(LearnDemoSeeder::class);
 
-        $this->assertSame(17, Video::live()->count());
-        $this->assertSame(3, Video::where('kind', 'replay')->count());
-        $this->assertSame(4, Article::live()->count());
-        $this->assertSame(1, Video::where('featured', true)->count());
+        $this->assertSame(17, Article::live()->videos()->count());
+        $this->assertSame(3, Article::videos()->where('video_replay', true)->count());
+        $this->assertSame(4, Article::live()->text()->count());
+        $this->assertSame(1, Article::videos()->where('video_featured', true)->count());
 
         $this->get('/learn')->assertOk()->assertSee('Browse by topic')->assertSee('Pickleball scoring, explained')->assertSee('Watch and learn');
 
@@ -40,7 +39,6 @@ class LearnDemoSeederTest extends TestCase
         // Called directly: db:seed itself stops to ask "are you sure?" in production.
         $this->app->make(LearnDemoSeeder::class)->run();
 
-        $this->assertSame(0, Video::count());
         $this->assertSame(0, Article::count());
     }
 }

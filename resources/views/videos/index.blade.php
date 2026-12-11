@@ -83,7 +83,11 @@
             <section class="site-wrap pb-14 sm:pb-20" aria-labelledby="featured-video">
                 <article class="group relative grid items-center gap-6 lg:grid-cols-[minmax(0,8fr)_minmax(0,5fr)] lg:gap-12">
                     <a href="{{ $featured->url() }}" tabindex="-1" aria-hidden="true" class="relative block overflow-hidden rounded-xl bg-navy">
-                        <img src="{{ $featured->thumbnailUrl() }}" alt="" class="aspect-video w-full object-cover transition duration-300 group-hover:scale-[1.02]">
+                        @if ($still = $featured->videoThumbnailUrl())
+                            <img src="{{ $still }}" alt="" class="aspect-video w-full object-cover transition duration-300 group-hover:scale-[1.02]">
+                        @else
+                            <span class="block aspect-video w-full bg-gradient-to-br from-navy to-court/70"></span>
+                        @endif
                         <span class="absolute inset-0 grid place-items-center">
                             <span class="grid size-20 place-items-center rounded-full bg-white/90 text-court shadow-lg transition group-hover:scale-110 group-hover:bg-ball group-hover:text-navy">
                                 <x-icon name="play" class="ml-1 size-8 fill-current" />
@@ -97,8 +101,8 @@
                         <h2 id="featured-video" class="mt-3 font-display text-[28px] leading-9 font-bold sm:text-[36px] sm:leading-[44px]">
                             <a href="{{ $featured->url() }}" class="text-navy no-underline group-hover:text-court">{{ $featured->title }}</a>
                         </h2>
-                        @if ($featured->summary)
-                            <p class="mt-4 line-clamp-3 text-lg leading-7 text-muted">{{ $featured->summary }}</p>
+                        @if ($featured->excerpt ?: $featured->key_answer)
+                            <p class="mt-4 line-clamp-3 text-lg leading-7 text-muted">{{ $featured->excerpt ?: $featured->key_answer }}</p>
                         @endif
                         <p class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted">
                             @if ($featured->levelLabel()) <span class="site-tag min-h-6 px-2 text-xs text-white" style="background: {{ $featured->levelColour() }}">{{ $featured->levelLabel() }}</span> @endif

@@ -143,7 +143,7 @@ class Shortcodes
             return null;
         }
 
-        $articles = Article::live()
+        $articles = Article::live()->text()
             ->whereHas('tags', fn ($query) => $query->whereIn('article_tags.id', $tag->branchIds()))
             ->when($article?->exists, fn ($query) => $query->whereKeyNot($article->id))
             ->latest('published_at')->take(3)->get();

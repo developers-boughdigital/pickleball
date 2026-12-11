@@ -30,7 +30,7 @@ class HomeController extends Controller
             'pins' => $week->unique(fn (object $row) => $row->day)->take(3)->values(),
             'counts' => ['venues' => Venue::query()->visible()->count(), 'clubs' => Club::query()->visible()->count()],
             'states' => $this->states(),
-            'articles' => Article::query()->live()->with('category')->latest('published_at')->limit(5)->get(),
+            'articles' => Article::query()->live()->text()->with('category')->latest('published_at')->limit(5)->get(),
             // The "Getting started" guides, or the articles home while that category is missing or off.
             'beginnerGuide' => ($guides = ArticleCategory::firstWhere('slug', 'getting-started'))?->isOn() ? $guides->url() : route('university'),
             // Sample coaches until coaches can list themselves, the same ones as the coaches page.

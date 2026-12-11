@@ -6,7 +6,6 @@ use App\Models\Article;
 use App\Models\ArticleCategory;
 use App\Models\Club;
 use App\Models\Venue;
-use App\Models\Video;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\View\View;
@@ -26,10 +25,10 @@ class LearnController extends Controller
             'results' => $search ? $this->search($search) : null,
             // The same topics as the guides' own menu, with their descriptions.
             'topics' => ArticleCategory::whereNull('parent_id')->where('in_menu', true)->where('active', true)
-                ->whereHas('articles', fn ($query) => $query->live())
+                ->whereHas('articles', fn ($query) => $query->live()->text())
                 ->orderBy('position')->get(),
-            'guides' => Article::live()->with('category.parent')->latest('published_at')->take(3)->get(),
-            'videos' => Video::live()->with('category.parent')->latest('published_at')->take(3)->get(),
+            'guides' => Article::live()->text()->with('category.parent')->latest('published_at')->take(3)->get(),
+            'videos' => Article::live()->videos()->with('category.parent')->latest('published_at')->take(3)->get(),
             'counts' => rescue(fn () => ['venues' => Venue::query()->visible()->count(), 'clubs' => Club::query()->visible()->count()], ['venues' => 0, 'clubs' => 0], report: false),
         ]);
     }
@@ -39,9 +38,9 @@ class LearnController extends Controller
     {
         $like = '%'.mb_strtolower($search).'%';
 
-        $guides = Article::live()->with('category.parent')->whereRaw('lower(title) like ?', [$like])->latest('published_at');
-        $videos = Video::live()->with('category.parent')
-            ->where(fn ($query) => $query->whereRaw('lower(title) like ?', [$like])->orWhereRaw('lower(summary) like ?', [$like]))
+        $guides = Article::live()->text()->with('category.parent')->whereRaw('lower(title) like ?', [$like])->latest('published_at');
+        $videos = Article::live()->videos()->with('category.parent')
+            ->where(fn ($query) => $query->whereRaw('lower(title) like ?', [$like])->orWhereRaw('lower(excerpt) like ?', [$like]))
             ->latest('published_at');
 
         return [

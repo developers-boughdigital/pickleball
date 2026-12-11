@@ -8,14 +8,15 @@ use App\Models\Faq;
 use App\Models\PageText;
 use App\Models\Role;
 use App\Models\User;
-use App\Models\Video;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Once;
 use Tests\TestCase;
 
-/** The Resource hub (/learn), the Video hub (/learn/videos), each video's page, and Videos in the admin. */
+/** The Resource hub (/learn), the Video hub (/learn/videos), each video's page, and making videos in the article editor. */
 class ResourceHubTest extends TestCase
 {
     use RefreshDatabase;
@@ -40,11 +41,11 @@ class ResourceHubTest extends TestCase
         ]);
     }
 
-    private function video(array $attributes = []): Video
+    private function video(array $attributes = []): Article
     {
-        return Video::create($attributes + [
-            'title' => 'How to dink at the kitchen line', 'youtube_id' => 'abcdefghijk', 'kind' => 'video',
-            'article_category_id' => $this->technique->id, 'level' => 'beginner',
+        return Article::create($attributes + [
+            'type' => 'video', 'title' => 'How to dink at the kitchen line', 'video_source' => 'youtube', 'video_url' => 'https://www.youtube.com/watch?v=abcdefghijk',
+            'article_category_id' => $this->technique->id, 'level' => 'beginner', 'author_id' => $this->admin->id,
             'status' => 'published', 'published_at' => now()->subHour(),
         ]);
     }
@@ -75,7 +76,7 @@ class ResourceHubTest extends TestCase
     public function test_searching_the_hub_looks_through_guides_and_videos(): void
     {
         $this->guide();
-        $this->video(['title' => 'Third shot drop: when and how', 'summary' => 'The soft shot after the return.']);
+        $this->video(['title' => 'Third shot drop: when and how', 'excerpt' => 'The soft shot after the return.']);
 
         $this->get('/learn?q=kitchen')->assertOk()->assertSee('The kitchen rule, explained')->assertDontSee('Third shot drop')->assertSee('noindex', false);
         $this->get('/learn?q=soft shot')->assertOk()->assertSee('Third shot drop')->assertDontSee('The kitchen rule, explained');
@@ -85,8 +86,8 @@ class ResourceHubTest extends TestCase
     public function test_the_video_hub_has_a_featured_video_rows_by_topic_and_replays(): void
     {
         $this->video(['title' => 'Your first serve', 'published_at' => now()->subMinutes(5)]);
-        $this->video(['title' => 'Scoring explained', 'featured' => true, 'published_at' => now()->subDays(3)]);
-        $this->video(['title' => 'State titles mixed doubles final', 'kind' => 'replay', 'presenter' => 'NSW']);
+        $this->video(['title' => 'Scoring explained', 'video_featured' => true, 'published_at' => now()->subDays(3)]);
+        $this->video(['title' => 'State titles mixed doubles final', 'video_replay' => true, 'video_presenter' => 'NSW']);
         $this->video(['title' => 'Draft drill', 'status' => 'draft', 'published_at' => null]);
 
         $hub = $this->get('/learn/videos')->assertOk()->assertSee('Featured')->assertSee('Watch the video')
@@ -104,9 +105,10 @@ class ResourceHubTest extends TestCase
     {
         $guide = $this->guide();
         $video = $this->video([
-            'presenter' => 'Sam Coach', 'summary' => 'Three steps to a steady dink.',
-            'chapters' => Video::parseChapters("0:00 Grip and ready position\n1:05 Soft hands and the lift"),
-            'transcript' => 'Welcome to the kitchen.', 'article_id' => $guide->id,
+            'video_presenter' => 'Sam Coach', 'body' => '<h2>Three steps</h2><p>Three steps to a steady dink.</p>',
+            'video_chapters' => Article::parseChapters("0:00 Grip and ready position\n1:05 Soft hands and the lift"),
+            'video_transcript' => 'Welcome to the kitchen.', 'guide_id' => $guide->id,
+            'faq' => [['question' => 'How soft is a dink?', 'answer' => 'Soft enough to land in the kitchen.']],
         ]);
         $this->video(['title' => 'Your first serve']);
 
@@ -117,7 +119,8 @@ class ResourceHubTest extends TestCase
             ->assertSee('Read the transcript')->assertSee('Welcome to the kitchen.')
             ->assertSee('Read the full guide')->assertSee($guide->url())
             ->assertSee('Up next')->assertSee('Your first serve')
-            ->assertSee('"@type":"VideoObject"', false)
+            ->assertSee('How soft is a dink?')->assertSee('"@type":"FAQPage"', false)
+            ->assertSee('"@type":"VideoObject"', false)->assertSee('"thumbnailUrl":"https://i.ytimg.com/vi/abcdefghijk/hqdefault.jpg"', false)
             // Nothing from YouTube loads until it's played.
             ->assertDontSee('<iframe src', false);
 
@@ -127,49 +130,95 @@ class ResourceHubTest extends TestCase
         $this->actingAs($this->admin)->get($video->url())->assertOk()->assertSee('Preview:');
     }
 
-    public function test_editors_add_videos_from_a_youtube_link(): void
+    public function test_new_video_opens_the_article_editor_with_video_chosen(): void
     {
-        $this->actingAs($this->admin)->get('/admin/videos')->assertOk()->assertSee('No videos yet');
-
-        $this->post('/admin/videos', ['youtube' => 'not a link', 'title' => 'X', 'kind' => 'video', 'status' => 'draft'])
-            ->assertSessionHasErrors('youtube');
-
-        $this->post('/admin/videos', [
-            'youtube' => 'https://youtu.be/abcdefghijk?si=share', 'title' => 'How to dink', 'kind' => 'video', 'status' => 'published',
-            'article_category_id' => $this->technique->id, 'level' => 'beginner', 'featured' => '1',
-            'chapters' => "0:00 Grip\n[1:02:03] - The long bit\nno time here",
-        ])->assertRedirect();
-
-        $video = Video::sole();
-        $this->assertSame('abcdefghijk', $video->youtube_id);
-        $this->assertSame('how-to-dink', $video->slug);
-        $this->assertTrue($video->featured);
-        $this->assertNotNull($video->published_at);
-        $this->assertSame([['time' => '0:00', 'seconds' => 0, 'title' => 'Grip'], ['time' => '1:02:03', 'seconds' => 3723, 'title' => 'The long bit']], $video->chapters);
-        $this->get('/admin/videos')->assertSee('How to dink');
-
-        // A Viewer can look but not change anything; editing needs videos.update.
-        $viewer = User::factory()->create()->assignRole('Viewer');
-        $this->actingAs($viewer)->get('/admin/videos')->assertOk();
-        $this->actingAs($viewer)->get("/admin/videos/{$video->slug}/edit")->assertForbidden();
-        $this->actingAs($viewer)->delete("/admin/videos/{$video->slug}")->assertForbidden();
-
-        $this->actingAs($this->admin)->delete("/admin/videos/{$video->slug}")->assertRedirect('/admin/videos');
-        $this->assertDatabaseCount('videos', 0);
+        $this->actingAs($this->admin)->get('/admin/articles?type=video')->assertOk()->assertSee('No videos yet');
+        $this->get('/admin/articles/create?type=video')->assertOk()
+            ->assertSee('Add video')->assertSee('YouTube link')->assertSee('Chapters and transcript')
+            ->assertSee('name="type" :value="type" value="video"', false);
+        $this->get('/admin/articles/create')->assertOk()->assertSee('name="type" :value="type" value="text"', false);
     }
 
-    public function test_only_people_who_can_publish_change_a_videos_status(): void
+    public function test_a_video_from_youtube_is_saved_like_an_article(): void
     {
-        $video = $this->video(['status' => 'draft', 'published_at' => null]);
-        $role = Role::create(['name' => 'Video helper', 'guard_name' => 'web']);
-        $role->givePermissionTo(['videos.view', 'videos.update']);
-        $helper = User::factory()->create()->assignRole($role);
+        $this->actingAs($this->admin);
+        $form = ['type' => 'video', 'video_source' => 'youtube', 'title' => 'How to dink', 'body' => '', 'intent' => 'save'];
 
-        $form = ['youtube' => $video->youtube_id, 'title' => 'Renamed', 'kind' => 'video', 'status' => 'published'];
-        $this->actingAs($helper)->put("/admin/videos/{$video->slug}", $form)->assertForbidden();
-        $this->actingAs($helper)->put("/admin/videos/{$video->slug}", ['status' => 'draft'] + $form)->assertRedirect();
-        $this->assertSame('Renamed', $video->fresh()->title);
-        $this->assertSame('draft', $video->fresh()->status);
+        $this->post('/admin/articles', ['video_url' => 'not a link'] + $form)->assertSessionHasErrors('video_url');
+        // A video needs the video, not writing, before it goes live.
+        $this->post('/admin/articles', ['video_url' => '', 'intent' => 'publish'] + $form)->assertSessionHasErrors('video_url');
+
+        $this->post('/admin/articles', [
+            'video_url' => 'https://youtu.be/abcdefghijk?si=share', 'video_presenter' => 'Sam Coach', 'video_featured' => '1',
+            'video_chapters' => "0:00 Grip\n[1:02:03] - The long bit\nno time here", 'article_category_id' => $this->technique->id,
+            'intent' => 'publish',
+        ] + $form)->assertRedirect();
+
+        $video = Article::sole();
+        $this->assertTrue($video->isVideo());
+        $this->assertTrue($video->isLive());
+        $this->assertSame('https://www.youtube.com/watch?v=abcdefghijk', $video->video_url);
+        $this->assertSame('abcdefghijk', $video->youtubeId());
+        $this->assertTrue($video->video_featured);
+        $this->assertSame([['time' => '0:00', 'seconds' => 0, 'title' => 'Grip'], ['time' => '1:02:03', 'seconds' => 3723, 'title' => 'The long bit']], $video->video_chapters);
+        $this->assertSame('/learn/videos/how-to-dink', $video->path());
+
+        // Only in the video hub, never in the guides.
+        $this->get('/learn/videos')->assertSee('How to dink');
+        $this->get('/university')->assertDontSee('How to dink');
+        $this->get('/university/articles/how-to-dink')->assertRedirect('/learn/videos/how-to-dink')->assertStatus(301);
+        $this->get('/admin/articles?type=video')->assertSee('How to dink');
+        $this->get('/admin/articles?type=text')->assertDontSee('How to dink');
+    }
+
+    public function test_a_video_can_be_a_link_to_a_file_or_vimeo(): void
+    {
+        $this->actingAs($this->admin);
+        $form = ['type' => 'video', 'video_source' => 'url', 'title' => 'Club drills', 'intent' => 'save'];
+
+        $this->post('/admin/articles', ['video_url' => 'http://example.com/clip.mp4'] + $form)->assertSessionHasErrors('video_url');
+        $this->post('/admin/articles', ['video_url' => 'https://example.com/page'] + $form)->assertSessionHasErrors('video_url');
+        $this->post('/admin/articles', ['video_url' => 'https://cdn.example.com/clips/drills.mp4'] + $form)->assertSessionHasNoErrors();
+
+        $video = Article::sole();
+        $video->update(['status' => 'published', 'published_at' => now()->subMinute()]);
+        $this->get($video->url())->assertOk()
+            ->assertSee('<source src="https://cdn.example.com/clips/drills.mp4" type="video/mp4">', false)
+            ->assertSee('"contentUrl":"https://cdn.example.com/clips/drills.mp4"', false);
+
+        $this->put("/admin/articles/{$video->id}", ['video_url' => 'https://vimeo.com/76979871'] + $form)->assertSessionHasNoErrors();
+        $this->assertSame('76979871', $video->fresh()->vimeoId());
+        $this->get($video->url())->assertSee('https://player.vimeo.com/video/76979871', false)->assertDontSee('<source', false);
+    }
+
+    public function test_a_video_can_be_uploaded(): void
+    {
+        $public = sys_get_temp_dir().'/pickleball-public-'.uniqid();
+        mkdir($public);
+        $this->app->usePublicPath($public);
+        $this->withoutVite();
+        $this->actingAs($this->admin);
+        $form = ['type' => 'video', 'video_source' => 'upload', 'title' => 'Our club final', 'intent' => 'save'];
+
+        $this->post('/admin/articles', ['video_file' => UploadedFile::fake()->create('notes.pdf', 10, 'application/pdf')] + $form)->assertSessionHasErrors('video_file');
+        $this->post('/admin/articles', ['video_file' => UploadedFile::fake()->create('Club Final.mp4', 100, 'video/mp4')] + $form)->assertSessionHasNoErrors();
+
+        $video = Article::sole();
+        $this->assertStringStartsWith('uploads/videos/', $video->video_path);
+        $this->assertStringContainsString('club-final-', $video->video_path);
+        $this->assertFileExists($public.'/'.$video->video_path);
+        $first = $video->video_path;
+
+        // Publishing keeps the file it already has.
+        $this->put("/admin/articles/{$video->id}", ['intent' => 'publish'] + $form)->assertSessionHasNoErrors();
+        $this->get($video->fresh()->url())->assertSee('<source src="'.asset($first).'"', false);
+
+        // Switching to YouTube deletes the upload.
+        $this->put("/admin/articles/{$video->id}", ['video_source' => 'youtube', 'video_url' => 'abcdefghijk'] + $form)->assertSessionHasNoErrors();
+        $this->assertNull($video->fresh()->video_path);
+        $this->assertFileDoesNotExist($public.'/'.$first);
+
+        File::deleteDirectory($public);
     }
 
     public function test_youtube_links_of_every_shape_give_the_id(): void
@@ -183,10 +232,10 @@ class ResourceHubTest extends TestCase
             'https://www.youtube-nocookie.com/embed/abcdefghijk',
             'https://youtu.be/abcdefghijk',
         ] as $link) {
-            $this->assertSame('abcdefghijk', Video::youtubeId($link), $link);
+            $this->assertSame('abcdefghijk', Article::parseYoutube($link), $link);
         }
-        $this->assertNull(Video::youtubeId('https://vimeo.com/12345'));
-        $this->assertNull(Video::youtubeId('https://evil.example/watch?v=abcdefghijk'));
+        $this->assertNull(Article::parseYoutube('https://vimeo.com/12345'));
+        $this->assertNull(Article::parseYoutube('https://evil.example/watch?v=abcdefghijk'));
     }
 
     public function test_the_menus_and_sitemap_include_the_hubs(): void

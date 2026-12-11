@@ -1,7 +1,15 @@
 import { visit } from './router';
 
 // The body is kept in <textarea x-ref="body">, which stays usable if the editor fails to load.
-export const articleEditor = ({ title, metaTitle, metaText, image, faq, sources, uploadUrl, token, credit, imageUrls }) => {
+// The same rules as Article::parseYoutube and parseVimeo, for the preview while typing.
+const youtubeId = (url) => {
+    url = (url || '').trim();
+    if (/^[\w-]{11}$/.test(url)) return url;
+    return url.match(/^(?:https?:\/\/)?(?:www\.|m\.)?(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^#]*&)?v=|embed\/|shorts\/|live\/|v\/))([\w-]{11})/i)?.[1] ?? null;
+};
+const vimeoId = (url) => (url || '').trim().match(/^(?:https?:\/\/)?(?:www\.|player\.)?vimeo\.com\/(?:video\/)?(\d{5,})/i)?.[1] ?? null;
+
+export const articleEditor = ({ title, metaTitle, metaText, image, faq, sources, uploadUrl, token, credit, imageUrls, type = 'text', video = {} }) => {
     // Outside the component: Alpine's proxies break the editor.
     let editor = null;
 
@@ -31,6 +39,53 @@ export const articleEditor = ({ title, metaTitle, metaText, image, faq, sources,
     return {
         dirty: false,
         ready: false,
+        type, // 'text' or 'video'
+        // source: youtube, url or upload. file: the video's address now, for the preview.
+        video: { source: 'youtube', url: '', file: null, picked: '', error: '', maxBytes: 0, maxLabel: '', removed: false, ...video },
+
+        // What the preview shows: a player for YouTube and Vimeo, our own <video> for files.
+        get videoEmbed() {
+            const v = this.video;
+            if (v.source === 'youtube' && youtubeId(v.url)) return 'https://www.youtube-nocookie.com/embed/' + youtubeId(v.url) + '?rel=0';
+            if (v.source === 'url' && vimeoId(v.url)) return 'https://player.vimeo.com/video/' + vimeoId(v.url);
+            return null;
+        },
+        get videoSrc() {
+            const v = this.video;
+            if (v.source === 'upload') return v.removed ? null : v.file;
+            if (v.source === 'url' && !vimeoId(v.url) && /^https:\/\/.+\.(mp4|m4v|webm|mov|ogv)([?#].*)?$/i.test(v.url.trim())) return v.url.trim();
+            return null;
+        },
+        get videoHint() {
+            const v = this.video;
+            if (v.source === 'upload' || !v.url.trim() || this.videoEmbed || this.videoSrc) return '';
+            return v.source === 'youtube'
+                ? 'That doesn’t look like a YouTube link. Copy it from the video’s Share button.'
+                : 'Use a secure (https) link straight to a video file, ending in .mp4, .webm or .mov, or a Vimeo link.';
+        },
+
+        // Stop a file the server would refuse before it spends minutes uploading.
+        pickVideo(event) {
+            const file = event.target.files[0];
+            this.video.error = '';
+            if (!file) return;
+            if (this.video.maxBytes && file.size > this.video.maxBytes) {
+                this.video.error = `That file is ${(file.size / 1048576).toFixed(0)} MB. This server takes up to ${this.video.maxLabel}. Put it on YouTube and paste the link instead.`;
+                event.target.value = '';
+                return;
+            }
+            if (this.video.file?.startsWith('blob:')) URL.revokeObjectURL(this.video.file);
+            this.video.file = URL.createObjectURL(file);
+            this.video.picked = file.name + ' · ' + (file.size / 1048576).toFixed(1) + ' MB';
+            this.video.removed = false;
+        },
+        clearVideo() {
+            if (this.$refs.videoFile) this.$refs.videoFile.value = '';
+            if (this.video.file?.startsWith('blob:')) URL.revokeObjectURL(this.video.file);
+            this.video.file = null;
+            this.video.picked = '';
+            this.video.removed = true;
+        },
         mode: 'visual', // or 'html'
         html: '',
         title: title ?? '',

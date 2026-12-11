@@ -18,6 +18,10 @@
     $checks = $article->checks($bannedWords);
     $notes = $article->brief ?? [];
     $tagGroups = $tags->groupBy('group');
+    $type = old('type', $article->type ?? 'text');
+    $videoSource = old('video_source', $article->video_source ?? 'youtube');
+    $videoFile = $article->video_path ? asset($article->video_path) : null;
+    $videoPrefix = '/learn/videos/';
     $statusLine = match (true) {
         $adding => 'Not saved yet',
         $live => 'Live since '.$article->published_at->format('D j M'),
@@ -50,6 +54,14 @@
             'pick' => route('admin.articles.featured-image.pick', $article),
         ],
         'token' => csrf_token(),
+        'type' => $type,
+        'video' => [
+            'source' => $videoSource,
+            'url' => (string) old('video_url', $article->video_url),
+            'file' => $videoFile,
+            'maxBytes' => $videoMaxBytes,
+            'maxLabel' => $videoMax,
+        ],
     ]))"
     @input="dirty = true" @change="dirty = true" @submit="syncSource()">
     @csrf
@@ -62,11 +74,12 @@
     <button name="intent" value="save" class="hidden" tabindex="-1" aria-hidden="true"></button>
     <input type="hidden" name="remove_image" :value="removeImage ? 1 : 0" value="0">
     <input type="hidden" name="ai_image" :value="aiImage" value="">
+    <input type="hidden" name="type" :value="type" value="{{ $type }}">
 
     {{-- Status and actions --}}
     <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="min-w-0">
-            <a href="{{ route('admin.articles.index') }}" class="inline-flex items-center gap-1 text-sm text-muted hover:text-ink-950"><x-icon name="chevron-left" class="size-4" /> Back to articles</a>
+            <a href="{{ route('admin.articles.index', $type === 'video' ? ['type' => 'video'] : []) }}" class="inline-flex items-center gap-1 text-sm text-muted hover:text-ink-950"><x-icon name="chevron-left" class="size-4" /> {{ $type === 'video' ? 'Back to videos' : 'Back to articles' }}</a>
             <p class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
                 <span class="{{ $article->statusBadge() }}">{{ $article->statusLabel() }}</span>
                 <span>{{ $statusLine }}</span>
@@ -129,6 +142,111 @@
     <div class="mt-3 grid grid-cols-1 gap-3 xl:grid-cols-[minmax(0,1fr)_22rem]">
         {{-- Article --}}
         <div class="min-w-0 space-y-3">
+            {{-- Article or video. A video gets everything an article has, plus the player. --}}
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+                <span class="inline-flex rounded-lg border border-line bg-white p-0.5 text-sm font-medium" role="radiogroup" aria-label="What are you making?">
+                    @foreach (Article::TYPES as $key => $label)
+                        <button type="button" role="radio" :aria-checked="type === '{{ $key }}'" @click="type = '{{ $key }}'; dirty = true"
+                            class="inline-flex h-8 items-center gap-1.5 rounded-md px-3" :class="type === '{{ $key }}' ? 'bg-court text-white' : 'text-muted hover:text-ink-950'">
+                            <x-icon :name="$key === 'video' ? 'play' : 'align-left'" class="size-4" /> {{ $label }}
+                        </button>
+                    @endforeach
+                </span>
+                <span class="text-xs text-muted" x-text="type === 'video' ? 'Shown in the video hub. The writing below goes under the player.' : 'A written guide in the articles hub.'">{{ $type === 'video' ? 'Shown in the video hub. The writing below goes under the player.' : 'A written guide in the articles hub.' }}</span>
+            </div>
+
+            <section class="card p-3 sm:p-4" x-show="type === 'video'" @if ($type !== 'video') x-cloak @endif>
+                <input type="hidden" name="remove_video" :value="video.removed ? 1 : 0" value="0">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h2 class="font-display text-lg leading-6 font-bold">Video</h2>
+                    <span class="inline-flex rounded-lg border border-line p-0.5 text-xs font-medium" role="radiogroup" aria-label="Where the video is">
+                        @foreach (Article::VIDEO_SOURCES as $key => $label)
+                            <label class="cursor-pointer rounded-md px-2.5 py-1" :class="video.source === '{{ $key }}' ? 'bg-court text-white' : 'text-muted hover:text-ink-950'">
+                                <input type="radio" name="video_source" value="{{ $key }}" x-model="video.source" class="sr-only" @checked($videoSource === $key)> {{ $label }}
+                            </label>
+                        @endforeach
+                    </span>
+                </div>
+
+                <div class="mt-3 grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+                    <div class="space-y-2">
+                        {{-- YouTube or a link --}}
+                        <div x-show="video.source !== 'upload'" @if ($videoSource === 'upload') x-cloak @endif>
+                            <label for="video_url" class="mb-1 block text-sm font-medium" x-text="video.source === 'youtube' ? 'YouTube link' : 'Link to the video'">{{ $videoSource === 'url' ? 'Link to the video' : 'YouTube link' }}</label>
+                            <input id="video_url" name="video_url" x-model="video.url" maxlength="500" inputmode="url" autocomplete="off" class="field w-full font-mono text-xs"
+                                :placeholder="video.source === 'youtube' ? 'https://www.youtube.com/watch?v=…' : 'https://…/clip.mp4 or a Vimeo link'">
+                            <p class="mt-1 text-xs text-muted" x-show="! videoHint" x-text="video.source === 'youtube' ? 'A watch, share, Shorts or live link all work.' : 'A link straight to an MP4, WebM or MOV file, or a Vimeo video.'"></p>
+                            <p class="mt-1 text-xs text-amber-700" x-show="videoHint" x-cloak x-text="videoHint"></p>
+                        </div>
+
+                        {{-- Upload --}}
+                        <div x-show="video.source === 'upload'" @if ($videoSource !== 'upload') x-cloak @endif>
+                            <p class="mb-1 text-sm font-medium">Video file</p>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <label class="btn-outline h-8 cursor-pointer px-3 text-xs">
+                                    <x-icon name="upload" class="size-3.5" />
+                                    <span x-text="video.file ? 'Replace the video' : 'Choose a video'">{{ $videoFile ? 'Replace the video' : 'Choose a video' }}</span>
+                                    <input type="file" name="video_file" x-ref="videoFile" accept="video/mp4,video/webm,video/quicktime,.mp4,.m4v,.webm,.mov" class="sr-only" @change="pickVideo">
+                                </label>
+                                <button type="button" x-show="video.file" @click="clearVideo" class="h-8 px-2 text-xs font-medium text-red-600 hover:text-red-800" @if (! $videoFile) x-cloak @endif>Remove</button>
+                            </div>
+                            <p class="mt-1 text-xs text-muted" x-show="video.picked" x-cloak x-text="video.picked + ' · uploads when you save'"></p>
+                            <p class="mt-1 text-xs text-muted">MP4 plays everywhere. Up to {{ $videoMax }} on this server. Bigger than that, put it on YouTube.</p>
+                            <p class="mt-1 rounded-md bg-amber-50 p-2 text-xs text-amber-900" x-show="video.error" x-cloak x-text="video.error"></p>
+                        </div>
+                        @error('video_url') <p class="text-xs text-red-600">{{ $message }}</p> @enderror
+                        @error('video_file') <p class="text-xs text-red-600">{{ $message }}</p> @enderror
+
+                        <div class="grid gap-2 sm:grid-cols-2">
+                            <x-admin.input name="video_presenter" label="Presenter" :value="old('video_presenter', $article->video_presenter)" maxlength="255" placeholder="Coach name" />
+                            <div>
+                                <label for="guide_id" class="mb-1 block text-sm font-medium">Full guide</label>
+                                <select id="guide_id" name="guide_id" class="field w-full">
+                                    <option value="">None</option>
+                                    @foreach ($guides as $id => $guideTitle)
+                                        @continue($id === $article->id)
+                                        <option value="{{ $id }}" @selected((string) old('guide_id', $article->guide_id) === (string) $id)>{{ Str::limit($guideTitle, 60) }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                            <label class="flex items-center gap-2"><input type="hidden" name="video_featured" value="0"><input type="checkbox" name="video_featured" value="1" class="size-4 accent-brand-500" @checked(old('video_featured', $article->video_featured))> Feature at the top of the hub</label>
+                            <label class="flex items-center gap-2"><input type="hidden" name="video_replay" value="0"><input type="checkbox" name="video_replay" value="1" class="size-4 accent-brand-500" @checked(old('video_replay', $article->video_replay))> Event replay</label>
+                        </div>
+                    </div>
+
+                    {{-- Preview --}}
+                    <div class="overflow-hidden rounded-lg bg-ink-950">
+                        <template x-if="type === 'video' && videoEmbed">
+                            <iframe :src="videoEmbed" title="Video preview" class="aspect-video w-full" allow="encrypted-media; picture-in-picture; fullscreen" loading="lazy"></iframe>
+                        </template>
+                        <template x-if="type === 'video' && ! videoEmbed && videoSrc">
+                            <video :src="videoSrc" controls preload="metadata" class="aspect-video w-full"></video>
+                        </template>
+                        <div x-show="! videoEmbed && ! videoSrc" class="grid aspect-video place-items-center p-4 text-center text-sm text-white/60">
+                            <span><x-icon name="play" class="mx-auto mb-2 size-8 text-white/40" /> The video shows here.</span>
+                        </div>
+                    </div>
+                </div>
+
+                <details class="mt-3 border-t border-line pt-3" @if ($article->video_chapters || filled($article->video_transcript) || $errors->hasAny(['video_chapters', 'video_transcript'])) open @endif>
+                    <summary class="cursor-pointer text-sm font-medium">Chapters and transcript</summary>
+                    <div class="mt-2 grid gap-3 lg:grid-cols-2">
+                        <div>
+                            <label for="video_chapters" class="mb-1 block text-sm font-medium">Chapters</label>
+                            <textarea id="video_chapters" name="video_chapters" rows="5" maxlength="5000" class="field h-auto w-full py-2 font-mono text-xs" placeholder="0:00 Introduction&#10;1:05 Soft hands">{{ old('video_chapters', $article->chapterText()) }}</textarea>
+                            <p class="mt-1 text-xs text-muted">One a line: the time, then the title. Viewers jump to them.</p>
+                        </div>
+                        <div>
+                            <label for="video_transcript" class="mb-1 block text-sm font-medium">Transcript</label>
+                            <textarea id="video_transcript" name="video_transcript" rows="5" maxlength="100000" class="field h-auto w-full py-2 text-xs" placeholder="Paste what's said in the video">{{ old('video_transcript', $article->video_transcript) }}</textarea>
+                            <p class="mt-1 text-xs text-muted">Helps people who can’t play sound, and search engines.</p>
+                        </div>
+                    </div>
+                </details>
+            </section>
+
             <section class="card">
                 {{-- Sticky toolbar. No overflow-hidden on the card or it won't stick. --}}
                 <div class="sticky top-14 z-10 flex flex-wrap items-center gap-1 rounded-t-xl border-b border-line bg-white px-2 py-1.5" x-show="ready" x-cloak role="toolbar" aria-label="Formatting">
@@ -190,7 +308,7 @@
                 </div>
 
                 <div class="px-4 pt-4 sm:px-4">
-                    <p class="text-xs text-muted">University{{ $article->category ? ' / '.$article->category->name : '' }}</p>
+                    <p class="text-xs text-muted"><span x-text="type === 'video' ? 'Videos' : 'University'">{{ $type === 'video' ? 'Videos' : 'University' }}</span>{{ $article->category ? ' / '.$article->category->name : '' }}</p>
                     <label for="title" class="sr-only">Title (H1)</label>
                     <textarea id="title" name="title" x-model="title" required maxlength="255" rows="1" placeholder="Title (H1), in sentence case"
                         @input="$el.style.height = 'auto'; $el.style.height = $el.scrollHeight + 'px'" x-init="$nextTick(() => { $el.style.height = $el.scrollHeight + 'px' })"
@@ -318,7 +436,7 @@
                 <div>
                     <label for="slug" class="mb-1 block text-sm font-medium">URL</label>
                     <div class="flex items-center gap-1 text-xs">
-                        <span class="font-mono text-muted">{{ \App\Support\Articles\Studio::articlePrefix() }}</span>
+                        <span class="font-mono text-muted" x-text="type === 'video' ? @js($videoPrefix) : @js(\App\Support\Articles\Studio::articlePrefix())">{{ $type === 'video' ? $videoPrefix : \App\Support\Articles\Studio::articlePrefix() }}</span>
                         <input id="slug" name="slug" value="{{ old('slug', $article->slug) }}" maxlength="120" @readonly($slugLocked) placeholder="made-from-the-title"
                             class="field h-7 min-w-0 flex-1 font-mono text-xs read-only:bg-surface read-only:text-muted">
                     </div>
@@ -339,7 +457,7 @@
                     <p class="mt-0.5 text-right text-xs text-line-strong" x-text="metaText.length + ' of {{ Article::META_DESCRIPTION_MAX }} characters'"></p>
                 </div>
                 <div class="rounded-lg border border-line bg-white p-3" aria-hidden="true">
-                    <p class="truncate text-xs text-muted">{{ url('/') }}{{ \App\Support\Articles\Studio::articlePrefix() }}{{ $article->slug ?: '…' }}</p>
+                    <p class="truncate text-xs text-muted">{{ url('/') }}<span x-text="type === 'video' ? @js($videoPrefix) : @js(\App\Support\Articles\Studio::articlePrefix())">{{ $type === 'video' ? $videoPrefix : \App\Support\Articles\Studio::articlePrefix() }}</span>{{ $article->slug ?: '…' }}</p>
                     <p class="truncate text-base leading-snug text-[#1a0dab]" x-text="metaTitle || title || 'Title'"></p>
                     <p class="line-clamp-2 text-xs text-muted" x-text="metaText || 'The key answer is used when this is blank.'"></p>
                 </div>

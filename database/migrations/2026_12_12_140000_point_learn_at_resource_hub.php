@@ -87,9 +87,10 @@ return new class extends Migration
         }
 
         if (Schema::hasTable('faqs')) {
-            foreach (self::FAQS as [$question]) {
-                DB::table('faqs')->where('question', $question)->where('pages', json_encode(['learn']))->delete();
-            }
+            // Compared in PHP: Postgres can't compare a json column with text.
+            $ids = DB::table('faqs')->whereIn('question', array_column(self::FAQS, 0))->get(['id', 'pages'])
+                ->filter(fn ($faq) => json_decode($faq->pages ?? '[]', true) === ['learn'])->pluck('id');
+            DB::table('faqs')->whereIn('id', $ids)->delete();
             rescue(fn () => Cache::forget('faqs'), report: false);
         }
     }

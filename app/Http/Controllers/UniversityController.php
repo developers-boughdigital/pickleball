@@ -31,9 +31,14 @@ class UniversityController extends Controller
         return view('university.index', $this->listing($request, $current));
     }
 
-    public function article(Request $request, string $slug): View
+    public function article(Request $request, string $slug): View|RedirectResponse
     {
         $article = Article::with(['category.parent', 'author', 'tags'])->where('slug', $slug)->firstOrFail();
+
+        // Videos live in the video hub. An old link, or one typed by hand, goes there.
+        if ($article->isVideo()) {
+            return redirect()->to($article->url(), 301);
+        }
 
         // Editors can read a draft or scheduled article at its real address before it goes live.
         $preview = ! $article->isLive();
@@ -43,7 +48,7 @@ class UniversityController extends Controller
 
         // Related articles come from shared tags, then the same category.
         $tagIds = $article->tags->pluck('id');
-        $related = Article::live()->whereKeyNot($article->id)
+        $related = Article::live()->text()->whereKeyNot($article->id)
             ->when($tagIds->isNotEmpty(), fn ($query) => $query->whereHas('tags', fn ($query) => $query->whereIn('article_tags.id', $tagIds)))
             ->when($tagIds->isEmpty() && $article->article_category_id, fn ($query) => $query->where('article_category_id', $article->article_category_id))
             ->latest('published_at')->take(3)->get();
@@ -63,7 +68,7 @@ class UniversityController extends Controller
         $sort = array_key_exists((string) $request->query('sort'), self::SORTS) ? $request->query('sort') : 'newest';
         $categoryIds = $category ? [$category->id, ...$category->children()->pluck('id')] : [];
 
-        $matching = Article::live()
+        $matching = Article::live()->text()
             ->with(['category.parent', 'author'])
             // Includes sub-categories, and articles that have it as an extra category.
             ->when($category, fn ($query) => $query->where(fn ($query) => $query->whereIn('article_category_id', $categoryIds)
@@ -118,7 +123,7 @@ class UniversityController extends Controller
     {
         $beginners = ! $categoryIds && ! $tag && ! $level && ! $search;
 
-        $articles = Article::live()->with('category')
+        $articles = Article::live()->text()->with('category')
             ->whereNotIn('id', array_filter($shown))
             ->when($categoryIds, fn ($query) => $query->where(fn ($query) => $query->whereNull('article_category_id')->orWhereNotIn('article_category_id', $categoryIds)))
             ->when($beginners, fn ($query) => $query->where('level', 'beginner'))
@@ -130,7 +135,7 @@ class UniversityController extends Controller
     private function menu()
     {
         return ArticleCategory::whereNull('parent_id')->where('in_menu', true)->where('active', true)
-            ->whereHas('articles', fn ($query) => $query->live())
+            ->whereHas('articles', fn ($query) => $query->live()->text())
             ->orderBy('position')->get();
     }
 }

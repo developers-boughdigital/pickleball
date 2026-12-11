@@ -2,12 +2,19 @@
     use App\Support\Articles\Studio;
 
     // 'short' and 'rail' are the tablet rail's label and icon; 'role' / 'can' limit who sees an item.
+    // Videos are articles too: their list, editor and history count as "Videos", not "All articles".
+    $onArticle = request()->route('article');
+    $videosHere = request()->routeIs('admin.articles.*') && (request()->query('type') === 'video' || ($onArticle instanceof \App\Models\Article && $onArticle->isVideo()));
+    $articleScreens = $videosHere ? [] : ['admin.articles.index', 'admin.articles.edit', 'admin.articles.revisions'];
+    $newScreens = $videosHere ? [] : ['admin.articles.create', 'admin.articles.claude'];
+    $videoScreens = $videosHere ? ['admin.articles.*'] : [];
     $articles = Studio::separate()
         // Separate studio: just one link across to it.
         ? ['label' => 'Article studio', 'short' => 'Studio', 'icon' => 'align-left', 'rail' => 'align-left', 'route' => 'studio.home', 'active' => [], 'can' => 'articles.view', 'hidden' => ! Studio::opens(auth()->user())]
         : ['label' => 'Articles', 'short' => 'Articles', 'icon' => 'align-left', 'rail' => 'align-left', 'route' => 'admin.articles.index', 'active' => ['admin.articles.index', 'admin.articles.create', 'admin.articles.claude', 'admin.articles.edit', 'admin.articles.revisions', 'admin.articles.settings'], 'can' => 'articles.view', 'children' => [
-            ['label' => 'All articles', 'route' => 'admin.articles.index', 'active' => ['admin.articles.index', 'admin.articles.edit', 'admin.articles.revisions']],
-            ['label' => 'New article', 'route' => 'admin.articles.claude', 'active' => ['admin.articles.create', 'admin.articles.claude']],
+            ['label' => 'All articles', 'route' => 'admin.articles.index', 'active' => $articleScreens],
+            ['label' => 'Videos', 'route' => 'admin.articles.index', 'params' => ['type' => 'video'], 'active' => $videoScreens],
+            ['label' => 'New article', 'route' => 'admin.articles.claude', 'active' => $newScreens],
             ['label' => 'Calendar', 'route' => 'admin.articles.calendar', 'active' => ['admin.articles.calendar*']],
             ['label' => 'Categories', 'route' => 'admin.articles.categories', 'active' => ['admin.articles.categories*']],
             ['label' => 'Tags', 'route' => 'admin.articles.tags', 'active' => ['admin.articles.tags*']],
@@ -16,8 +23,9 @@
 
     // Separate studio menu, with a way back for people who also use the main dashboard.
     $studioNav = [
-        ['label' => 'All articles', 'short' => 'Articles', 'icon' => 'align-left', 'rail' => 'align-left', 'route' => 'admin.articles.index', 'active' => ['admin.articles.index', 'admin.articles.edit', 'admin.articles.revisions'], 'can' => 'articles.view'],
-        ['label' => 'New article', 'short' => 'New', 'icon' => 'plus', 'rail' => 'plus', 'route' => 'admin.articles.claude', 'active' => ['admin.articles.create', 'admin.articles.claude'], 'can' => 'articles.create'],
+        ['label' => 'All articles', 'short' => 'Articles', 'icon' => 'align-left', 'rail' => 'align-left', 'route' => 'admin.articles.index', 'active' => $articleScreens, 'can' => 'articles.view'],
+        ['label' => 'Videos', 'short' => 'Videos', 'icon' => 'play', 'rail' => 'play', 'route' => 'admin.articles.index', 'params' => ['type' => 'video'], 'active' => $videoScreens, 'can' => 'articles.view'],
+        ['label' => 'New article', 'short' => 'New', 'icon' => 'plus', 'rail' => 'plus', 'route' => 'admin.articles.claude', 'active' => $newScreens, 'can' => 'articles.create'],
         ['label' => 'Calendar', 'short' => 'Calendar', 'icon' => 'calendar', 'rail' => 'calendar', 'route' => 'admin.articles.calendar', 'active' => ['admin.articles.calendar*'], 'can' => 'articles.view'],
         ['label' => 'Categories', 'short' => 'Categories', 'icon' => 'git-branch', 'rail' => 'git-branch', 'route' => 'admin.articles.categories', 'active' => ['admin.articles.categories*'], 'can' => 'articles.view'],
         ['label' => 'Tags', 'short' => 'Tags', 'icon' => 'tag', 'rail' => 'tag', 'route' => 'admin.articles.tags', 'active' => ['admin.articles.tags*'], 'can' => 'articles.view'],
@@ -42,7 +50,6 @@
         ['label' => 'Claims', 'short' => 'Claims', 'icon' => 'key', 'rail' => 'key', 'route' => 'admin.claims.index', 'active' => ['admin.claims.*'], 'can' => 'claims.view',
             'badge' => auth()->user()?->can('claims.view') ? rescue(fn () => \App\Models\ListingClaim::pending()->count(), 0, report: false) : 0],
         $articles,
-        ['label' => 'Videos', 'short' => 'Videos', 'icon' => 'play', 'rail' => 'play', 'route' => 'admin.videos', 'active' => ['admin.videos*'], 'can' => 'videos.view'],
         ['label' => 'Import', 'short' => 'Import', 'icon' => 'upload', 'rail' => 'upload', 'route' => 'admin.import', 'active' => ['admin.import*'], 'can' => ['venues.import', 'clubs.import']],
         ['label' => 'Content', 'short' => 'Content', 'icon' => 'pencil', 'rail' => 'pencil', 'route' => 'admin.pages', 'active' => ['admin.pages*', 'admin.menus*', 'admin.faqs*'], 'can' => ['pages.view', 'menus.view', 'faqs.view'], 'children' => [
             ['label' => 'Pages', 'route' => 'admin.pages', 'active' => ['admin.pages*'], 'can' => 'pages.view'],
@@ -80,8 +87,8 @@
         });
     $home = Studio::here() ? route('studio.home') : route('dashboard');
 
-    $href = fn (array $item) => isset($item['route']) ? route($item['route']) : '#';
-    $isActive = fn (array $item) => isset($item['active']) && request()->routeIs(...$item['active']);
+    $href = fn (array $item) => isset($item['route']) ? route($item['route'], $item['params'] ?? []) : '#';
+    $isActive = fn (array $item) => ! empty($item['active']) && request()->routeIs(...$item['active']);
 @endphp
 
 {{-- Mobile overlay --}}
@@ -132,8 +139,8 @@
                     <div class="overflow-hidden">
                         <div class="ml-5 flex flex-col gap-0.5 border-l-2 border-white/25 py-0.5 pl-2.5">
                             @foreach ($item['children'] as $child)
-                                @php($childActive = request()->routeIs(...($child['active'] ?? [$child['route']])))
-                                <a href="{{ route($child['route']) }}" @if ($childActive) aria-current="page" @endif @class([
+                                @php($childActive = (($child['active'] ?? [$child['route']]) && request()->routeIs(...($child['active'] ?? [$child['route']]))))
+                                <a href="{{ route($child['route'], $child['params'] ?? []) }}" @if ($childActive) aria-current="page" @endif @class([
                                     'flex min-h-8 items-center rounded-md px-2.5 whitespace-nowrap no-underline transition focus-visible:outline-3 focus-visible:outline-white',
                                     'nav-active font-bold' => $childActive,
                                     'text-court-soft hover:bg-white/15 hover:text-white' => ! $childActive,
@@ -180,8 +187,8 @@
             @isset($item['children'])
                 <div class="ml-2 flex shrink-0 flex-col gap-0.5 border-l-2 border-white/25 py-1 pl-1">
                     @foreach ($item['children'] as $child)
-                        @php($childActive = request()->routeIs(...($child['active'] ?? [$child['route']])))
-                        <a href="{{ route($child['route']) }}" @class([
+                        @php($childActive = (($child['active'] ?? [$child['route']]) && request()->routeIs(...($child['active'] ?? [$child['route']]))))
+                        <a href="{{ route($child['route'], $child['params'] ?? []) }}" @class([
                             'block rounded-md px-1.5 py-1.5 text-[11px] leading-tight no-underline transition',
                             'nav-active font-bold' => $childActive,
                             'text-court-soft hover:text-white' => ! $childActive,

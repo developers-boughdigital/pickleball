@@ -15,6 +15,7 @@ use App\Support\Articles\Html;
 use App\Support\Articles\Images;
 use App\Support\Articles\Shortcodes;
 use App\Support\Articles\Studio;
+use App\Support\Articles\Videos;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -50,6 +51,7 @@ class ArticleController extends Controller implements HasMiddleware
         Article::publishDue();
 
         $filters = [
+            'type' => array_key_exists((string) $request->query('type'), Article::TYPES) ? (string) $request->query('type') : null,
             'status' => array_key_exists((string) $request->query('status'), self::TABS) ? (string) $request->query('status') : '',
             'search' => trim((string) $request->query('search')) ?: null,
             'category' => $request->integer('category') ?: null,
@@ -70,14 +72,16 @@ class ArticleController extends Controller implements HasMiddleware
             ->paginate(20)
             ->withQueryString();
 
-        $counts = Article::query()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
+        // The tabs count what's on screen: only videos when the list is showing videos.
+        $counts = Article::query()->when($filters['type'], fn ($query, $type) => $query->where('type', $type))
+            ->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
 
         return view('admin.articles.index', [
             'articles' => $articles,
             'filters' => $filters,
             'tabs' => collect(self::TABS)->map(fn (string $label, string $key) => [$label, match ($key) {
                 '' => $counts->sum(),
-                'bin' => Article::onlyTrashed()->count(),
+                'bin' => Article::onlyTrashed()->when($filters['type'], fn ($query, $type) => $query->where('type', $type))->count(),
                 default => $counts[$key] ?? 0,
             }]),
             'categories' => ArticleCategory::ordered(),
@@ -91,7 +95,11 @@ class ArticleController extends Controller implements HasMiddleware
         $plan = $this->openPlan($request);
 
         return view('admin.articles.edit', [
-            'article' => new Article(['status' => 'draft', 'title' => $plan?->topic, 'article_category_id' => $plan?->article_category_id, 'author_id' => $request->user()->id]),
+            // "New video" opens the same editor with Video already chosen.
+            'article' => new Article([
+                'status' => 'draft', 'title' => $plan?->topic, 'article_category_id' => $plan?->article_category_id, 'author_id' => $request->user()->id,
+                'type' => $request->query('type') === 'video' ? 'video' : 'text', 'video_source' => 'youtube',
+            ]),
             'plan' => $plan,
             ...$this->editorData(),
         ]);
@@ -261,7 +269,22 @@ class ArticleController extends Controller implements HasMiddleware
             'intent' => ['required', Rule::in(['save', 'review', 'publish', 'schedule', 'unpublish'])],
             'launch_batch' => ['boolean'],
             'publish_at' => ['nullable', Rule::requiredIf(fn () => $request->input('intent') === 'schedule' && ! $request->boolean('launch_batch')), 'date', 'after:now'],
+            // Text or video. A video plays from YouTube, a link (a video file or Vimeo) or a file uploaded here.
+            'type' => ['nullable', Rule::in(array_keys(Article::TYPES))],
+            'video_source' => ['nullable', Rule::in(array_keys(Article::VIDEO_SOURCES))],
+            'video_url' => ['nullable', 'string', 'max:500'],
+            'video_file' => ['nullable', 'file', 'mimetypes:video/mp4,video/webm,video/quicktime,video/ogg,video/x-m4v', 'max:'.Videos::maxKb()],
+            'remove_video' => ['boolean'],
+            'video_presenter' => ['nullable', 'string', 'max:255'],
+            'video_chapters' => ['nullable', 'string', 'max:5000'],
+            'video_transcript' => ['nullable', 'string', 'max:100000'],
+            'video_replay' => ['boolean'],
+            'video_featured' => ['boolean'],
+            'guide_id' => ['nullable', Rule::exists('articles', 'id')->whereNull('deleted_at')],
         ], [
+            'video_file.mimetypes' => 'Upload an MP4, WebM or MOV video.',
+            'video_file.max' => 'That video is bigger than this server takes ('.Videos::maxLabel().'). Put it on YouTube and paste the link instead.',
+            'video_file.uploaded' => 'That video didn’t upload. It may be bigger than this server takes ('.Videos::maxLabel().').',
             'slug.regex' => 'The address can only have lowercase letters, numbers and hyphens.',
             'calendar_id.regex' => 'Calendar IDs look like ED-001.',
             'calendar_id.unique' => 'Another article already has that calendar ID.',
@@ -284,8 +307,13 @@ class ArticleController extends Controller implements HasMiddleware
         if (! $adding && in_array($article->status, ['published', 'scheduled']) && ! $request->user()->can('articles.publish')) {
             throw ValidationException::withMessages(['intent' => 'This article is live or scheduled, so only an editor can change it.']);
         }
-        if (in_array($action, ['publish', 'schedule']) && blank(strip_tags($data['body'], '<img>'))) {
+        $type = $data['type'] ?? $article->type ?? 'text';
+        $video = $type === 'video' ? $this->videoFrom($request, $data, $article) : null;
+        if (in_array($action, ['publish', 'schedule']) && $type === 'text' && blank(strip_tags($data['body'], '<img>'))) {
             throw ValidationException::withMessages(['body' => 'Write the article before publishing it.']);
+        }
+        if (in_array($action, ['publish', 'schedule']) && $video && ! $video['ready']) {
+            throw ValidationException::withMessages(['video_url' => 'Add the video before publishing it.']);
         }
 
         $aiImage = Images::isOurs($data['ai_image'] ?? null, 'featured') ? $data['ai_image'] : null;
@@ -297,6 +325,11 @@ class ArticleController extends Controller implements HasMiddleware
         $article->fill(collect($data)->only([...Article::CONTENT, 'article_category_id', 'level', 'format', 'calendar_id', 'primary_keyword', 'secondary_keywords', 'featured_image_alt', 'featured_image_credit'])->all());
         $article->author_id = $data['author_id'] ?? $article->author_id ?? $request->user()->id;
         filled($data['slug'] ?? null) && $article->slug = $data['slug'];
+        $article->type = $type;
+        if ($video) {
+            $article->fill($video['fields']);
+            $this->saveVideoFile($request, $article, $video['fields']['video_source']);
+        }
 
         if ($request->hasFile('featured_image')) {
             try {
@@ -340,7 +373,7 @@ class ArticleController extends Controller implements HasMiddleware
             'unpublish' => ['Unpublished', 'Taken off the site and back to draft.'],
             'review' => ['Sent for review', 'Sent for review. An editor can now publish or schedule it.'],
             default => match (true) {
-                $adding => ['Created', 'Article added as a draft.'],
+                $adding => ['Created', ($type === 'video' ? 'Video' : 'Article').' added as a draft.'],
                 $wasLive => ['Updated live page', 'Saved. The live page shows the changes now.'],
                 default => ['Saved', 'Saved.'],
             },
@@ -390,6 +423,7 @@ class ArticleController extends Controller implements HasMiddleware
         abort_unless($article->trashed(), 404);
 
         Images::delete($article->featured_image);
+        Videos::delete($article->video_path);
         $article->forceDelete();
         ActivityLog::record('article.deleted', "Deleted “{$article->title}” for good", null, $article->title);
 
@@ -533,6 +567,7 @@ class ArticleController extends Controller implements HasMiddleware
         return Article::query()
             ->when($filters['status'] === 'bin', fn ($query) => $query->onlyTrashed())
             ->when(! in_array($filters['status'], ['', 'bin']), fn ($query) => $query->where('status', $filters['status']))
+            ->when($filters['type'] ?? null, fn ($query, $type) => $query->where('type', $type))
             ->when($category, fn ($query) => $query->where(fn ($query) => $query->whereIn('article_category_id', $categoryIds)
                 ->orWhereHas('extraCategories', fn ($query) => $query->whereIn('article_categories.id', $categoryIds))))
             ->when($filters['tag'], fn ($query, $id) => $query->whereHas('tags', fn ($query) => $query->whereIn('article_tags.id', ArticleTag::find($id)?->branchIds() ?? [0])))
@@ -559,7 +594,63 @@ class ArticleController extends Controller implements HasMiddleware
             'authors' => User::whereHas('roles')->orderBy('name')->get(['id', 'name']),
             'bannedWords' => Studio::bannedWords(),
             'launchAt' => Studio::launchAt(),
+            // For "Read the full guide" under a video.
+            'guides' => Article::live()->text()->orderBy('title')->pluck('title', 'id'),
+            'videoMax' => Videos::maxLabel(),
+            'videoMaxBytes' => Videos::maxKb() * 1024,
         ];
+    }
+
+    /**
+     * The video fields from the form, checked. "ready" says whether there's a video to play,
+     * counting a file being uploaded now.
+     *
+     * @return array{fields: array<string, mixed>, ready: bool}
+     */
+    private function videoFrom(Request $request, array $data, Article $article): array
+    {
+        $source = $data['video_source'] ?? $article->video_source ?? 'youtube';
+        $url = trim((string) ($data['video_url'] ?? ''));
+
+        if ($source === 'youtube' && $url !== '') {
+            $id = Article::parseYoutube($url) ?? throw ValidationException::withMessages(['video_url' => 'That doesn’t look like a YouTube link. Copy it from the video’s Share button.']);
+            $url = 'https://www.youtube.com/watch?v='.$id;
+        }
+        if ($source === 'url' && $url !== '' && ! Article::parseVimeo($url)) {
+            $extension = strtolower(pathinfo((string) parse_url($url, PHP_URL_PATH), PATHINFO_EXTENSION));
+            if (! preg_match('~^https://~i', $url) || ! array_key_exists($extension, Article::VIDEO_FILES)) {
+                throw ValidationException::withMessages(['video_url' => 'Use a secure (https) link straight to a video file, ending in .mp4, .webm or .mov, or a Vimeo link.']);
+            }
+        }
+
+        $hasFile = $request->hasFile('video_file') || ($article->video_path && ! $request->boolean('remove_video'));
+
+        return [
+            'fields' => [
+                'video_source' => $source,
+                'video_url' => $source === 'upload' ? null : ($url ?: null),
+                'video_presenter' => $data['video_presenter'] ?? null,
+                'video_chapters' => Article::parseChapters($data['video_chapters'] ?? null) ?: null,
+                'video_transcript' => $data['video_transcript'] ?? null,
+                'video_replay' => $request->boolean('video_replay'),
+                'video_featured' => $request->boolean('video_featured'),
+                'guide_id' => (int) ($data['guide_id'] ?? 0) !== (int) $article->id ? ($data['guide_id'] ?? null) : null,
+            ],
+            'ready' => $source === 'upload' ? $hasFile : $url !== '',
+        ];
+    }
+
+    /** A new upload replaces the old file; choosing YouTube or a link, or Remove, deletes it. */
+    private function saveVideoFile(Request $request, Article $article, string $source): void
+    {
+        if ($source === 'upload' && $request->hasFile('video_file')) {
+            $path = Videos::store($request->file('video_file'));
+            Videos::delete($article->video_path);
+            $article->video_path = $path;
+        } elseif ($article->video_path && ($source !== 'upload' || $request->boolean('remove_video'))) {
+            Videos::delete($article->video_path);
+            $article->video_path = null;
+        }
     }
 
     private function briefRules(): array

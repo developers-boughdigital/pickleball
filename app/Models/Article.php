@@ -47,6 +47,18 @@ class Article extends Model
     /** Changes to these are kept as revisions. */
     public const CONTENT = ['title', 'excerpt', 'key_answer', 'body', 'faq', 'sources', 'meta_title', 'meta_description'];
 
+    /** An article is text, or a video with text under it. */
+    public const TYPES = ['text' => 'Article', 'video' => 'Video'];
+
+    /** Where a video plays from. */
+    public const VIDEO_SOURCES = ['youtube' => 'YouTube', 'url' => 'A link', 'upload' => 'Upload'];
+
+    /** Uploaded videos, beside the article images. */
+    public const VIDEO_FOLDER = 'uploads/videos';
+
+    /** Video files the browser plays itself, by extension. */
+    public const VIDEO_FILES = ['mp4' => 'video/mp4', 'm4v' => 'video/mp4', 'webm' => 'video/webm', 'mov' => 'video/quicktime', 'ogv' => 'video/ogg'];
+
     public const META_TITLE_MAX = 60;
 
     public const META_DESCRIPTION_MAX = 155;
@@ -65,6 +77,9 @@ class Article extends Model
             'brief' => 'array',
             'faq' => 'array',
             'sources' => 'array',
+            'video_chapters' => 'array',
+            'video_replay' => 'boolean',
+            'video_featured' => 'boolean',
         ];
     }
 
@@ -132,6 +147,18 @@ class Article extends Model
      * Checking the clock here means scheduled articles go live on time without a cron job.
      * Launch-batch articles have no published_at until the launch date is set.
      */
+    /** Written articles only: the University and its lists. */
+    public function scopeText(Builder $query): void
+    {
+        $query->where('type', 'text');
+    }
+
+    /** Video articles: the Video hub. */
+    public function scopeVideos(Builder $query): void
+    {
+        $query->where('type', 'video');
+    }
+
     public function scopeLive(Builder $query): void
     {
         $query->whereIn('status', ['published', 'scheduled'])->where('published_at', '<=', now());
@@ -220,13 +247,133 @@ class Article extends Model
 
     public function url(): string
     {
-        return route('university.article', $this->slug);
+        return $this->isVideo() ? route('videos.show', $this->slug) : route('university.article', $this->slug);
     }
 
     /** The path other articles use to link here. */
     public function path(): string
     {
-        return Studio::articlePrefix().$this->slug;
+        return $this->isVideo() ? '/learn/videos/'.$this->slug : Studio::articlePrefix().$this->slug;
+    }
+
+    /** "Read the full guide" under a video. */
+    public function guide(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'guide_id');
+    }
+
+    public function isVideo(): bool
+    {
+        return $this->type === 'video';
+    }
+
+    public function youtubeId(): ?string
+    {
+        return $this->video_source === 'youtube' ? static::parseYoutube($this->video_url) : null;
+    }
+
+    public function vimeoId(): ?string
+    {
+        return $this->video_source === 'url' ? static::parseVimeo($this->video_url) : null;
+    }
+
+    /** A file the browser plays itself: an upload, or a link straight to a video file. */
+    public function videoFileUrl(): ?string
+    {
+        return match ($this->video_source) {
+            'upload' => $this->video_path ? asset($this->video_path) : null,
+            'url' => $this->video_url && ! $this->vimeoId() ? $this->video_url : null,
+            default => null,
+        };
+    }
+
+    public function videoMime(): string
+    {
+        $extension = strtolower(pathinfo((string) parse_url((string) ($this->video_path ?: $this->video_url), PHP_URL_PATH), PATHINFO_EXTENSION));
+
+        return self::VIDEO_FILES[$extension] ?? 'video/mp4';
+    }
+
+    /** The YouTube or Vimeo player, or null when the video is a file we play ourselves. */
+    public function embedUrl(int $start = 0): ?string
+    {
+        if ($id = $this->youtubeId()) {
+            return "https://www.youtube-nocookie.com/embed/{$id}?autoplay=1&rel=0".($start > 0 ? '&start='.$start : '');
+        }
+        if ($id = $this->vimeoId()) {
+            return "https://player.vimeo.com/video/{$id}?autoplay=1".($start > 0 ? "#t={$start}s" : '');
+        }
+
+        return null;
+    }
+
+    /** Where the video can be watched without our page: for links that work without JavaScript. */
+    public function watchUrl(): ?string
+    {
+        return match (true) {
+            (bool) $this->youtubeId() => 'https://www.youtube.com/watch?v='.$this->youtubeId(),
+            (bool) $this->vimeoId() => 'https://vimeo.com/'.$this->vimeoId(),
+            default => $this->videoFileUrl(),
+        };
+    }
+
+    public function hasVideo(): bool
+    {
+        return $this->isVideo() && ($this->embedUrl() || $this->videoFileUrl());
+    }
+
+    /** The featured image, or YouTube's own still. */
+    public function videoThumbnailUrl(): ?string
+    {
+        return $this->imageUrl() ?? ($this->youtubeId() ? 'https://i.ytimg.com/vi/'.$this->youtubeId().'/hqdefault.jpg' : null);
+    }
+
+    /** The small line under a video card's title: "Technique · Beginner", or for a replay its date. */
+    public function videoMeta(): string
+    {
+        return collect($this->video_replay
+            ? [$this->published_at?->format('j M Y'), $this->video_presenter]
+            : [$this->category?->isOn() ? $this->category->name : null, $this->levelLabel()])->filter()->implode(' · ');
+    }
+
+    /** The video's id from a watch, share, embed, Shorts or live link, or the id itself. */
+    public static function parseYoutube(?string $input): ?string
+    {
+        $input = trim((string) $input);
+        if (preg_match('~^[A-Za-z0-9_-]{11}$~', $input)) {
+            return $input;
+        }
+        $pattern = '~^(?:https?://)?(?:www\.|m\.)?(?:youtu\.be/|youtube(?:-nocookie)?\.com/(?:watch\?(?:[^#]*&)?v=|embed/|shorts/|live/|v/))([A-Za-z0-9_-]{11})(?:[?&#/].*)?$~i';
+
+        return preg_match($pattern, $input, $match) ? $match[1] : null;
+    }
+
+    public static function parseVimeo(?string $input): ?string
+    {
+        return preg_match('~^(?:https?://)?(?:www\.|player\.)?vimeo\.com/(?:video/)?(\d{5,})(?:[/?#].*)?$~i', trim((string) $input), $match) ? $match[1] : null;
+    }
+
+    /**
+     * Chapters typed one a line, "1:05 Soft hands and the lift". Lines without a time are skipped.
+     *
+     * @return list<array{time: string, seconds: int, title: string}>
+     */
+    public static function parseChapters(?string $text): array
+    {
+        $chapters = [];
+        foreach (preg_split('/\R/', (string) $text) as $line) {
+            if (preg_match('/^\s*\[?((?:\d{1,2}:)?\d{1,2}:\d{2})\]?\s*[-–—:]?\s*(.+?)\s*$/u', $line, $match)) {
+                $parts = array_reverse(array_map('intval', explode(':', $match[1])));
+                $chapters[] = ['time' => $match[1], 'seconds' => $parts[0] + ($parts[1] ?? 0) * 60 + ($parts[2] ?? 0) * 3600, 'title' => Str::limit($match[2], 120, '')];
+            }
+        }
+
+        return $chapters;
+    }
+
+    public function chapterText(): string
+    {
+        return collect($this->video_chapters ?? [])->map(fn (array $chapter) => $chapter['time'].' '.$chapter['title'])->implode("\n");
     }
 
     public function linkedFromCount(): int
@@ -329,6 +476,7 @@ class Article extends Model
         $metaText = Str::length((string) $this->meta_description);
 
         return array_values(array_filter([
+            $this->isVideo() ? ['label' => $this->hasVideo() ? 'Video added' : 'No video yet', 'pass' => $this->hasVideo()] : null,
             ['label' => match (true) {
                 $found->isNotEmpty() && $dashes => "Banned words ({$found->implode(', ')}) and {$dashes} em ".Str::plural('dash', $dashes),
                 $found->isNotEmpty() => 'Banned words: '.$found->implode(', '),

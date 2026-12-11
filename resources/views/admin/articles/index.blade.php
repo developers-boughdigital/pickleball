@@ -2,19 +2,30 @@
     use App\Models\Article;
 
     $bin = $filters['status'] === 'bin';
-    $keep = array_filter(['search' => $filters['search'], 'category' => $filters['category'], 'tag' => $filters['tag'], 'level' => $filters['level']]);
+    $keep = array_filter(['type' => $filters['type'], 'search' => $filters['search'], 'category' => $filters['category'], 'tag' => $filters['tag'], 'level' => $filters['level']]);
+    $videos = $filters['type'] === 'video';
     $canPublish = auth()->user()->can('articles.publish');
     $canDelete = auth()->user()->can('articles.delete');
     $canBulk = auth()->user()->can('articles.update') && ! $bin;
 @endphp
 
-<x-admin.layout title="Articles" :breadcrumb="['Articles', 'Library']">
-    <x-admin.page-header title="Articles" :subtitle="'Every article on '.rtrim(\App\Support\Articles\Studio::articlePrefix(), '/').'. Click a title to edit it.'">
-        <a href="{{ route('admin.articles.calendar') }}" class="btn-outline"><x-icon name="calendar" class="size-4" /> Open editorial calendar</a>
-        @can('articles.create')
-            <a href="{{ route('admin.articles.create') }}" class="btn-outline"><x-icon name="pencil" class="size-4" /> Write it myself</a>
-            <a href="{{ route('admin.articles.claude') }}" class="btn-gold"><x-icon name="plus" class="size-4" /> New article</a>
-        @endcan
+<x-admin.layout :title="$videos ? 'Videos' : 'Articles'" :breadcrumb="['Articles', $videos ? 'Videos' : 'Library']">
+    <x-admin.page-header :title="$videos ? 'Videos' : 'Articles'" :subtitle="$videos
+        ? 'Video articles for the Video hub at /learn/videos: from YouTube, a link, or uploaded here. Click a title to edit it.'
+        : 'Every article and video. Articles are on '.rtrim(\App\Support\Articles\Studio::articlePrefix(), '/').', videos on /learn/videos. Click a title to edit it.'">
+        @if ($videos)
+            <a href="{{ route('videos') }}" target="_blank" class="btn-outline"><x-icon name="eye" class="size-4" /> Video hub</a>
+            @can('articles.create')
+                <a href="{{ route('admin.articles.create', ['type' => 'video']) }}" class="btn-gold"><x-icon name="plus" class="size-4" /> New video</a>
+            @endcan
+        @else
+            <a href="{{ route('admin.articles.calendar') }}" class="btn-outline"><x-icon name="calendar" class="size-4" /> Open editorial calendar</a>
+            @can('articles.create')
+                <a href="{{ route('admin.articles.create', ['type' => 'video']) }}" class="btn-outline"><x-icon name="play" class="size-4" /> New video</a>
+                <a href="{{ route('admin.articles.create') }}" class="btn-outline"><x-icon name="pencil" class="size-4" /> Write it myself</a>
+                <a href="{{ route('admin.articles.claude') }}" class="btn-gold"><x-icon name="plus" class="size-4" /> New article</a>
+            @endcan
+        @endif
     </x-admin.page-header>
 
     @if ($launch['count'])
@@ -45,12 +56,13 @@
         @endforeach
     </nav>
 
-    <form method="GET" class="card mt-3 grid gap-3 p-3 md:grid-cols-[minmax(0,1fr)_13rem_13rem_10rem]">
+    <form method="GET" class="card mt-3 grid gap-3 p-3 md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_9rem_13rem_13rem_10rem]">
         @if ($filters['status'] !== '') <input type="hidden" name="status" value="{{ $filters['status'] }}"> @endif
-        <x-admin.search :value="$filters['search']" placeholder="Title, keyword or ED number" />
-        <x-admin.select name="category" :options="$categories->mapWithKeys(fn ($category) => [$category->id => ($category->depth ? '— ' : '').$category->name])" :selected="$filters['category']" placeholder="All categories" />
-        <x-admin.select name="tag" :options="$tags->mapWithKeys(fn ($tag) => [$tag->id => $tag->groupLabel().': '.$tag->path])" :selected="$filters['tag']" placeholder="Any tag" />
-        <x-admin.select name="level" :options="collect(Article::LEVELS)->map(fn ($level) => $level[0])" :selected="$filters['level']" placeholder="All levels" />
+        <x-admin.select name="type" :options="['text' => 'Articles', 'video' => 'Videos']" :selected="$filters['type']" placeholder="Articles and videos" class="xl:order-2" />
+        <x-admin.search :value="$filters['search']" placeholder="Title, keyword or ED number" class="xl:order-1" />
+        <x-admin.select class="xl:order-3" name="category" :options="$categories->mapWithKeys(fn ($category) => [$category->id => ($category->depth ? '— ' : '').$category->name])" :selected="$filters['category']" placeholder="All categories" />
+        <x-admin.select class="xl:order-4" name="tag" :options="$tags->mapWithKeys(fn ($tag) => [$tag->id => $tag->groupLabel().': '.$tag->path])" :selected="$filters['tag']" placeholder="Any tag" />
+        <x-admin.select class="xl:order-5" name="level" :options="collect(Article::LEVELS)->map(fn ($level) => $level[0])" :selected="$filters['level']" placeholder="All levels" />
     </form>
 
     {{-- Row checkboxes join this form with form="bulk-articles". --}}
@@ -119,6 +131,9 @@
                                     <a href="{{ route('admin.articles.edit', $article) }}" class="font-medium text-court hover:underline">{{ $article->title }}</a>
                                 @endif
                                 <p class="flex flex-wrap items-center gap-x-2 text-xs text-muted">
+                                    @if ($article->isVideo())
+                                        <span class="inline-flex items-center gap-1 rounded-full bg-navy px-1.5 py-px text-[11px] font-bold text-white"><x-icon name="play" class="size-2.5 fill-current" /> Video</span>
+                                    @endif
                                     <span class="truncate font-mono">{{ $article->path() }}</span>
                                     @if ($article->isBeingWritten())
                                         <span class="badge-pending">{{ $ai }} is writing</span>
@@ -168,6 +183,8 @@
                             <td colspan="9" class="px-3 py-6 text-center text-muted">
                                 @if ($bin)
                                     The bin is empty.
+                                @elseif ($videos && ! array_filter(array_diff_key($filters, ['type' => 1])))
+                                    No videos yet. Press “New video” and paste a YouTube link, use your own link, or upload one.
                                 @elseif (array_filter($filters))
                                     No articles match.
                                 @else

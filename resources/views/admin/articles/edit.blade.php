@@ -3,7 +3,7 @@
     $failedEmpty = $article->writing_status === 'failed' && blank($article->body) && ! request()->boolean('editor');
 @endphp
 
-<x-admin.layout :title="$article->exists ? $article->title : 'Add article'" :breadcrumb="['Articles', $writing ? 'Writing' : ($article->exists ? 'Edit' : 'Add new')]">
+<x-admin.layout :title="$article->exists ? $article->title : ($article->isVideo() ? 'Add video' : 'Add article')" :breadcrumb="[$article->isVideo() ? 'Videos' : 'Articles', $writing ? 'Writing' : ($article->exists ? 'Edit' : 'Add new')]">
     @if ($writing)
         @include('admin.articles.partials.writing')
     @elseif ($failedEmpty)
