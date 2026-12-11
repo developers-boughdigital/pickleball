@@ -240,7 +240,7 @@
                         <h2 class="site-h2">Coach pickleball? Get found by the right players.</h2>
                         <p class="mt-2">Free listing. Players send enquiries with their level, goal and when they can play.</p>
                     </div>
-                    <a href="{{ route('register') }}" class="site-btn-primary min-h-14 text-lg">List yourself as a coach</a>
+                    <a href="{{ route('coaches.join') }}" class="site-btn-primary min-h-14 text-lg">List yourself as a coach</a>
                 </div>
             </div>
         </div>

@@ -5,6 +5,8 @@
     $path = request()->path();
     $nav = collect(MenuItem::tree('main'))->map(fn (array $link) => [...$link, 'href' => MenuItem::href($link['url']), 'active' => MenuItem::isActive($link, $path)]);
     $extra = collect(MenuItem::tree('header_link'))->map(fn (array $link) => [...$link, 'href' => MenuItem::href($link['url'])]);
+    // Players go to their account; coaches to their coach dashboard (which links to the account).
+    $isCoach = auth()->check() && ! auth()->user()->isStaff() && rescue(fn () => auth()->user()->coach()->exists(), false, report: false);
 @endphp
 
 <header class="sticky top-0 z-30 border-b border-line bg-white" x-data="{ open: false }" @spa-navigated.window="open = false" @keydown.escape.window="open = false">
@@ -28,7 +30,7 @@
                 @if (auth()->user()->isStaff())
                     <a href="{{ route('dashboard') }}" data-reload class="site-btn-outline hidden min-h-11 px-[18px] sm:inline-flex">Admin</a>
                 @else
-                    <a href="{{ route('account') }}" class="site-btn-outline hidden min-h-11 px-[18px] sm:inline-flex">My account</a>
+                    <a href="{{ route($isCoach ? 'coach.dashboard' : 'account') }}" class="site-btn-outline hidden min-h-11 px-[18px] sm:inline-flex">{{ $isCoach ? 'Coach dashboard' : 'My account' }}</a>
                 @endif
             @else
                 <a href="{{ route('login') }}" class="site-btn-outline hidden min-h-11 px-[18px] sm:inline-flex">Sign in</a>
@@ -54,7 +56,7 @@
                     @if (auth()->user()->isStaff())
                         <a href="{{ route('dashboard') }}" data-reload class="site-btn-outline flex-1">Admin</a>
                     @else
-                        <a href="{{ route('account') }}" class="site-btn-outline flex-1">My account</a>
+                        <a href="{{ route($isCoach ? 'coach.dashboard' : 'account') }}" class="site-btn-outline flex-1">{{ $isCoach ? 'Coach dashboard' : 'My account' }}</a>
                     @endif
                 @else
                     <a href="{{ route('login') }}" class="site-btn-outline flex-1">Sign in</a>

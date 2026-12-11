@@ -21,6 +21,9 @@
                 Already have an account?
                 <a href="{{ route('login') }}" class="site-link">Log in</a>
             </p>
+            <p class="mt-2 text-center text-muted">
+                Coach? <a href="{{ route('coaches.join') }}" class="site-link">Register as a coach</a> to set up your profile too.
+            </p>
         </div>
     </div>
 </x-layout>

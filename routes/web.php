@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\ClubController;
+use App\Http\Controllers\Admin\CoachController;
 use App\Http\Controllers\Admin\ClubSessionController;
 use App\Http\Controllers\Admin\SessionController;
 use App\Http\Controllers\Admin\ImportController;
@@ -42,6 +43,8 @@ use App\Http\Controllers\Admin\SeoController;
 use App\Http\Controllers\Admin\ClaimController as AdminClaimController;
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\ClaimController;
+use App\Http\Controllers\CoachDashboardController;
+use App\Http\Controllers\CoachSignupController;
 use App\Http\Controllers\ManageListingController;
 use App\Http\Controllers\SessionBookingController;
 use App\Http\Controllers\Admin\ArticleController;
@@ -143,6 +146,16 @@ Route::controller(ExploreController::class)->prefix('explore')->name('explore')-
     Route::get('coaches', 'coaches')->name('.coaches');
 });
 
+// For coaches: what listing involves, then register (one form makes the account and the profile)
+// or log in, both ending on the coach dashboard. no_store, as for register and log in.
+Route::get('for-coaches', [CoachSignupController::class, 'home'])->name('coaches.home');
+Route::get('coaches/login', [CoachSignupController::class, 'login'])->middleware(['guest', 'cache.headers:no_store;private'])->name('coaches.login');
+Route::controller(CoachSignupController::class)->prefix('coaches/join')->name('coaches.join')->middleware('cache.headers:no_store;private')->group(function () {
+    Route::get('/', 'create');
+    Route::post('/', 'store')->middleware('throttle:5,60')->name('.store');
+    Route::get('sign-in', 'signIn')->middleware('auth')->name('.sign-in');
+});
+
 // no_store keeps browsers from restoring these forms from history with an old CSRF token.
 Route::middleware(['guest', 'cache.headers:no_store;private'])->group(function () {
     Route::get('register', [RegisterController::class, 'create'])->name('register');
@@ -159,6 +172,15 @@ Route::middleware('auth')->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');
 
     Route::get('account', [AccountController::class, 'show'])->name('account');
+
+    // A coach's own dashboard.
+    Route::controller(CoachDashboardController::class)->prefix('coach')->name('coach.')->group(function () {
+        Route::get('/', 'show')->name('dashboard');
+        Route::put('/', 'update')->name('update');
+        Route::post('photo', 'photo')->middleware('throttle:20,10')->name('photo');
+        Route::delete('photo', 'removePhoto')->name('photo.destroy');
+        Route::post('listing', 'listing')->name('listing');
+    });
     Route::get('claim/{kind}/{slug}', [ClaimController::class, 'create'])->whereIn('kind', ['club', 'venue'])->name('claims.create');
     Route::post('claim/{kind}/{slug}', [ClaimController::class, 'store'])->whereIn('kind', ['club', 'venue'])->middleware('throttle:10,60')->name('claims.store');
     Route::delete('claims/{claim}', [ClaimController::class, 'destroy'])->name('claims.destroy');
@@ -195,6 +217,16 @@ Route::middleware('auth')->group(function () {
             Route::delete('{session}/bookings/{booking}', 'cancelBooking')->middleware('permission:sessions.update')->name('bookings.cancel');
             Route::delete('{session}', 'destroy')->middleware('permission:sessions.delete')->name('destroy');
         });
+
+        // Coaches. Fixed paths come before {coach}; permissions are in the controller.
+        Route::controller(CoachController::class)->prefix('coaches')->name('coaches.')->group(function () {
+            Route::get('export', 'export')->name('export');
+            Route::get('template', 'template')->name('template');
+            Route::post('import', 'import')->name('import');
+            Route::post('{coach}/status', 'status')->name('status');
+            Route::post('{coach}/merge/{into}', 'merge')->name('merge');
+        });
+        Route::resource('coaches', CoachController::class);
 
         Route::get('locations', [AdminLocationController::class, 'index'])->middleware('permission:venues.view')->name('locations');
         Route::post('locations/fill', [AdminLocationController::class, 'fill'])->middleware('permission:venues.update')->name('locations.fill');

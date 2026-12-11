@@ -5,8 +5,8 @@ namespace App\Support\Sessions;
 use App\Models\Club;
 use App\Models\ClubSession;
 use App\Models\Venue;
+use App\Support\Concerns\ReadsSheetCells;
 use App\Support\DirectorySpreadsheet;
-use Carbon\CarbonImmutable;
 use DateInterval;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Builder;
@@ -20,6 +20,8 @@ use RuntimeException;
  */
 class SessionSheet
 {
+    use ReadsSheetCells;
+
     public const COLUMNS = [
         'Session ID', 'Club ID', 'Club name (fills in)', 'Venue ID', 'Venue name (fills in)', 'Day', 'Start time', 'End time',
         'Level from', 'Level to', 'Court type', 'Session type', 'Members only', 'Price non-members (AUD)', 'Price members (AUD)',
@@ -286,64 +288,9 @@ class SessionSheet
         return $hour <= 23 && $minute <= 59 ? sprintf('%02d:%02d', $hour, $minute) : null;
     }
 
-    /** An Excel date cell, an Excel day number, or text such as 15/09/2026 (day first, as in Australia). */
-    private function date(mixed $value, string $column, callable $cell): ?CarbonImmutable
-    {
-        if ($value instanceof DateTimeInterface) {
-            return CarbonImmutable::instance($value)->startOfDay();
-        }
-        if (is_numeric($value) && $value > 20000 && $value < 80000) {
-            return CarbonImmutable::create(1899, 12, 30)->addDays((int) $value);
-        }
-
-        $text = trim((string) $value);
-        if ($text === '') {
-            return null;
-        }
-        foreach (['!d/m/Y', '!j/n/Y', '!Y-m-d', '!d/m/y', '!j/n/y', '!d-m-Y', '!j M Y', '!d M Y', '!j F Y'] as $format) {
-            $date = rescue(fn () => CarbonImmutable::createFromFormat($format, $text), null, report: false);
-            if ($date && $date->format(ltrim($format, '!')) === $text) {
-                return $date;
-            }
-        }
-
-        throw new RuntimeException("the {$column} “{$cell($column)}” isn’t a date. Use 15/09/2026.");
-    }
-
-    private function cents(string $value, string $column): ?int
-    {
-        $value = str_replace(['$', ',', ' ', 'AUD'], '', $value);
-        if ($value === '') {
-            return null;
-        }
-        if (Str::lower($value) === 'free') {
-            return 0;
-        }
-        if (! is_numeric($value) || (float) $value < 0 || (float) $value > 1000) {
-            throw new RuntimeException("the {$column} “{$value}” isn’t an amount in dollars.");
-        }
-
-        return (int) round((float) $value * 100);
-    }
-
     private function url(string $value): ?string
     {
         return filter_var($value, FILTER_VALIDATE_URL) && preg_match('#^https?://#i', $value) && strlen($value) <= 255 ? $value : null;
-    }
-
-    private function yes(string $value): bool
-    {
-        return in_array(Str::lower($value), ['yes', 'y', 'true', '1', 'ready'], true);
-    }
-
-    /** Cells as text, keeping dates and times readable for messages. */
-    private function text(mixed $value): string
-    {
-        return match (true) {
-            $value instanceof DateTimeInterface => $value->format('Y-m-d H:i'),
-            $value instanceof DateInterval => $value->format('%H:%I'),
-            default => (string) $value,
-        };
     }
 
     /** @return list<mixed> */

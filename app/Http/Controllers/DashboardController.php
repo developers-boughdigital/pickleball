@@ -4,8 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\ActivityLog;
 use App\Models\Article;
-use App\Models\EditorialPlan;
 use App\Models\Club;
+use App\Models\EditorialPlan;
 use App\Models\ListingClaim;
 use App\Models\ListingReport;
 use App\Models\Permission;
@@ -25,7 +25,8 @@ class DashboardController extends Controller
     {
         // Players and club people have their own page; the overview is for staff.
         if (! $request->user()->isStaff()) {
-            return redirect()->route('account');
+            // Coaches to their coach dashboard, everyone else to their account.
+            return redirect()->route(rescue(fn () => $request->user()->coach()->exists(), false, report: false) ? 'coach.dashboard' : 'account');
         }
 
         // Article-only roles go straight to the studio.

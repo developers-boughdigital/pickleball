@@ -101,6 +101,12 @@ class Venue extends Model
         return $this->belongsToMany(Club::class)->withPivot('is_primary')->withTimestamps();
     }
 
+    /** Coaches who teach here. */
+    public function coaches(): BelongsToMany
+    {
+        return $this->belongsToMany(Coach::class)->withTimestamps();
+    }
+
     public function sessions(): HasMany
     {
         return $this->hasMany(ClubSession::class);

@@ -64,6 +64,15 @@ class RolesAndPermissionsSeeder extends Seeder
             'sessions.import' => 'Import sessions from a spreadsheet',
             'sessions.export' => 'Export sessions to a spreadsheet',
         ],
+        'Coaches' => [
+            'coaches.view' => 'See coaches and coach sign-ups',
+            'coaches.create' => 'Add coaches',
+            'coaches.update' => 'Edit coaches, and merge a sign-up into an imported profile',
+            'coaches.delete' => 'Delete coaches',
+            'coaches.import' => 'Import coaches from a spreadsheet',
+            'coaches.export' => 'Export coaches to a spreadsheet',
+            'coaches.publish' => 'Approve, publish and hide coaches on the public site',
+        ],
         'Claims' => [
             'claims.view' => 'See the claims queue',
             'claims.decide' => 'Approve or reject claims, which makes the claimant a club admin or venue manager',

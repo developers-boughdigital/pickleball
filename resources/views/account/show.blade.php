@@ -20,6 +20,16 @@
             </form>
         </div>
 
+        @if ($coach = $user->coach)
+            <section class="site-card flex flex-wrap items-center justify-between gap-4 p-6">
+                <div>
+                    <h2 class="site-h2">Your coach profile</h2>
+                    <p class="text-muted">{{ \App\Models\Coach::STATUSES[$coach->status] ?? $coach->status }}</p>
+                </div>
+                <a href="{{ route('coach.dashboard') }}" class="site-btn-primary">Coach dashboard</a>
+            </section>
+        @endif
+
         <section class="site-card p-6" id="bookings">
             <h2 class="site-h2">Your sessions</h2>
             @forelse ($bookings as $booking)

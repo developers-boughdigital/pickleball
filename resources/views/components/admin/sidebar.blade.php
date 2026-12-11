@@ -34,6 +34,8 @@
         ['label' => 'Venues', 'short' => 'Venues', 'icon' => 'map-pin', 'rail' => 'map-pin', 'route' => 'admin.venues.index', 'active' => ['admin.venues.*'], 'can' => 'venues.view'],
         ['label' => 'Clubs', 'short' => 'Clubs', 'icon' => 'users', 'rail' => 'users', 'route' => 'admin.clubs.index', 'active' => ['admin.clubs.*'], 'can' => 'clubs.view'],
         ['label' => 'Sessions', 'short' => 'Sessions', 'icon' => 'calendar', 'rail' => 'calendar', 'route' => 'admin.sessions.index', 'active' => ['admin.sessions.*'], 'can' => 'sessions.view'],
+        ['label' => 'Coaches', 'short' => 'Coaches', 'icon' => 'award', 'rail' => 'award', 'route' => 'admin.coaches.index', 'active' => ['admin.coaches.*'], 'can' => 'coaches.view',
+            'badge' => auth()->user()?->can('coaches.view') ? rescue(fn () => \App\Models\Coach::where('status', 'pending')->count(), 0, report: false) : 0],
         ['label' => 'Locations', 'short' => 'Places', 'icon' => 'globe', 'rail' => 'globe', 'route' => 'admin.locations', 'active' => ['admin.locations*'], 'can' => 'venues.view'],
         ['label' => 'Reports', 'short' => 'Reports', 'icon' => 'megaphone', 'rail' => 'megaphone', 'route' => 'admin.reports.index', 'active' => ['admin.reports.*'], 'can' => 'venues.view'],
         // rescue(): an unmigrated database mustn't break every admin page.
