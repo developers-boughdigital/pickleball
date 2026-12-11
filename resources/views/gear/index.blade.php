@@ -43,8 +43,7 @@
                 <div class="min-w-0">
                     <nav aria-label="Breadcrumb" class="flex flex-wrap gap-1.5 font-bold">
                         <a href="{{ route('home') }}" class="text-white underline underline-offset-2 hover:text-ball">Home</a><span aria-hidden="true">›</span>
-                        <a href="{{ route('gear') }}" class="text-white underline underline-offset-2 hover:text-ball">Gear</a><span aria-hidden="true">›</span>
-                        <span>Paddle Finder</span>
+                        <span aria-current="page">Gear</span>
                     </nav>
                     <h1 class="mt-5 font-display text-[44px] leading-[48px] font-bold sm:text-[60px] sm:leading-[64px]">{{ page_text('gear.title') }}</h1>
                     <p class="mt-3 font-display text-[22px] leading-7 font-semibold sm:text-2xl">{{ page_text('gear.subtitle') }}</p>
