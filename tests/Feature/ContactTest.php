@@ -5,12 +5,15 @@ namespace Tests\Feature;
 use App\Mail\ContactMessageMail;
 use App\Models\ContactField;
 use App\Models\ContactMessage;
+use App\Models\PageText;
 use App\Models\Role;
 use App\Models\Setting;
 use App\Models\User;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Once;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -36,6 +39,22 @@ class ContactTest extends TestCase
             ->assertSeeInOrder(['Your name', 'Email', 'What’s it about?', 'Message', 'Send message'])
             ->assertSee('Add or claim a club, venue or coach')
             ->assertDontSee('Coming soon');
+    }
+
+    public function test_the_side_column_has_quicker_ways_and_its_wording_is_editable(): void
+    {
+        $this->get('/contact')->assertOk()
+            ->assertSeeInOrder(['Quicker ways', 'Claim your club page', 'Report a mistake', 'List yourself as a coach', 'The Dink Circle', 'Melbourne, Victoria'])
+            ->assertSee('href="'.route('clubs.home').'"', false)
+            ->assertSee('href="'.route('coaches.join').'"', false)
+            ->assertSee('We use your details only to reply.')
+            ->assertDontSee('mailto:', false);
+
+        // Changed in Content > Pages: the email shows once there is one.
+        PageText::create(['page' => 'contact', 'key' => 'org_email', 'value' => 'hello@example.com']);
+        Cache::forget('page_texts');
+        Once::flush();
+        $this->get('/contact')->assertSee('mailto:hello@example.com', false);
     }
 
     public function test_a_message_is_saved_and_emailed_with_a_reply_to(): void

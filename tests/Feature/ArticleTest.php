@@ -335,8 +335,8 @@ class ArticleTest extends TestCase
         $this->get('/university/articles/how-to-serve')->assertOk()->assertSee('How to serve')->assertSee('"@type":"Article"', false)->assertDontSee('Preview:');
         $this->get('/sitemaps/articles.xml')->assertOk()->assertSee('/university/articles/how-to-serve');
 
-        // The old /learn addresses keep working.
-        $this->get('/learn')->assertRedirect('/university')->assertStatus(301);
+        // The old /learn/{slug} addresses keep working; /learn itself is now the Resource hub.
+        $this->get('/learn')->assertOk()->assertSee('How to serve');
         $this->get('/learn/how-to-serve')->assertRedirect('/university/articles/how-to-serve');
     }
 

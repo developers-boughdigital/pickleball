@@ -27,6 +27,7 @@ use App\Http\Controllers\ExploreController;
 use App\Http\Controllers\ForClubsController;
 use App\Http\Controllers\GearController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\LearnController;
 use App\Http\Controllers\ListingReportController;
 use App\Http\Controllers\LocationController;
 use App\Http\Controllers\PaddleController;
@@ -54,6 +55,8 @@ use App\Http\Controllers\Admin\ArticleImportController;
 use App\Http\Controllers\Admin\ArticleTaxonomyController;
 use App\Http\Controllers\Admin\EditorialCalendarController;
 use App\Http\Controllers\UniversityController;
+use App\Http\Controllers\VideoController;
+use App\Http\Controllers\Admin\VideoController as AdminVideoController;
 use App\Models\Role;
 use App\Support\Articles\Studio;
 use Illuminate\Http\Request;
@@ -113,6 +116,14 @@ Route::get('robots.txt', [SitemapController::class, 'robots'])->name('robots');
 
 Route::post('reports', [ListingReportController::class, 'store'])->middleware('throttle:5,60')->name('reports.store');
 
+// The Resource hub: the way in to the guides (below) and the Video hub. These come before the
+// old /learn/{slug} article links so "videos" isn't taken for an article.
+Route::get('learn', [LearnController::class, 'index'])->name('learn');
+Route::controller(VideoController::class)->prefix('learn/videos')->name('videos')->group(function () {
+    Route::get('/', 'index');
+    Route::get('{video}', 'show')->where('video', '[a-z0-9-]+')->name('.show');
+});
+
 // The public articles section's address is configurable; route names stay university.* so links follow a change.
 Route::controller(UniversityController::class)->group(function () {
     $section = Studio::section();
@@ -135,7 +146,7 @@ Route::controller(UniversityController::class)->group(function () {
     Route::get("{$section}/{category}/{child?}", 'category')
         ->where(['category' => "(?!{$notCategory}$)[a-z0-9-]+", 'child' => '[a-z0-9-]+'])->name('university.category');
     // The first articles were at /learn; keep those links working.
-    Route::get('learn/{slug?}', 'learn')->where('slug', '[a-z0-9-]+');
+    Route::get('learn/{slug}', 'learn')->where('slug', '[a-z0-9-]+');
 });
 
 Route::controller(ExploreController::class)->prefix('explore')->name('explore')->group(function () {
@@ -287,6 +298,16 @@ Route::middleware('auth')->group(function () {
             Route::put('{faq}', 'update')->middleware('permission:faqs.update')->name('.update');
             Route::post('{faq}/move', 'move')->middleware('permission:faqs.update')->name('.move');
             Route::delete('{faq}', 'destroy')->middleware('permission:faqs.delete')->name('.destroy');
+        });
+
+        // Videos in the Video hub; permissions are in the controller.
+        Route::controller(AdminVideoController::class)->prefix('videos')->name('videos')->group(function () {
+            Route::get('/', 'index');
+            Route::get('create', 'create')->name('.create');
+            Route::post('/', 'store')->name('.store');
+            Route::get('{video}/edit', 'edit')->name('.edit');
+            Route::put('{video}', 'update')->name('.update');
+            Route::delete('{video}', 'destroy')->name('.destroy');
         });
 
         // Gear: permissions are set in each controller's middleware().

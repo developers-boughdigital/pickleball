@@ -8,6 +8,7 @@ use App\Models\Paddle;
 use App\Models\PaddleGuide;
 use App\Models\PageLayout;
 use App\Models\Venue;
+use App\Models\Video;
 use App\Support\Area;
 use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
@@ -67,7 +68,7 @@ class SitemapController extends Controller
     /** @return Collection<int, array{loc: string, lastmod?: ?string}> */
     private function pages(): Collection
     {
-        return collect(['home', 'play', 'calendar', 'contact', 'explore.clubs', 'explore.venues'])->map(fn (string $route) => ['loc' => route($route), 'lastmod' => $this->lastModified()])
+        return collect(['home', 'play', 'learn', 'calendar', 'contact', 'explore.clubs', 'explore.venues'])->map(fn (string $route) => ['loc' => route($route), 'lastmod' => $this->lastModified()])
             // Pages made in the page builder.
             ->concat(PageLayout::whereNotNull('path')->whereNotNull('published_at')->get()->map(fn (PageLayout $page) => ['loc' => url($page->path), 'lastmod' => $this->w3c((string) $page->published_at)]));
     }
@@ -113,8 +114,13 @@ class SitemapController extends Controller
     {
         $articles = Article::live()->latest('published_at')->get(['slug', 'updated_at']);
 
+        // The videos sit with the guides: both are the Resource hub's.
+        $videos = Video::live()->latest('published_at')->get(['slug', 'updated_at']);
+
         return $articles->map(fn (Article $article) => ['loc' => $article->url(), 'lastmod' => $article->updated_at?->toW3cString()])
-            ->when($articles->isNotEmpty(), fn (Collection $urls) => $urls->prepend(['loc' => route('university'), 'lastmod' => $articles->max('updated_at')?->toW3cString()]));
+            ->when($articles->isNotEmpty(), fn (Collection $urls) => $urls->prepend(['loc' => route('university'), 'lastmod' => $articles->max('updated_at')?->toW3cString()]))
+            ->when($videos->isNotEmpty(), fn (Collection $urls) => $urls->push(['loc' => route('videos'), 'lastmod' => $videos->max('updated_at')?->toW3cString()]))
+            ->concat($videos->map(fn (Video $video) => ['loc' => $video->url(), 'lastmod' => $video->updated_at?->toW3cString()]));
     }
 
     /** Directory version plus counts, to catch changes made without model events. */

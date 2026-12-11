@@ -42,6 +42,7 @@
         ['label' => 'Claims', 'short' => 'Claims', 'icon' => 'key', 'rail' => 'key', 'route' => 'admin.claims.index', 'active' => ['admin.claims.*'], 'can' => 'claims.view',
             'badge' => auth()->user()?->can('claims.view') ? rescue(fn () => \App\Models\ListingClaim::pending()->count(), 0, report: false) : 0],
         $articles,
+        ['label' => 'Videos', 'short' => 'Videos', 'icon' => 'play', 'rail' => 'play', 'route' => 'admin.videos', 'active' => ['admin.videos*'], 'can' => 'videos.view'],
         ['label' => 'Import', 'short' => 'Import', 'icon' => 'upload', 'rail' => 'upload', 'route' => 'admin.import', 'active' => ['admin.import*'], 'can' => ['venues.import', 'clubs.import']],
         ['label' => 'Content', 'short' => 'Content', 'icon' => 'pencil', 'rail' => 'pencil', 'route' => 'admin.pages', 'active' => ['admin.pages*', 'admin.menus*', 'admin.faqs*'], 'can' => ['pages.view', 'menus.view', 'faqs.view'], 'children' => [
             ['label' => 'Pages', 'route' => 'admin.pages', 'active' => ['admin.pages*'], 'can' => 'pages.view'],

@@ -103,6 +103,12 @@ class RolesAndPermissionsSeeder extends Seeder
             'contact.update' => 'Change the contact form’s fields and who gets its emails',
             'contact.delete' => 'Delete contact messages and form fields',
         ],
+        'Videos' => [
+            'videos.view' => 'See the videos in the Video hub, including drafts',
+            'videos.update' => 'Add and edit videos and tournament replays',
+            'videos.publish' => 'Publish and hide videos on the public site',
+            'videos.delete' => 'Delete videos',
+        ],
         'Gear' => [
             'gear.view' => 'See paddles, brands, shops, prices and paddle guides',
             'gear.update' => 'Add and edit paddles, brands, shops, prices and guides, and answer player questions and reviews',

@@ -51,10 +51,10 @@ class UniversityController extends Controller
         return view('university.show', compact('article', 'preview', 'body', 'contents', 'related'));
     }
 
-    /** The old /learn addresses, kept working. */
-    public function learn(?string $slug = null): RedirectResponse
+    /** The first articles were at /learn/{slug}; keep those links working. /learn itself is now the Resource hub. */
+    public function learn(string $slug): RedirectResponse
     {
-        return redirect()->to($slug ? route('university.article', $slug) : route('university'), 301);
+        return redirect()->route('university.article', $slug, 301);
     }
 
     private function listing(Request $request, ?ArticleCategory $category = null, ?ArticleTag $tag = null, ?string $search = null): array

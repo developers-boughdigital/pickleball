@@ -1,0 +1,54 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Article;
+use App\Models\ArticleCategory;
+use App\Models\Club;
+use App\Models\Venue;
+use App\Models\Video;
+use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
+use Illuminate\View\View;
+
+/**
+ * The Resource hub at /learn: the way in to the guides (the articles section) and the Video hub.
+ * A search here looks through both.
+ */
+class LearnController extends Controller
+{
+    public function index(Request $request): View
+    {
+        $search = trim((string) $request->query('q')) ?: null;
+
+        return view('learn.index', [
+            'search' => $search,
+            'results' => $search ? $this->search($search) : null,
+            // The same topics as the guides' own menu, with their descriptions.
+            'topics' => ArticleCategory::whereNull('parent_id')->where('in_menu', true)->where('active', true)
+                ->whereHas('articles', fn ($query) => $query->live())
+                ->orderBy('position')->get(),
+            'guides' => Article::live()->with('category.parent')->latest('published_at')->take(3)->get(),
+            'videos' => Video::live()->with('category.parent')->latest('published_at')->take(3)->get(),
+            'counts' => rescue(fn () => ['venues' => Venue::query()->visible()->count(), 'clubs' => Club::query()->visible()->count()], ['venues' => 0, 'clubs' => 0], report: false),
+        ]);
+    }
+
+    /** @return array{guides: Collection, guideCount: int, videos: Collection, videoCount: int} */
+    private function search(string $search): array
+    {
+        $like = '%'.mb_strtolower($search).'%';
+
+        $guides = Article::live()->with('category.parent')->whereRaw('lower(title) like ?', [$like])->latest('published_at');
+        $videos = Video::live()->with('category.parent')
+            ->where(fn ($query) => $query->whereRaw('lower(title) like ?', [$like])->orWhereRaw('lower(summary) like ?', [$like]))
+            ->latest('published_at');
+
+        return [
+            'guides' => (clone $guides)->take(6)->get(),
+            'guideCount' => $guides->count(),
+            'videos' => (clone $videos)->take(6)->get(),
+            'videoCount' => $videos->count(),
+        ];
+    }
+}

@@ -13,6 +13,7 @@
     $intro = $category ? ($category->intro ?: $category->description) : page_text('university.intro');
     $crumbs = array_values(array_filter([
         ['Home', route('home')],
+        ['Learn', route('learn')],
         ['University', route('university')],
         $category?->parent && $category->isOn() ? [$category->parent->name, $category->parent->url()] : null,
         $category?->isOn() ? [$category->name, $category->url()] : null,
@@ -48,20 +49,26 @@
         </div>
 
         @if ($categories->isNotEmpty())
-            <nav aria-label="Categories" class="-mx-4 mt-6 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
-                <a href="{{ route('university') }}" @class(['site-chip shrink-0', 'site-chip-on' => ! $category])>All</a>
-                @foreach ($categories as $option)
-                    <a href="{{ $option->url() }}" @class(['site-chip shrink-0', 'site-chip-on' => $category && ($category->is($option) || $category->parent_id === $option->id)])>{{ $option->name }}</a>
-                @endforeach
-            </nav>
+            <x-site.topic-rail class="mt-6" label="Categories" :items="[
+                ['All topics', route('university'), ! $category],
+                ...$categories->map(fn ($option) => [$option->name, $option->url(), $category && ($category->is($option) || $category->parent_id === $option->id)]),
+            ]" />
         @endif
 
         @if ($category)
-            <nav aria-label="Filter by level" class="mt-4 flex flex-wrap items-center gap-2">
-                <span class="font-bold">Level:</span>
-                <a href="{{ $category->url() }}" @class(['site-chip', 'site-chip-on' => ! $level])>Any</a>
-                @foreach (Article::LEVELS as $key => [$label])
-                    <a href="{{ $category->url() }}?level={{ $key }}" rel="nofollow" @class(['site-chip', 'site-chip-on' => $level === $key])>{{ $label }}</a>
+            {{-- Quieter than the topics above: small pills, each with its level's colour. --}}
+            <nav aria-label="Filter by level" class="mt-4 flex flex-wrap items-center gap-1.5">
+                <span class="mr-1 text-sm font-bold text-muted">Level</span>
+                @foreach (['' => ['Any', null], ...Article::LEVELS] as $key => [$label, $colour])
+                    <a href="{{ $category->url() }}{{ $key ? '?level='.$key : '' }}" @if ($key) rel="nofollow" @endif
+                        @if ((string) $level === (string) $key) aria-current="page" @endif @class([
+                            'inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-sm font-semibold no-underline transition',
+                            'bg-court-soft text-court-deep ring-1 ring-court' => (string) $level === (string) $key,
+                            'text-navy hover:bg-white hover:ring-1 hover:ring-line' => (string) $level !== (string) $key,
+                        ])>
+                        @if ($colour) <span class="size-2 rounded-full" style="background: {{ $colour }}" aria-hidden="true"></span> @endif
+                        {{ $label }}
+                    </a>
                 @endforeach
             </nav>
         @endif
