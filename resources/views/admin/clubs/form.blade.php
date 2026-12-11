@@ -136,7 +136,7 @@
                 </div>
                 <x-admin.field-select name="booking_method" label="Booking method" :options="Club::BOOKING_METHODS" :selected="$value('booking_method')" />
                 <div class="sm:col-span-2">
-                    <x-admin.input name="booking_url" label="Booking link" type="url" icon="globe" :value="$value('booking_url')" maxlength="255" placeholder="https://" />
+                    <x-admin.input name="booking_url" label="Own booking page (our records only; players book on this site)" type="url" icon="globe" :value="$value('booking_url')" maxlength="255" placeholder="https://" />
                 </div>
                 <div class="sm:col-span-2">
                     <x-admin.input name="calendar_url" label="Calendar link" type="url" icon="calendar" :value="$value('calendar_url')" maxlength="255" placeholder="https://" />

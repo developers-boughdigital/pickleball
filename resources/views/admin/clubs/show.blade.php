@@ -112,7 +112,11 @@
                                 <p class="font-medium">
                                     {{ \App\Models\ClubSession::WEEKDAYS[$session->weekday] }}, {{ $session->timeRange() }}
                                     @if ($session->name) <span class="text-muted">· {{ $session->name }}</span> @endif
+                                    @if ($session->frequency !== 'weekly') <span class="text-muted">· {{ $session->frequencyLabel() }}</span> @endif
                                     @unless ($session->is_active) <span class="badge-muted ml-1">On a break</span> @endunless
+                                    @can('sessions.view')
+                                        <a href="{{ route('admin.sessions.show', $session) }}" class="ml-1 text-xs font-medium text-brand-600 hover:underline">Bookings</a>
+                                    @endcan
                                 </p>
                                 <p class="text-xs text-muted">
                                     {{ $session->venue?->name }}

@@ -3,28 +3,31 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\ClubSessionRequest;
 use App\Models\ActivityLog;
 use App\Models\Club;
 use App\Models\ClubSession;
+use App\Support\Sessions\Bookings;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 
+/** Sessions added and edited from the club's admin page. The Sessions page has the full list. */
 class ClubSessionController extends Controller
 {
-    public function store(Request $request, Club $club): RedirectResponse
+    public function store(ClubSessionRequest $request, Club $club): RedirectResponse
     {
-        $session = $club->sessions()->create($this->validated($request, $club));
+        $session = $club->sessions()->create($request->attributesToSave());
 
         ActivityLog::record('club.session_added', "Added a {$session->timeRange()} session to {$club->name}", $club, $club->name);
 
         return redirect()->to(route('admin.clubs.show', $club).'#sessions')->with('status', 'Session added.');
     }
 
-    public function update(Request $request, Club $club, ClubSession $session): RedirectResponse
+    public function update(ClubSessionRequest $request, Club $club, ClubSession $session, Bookings $bookings): RedirectResponse
     {
         abort_unless($session->club_id === $club->id, 404);
-        $session->update($this->validated($request, $club));
+        $session->update($request->attributesToSave());
+        // More places: people waiting move up.
+        $bookings->fillUpcoming($session);
 
         ActivityLog::record('club.session_updated', "Updated the {$session->timeRange()} session of {$club->name}", $club, $club->name);
 
@@ -39,45 +42,5 @@ class ClubSessionController extends Controller
         ActivityLog::record('club.session_deleted', "Deleted the {$session->timeRange()} session of {$club->name}", $club, $club->name);
 
         return redirect()->to(route('admin.clubs.show', $club).'#sessions')->with('status', 'Session deleted.');
-    }
-
-    private function validated(Request $request, Club $club): array
-    {
-        $data = $request->validate([
-            // Only the club's own venues.
-            'venue_id' => ['required', Rule::in($club->venues()->pluck('venues.id'))],
-            'weekday' => ['required', 'integer', Rule::in(array_keys(ClubSession::WEEKDAYS))],
-            'starts_at' => ['required', 'date_format:H:i'],
-            'ends_at' => ['required', 'date_format:H:i', 'after:starts_at'],
-            'name' => ['nullable', 'string', 'max:80'],
-            'setting' => ['nullable', Rule::in(array_keys(ClubSession::SETTINGS))],
-            'levels' => ['nullable', 'array'],
-            'levels.*' => [Rule::in(array_keys(Club::LEVELS))],
-            'dupr_min' => ['nullable', 'numeric', 'between:1,8'],
-            'dupr_max' => ['nullable', 'numeric', 'between:1,8', 'gte:dupr_min'],
-            'casual' => ['nullable', 'numeric', 'min:0', 'max:1000'],
-            'member' => ['nullable', 'numeric', 'min:0', 'max:1000'],
-            'capacity' => ['nullable', 'integer', 'min:1', 'max:500'],
-            'booking_url' => ['nullable', 'url:http,https', 'max:255'],
-            'notes' => ['nullable', 'string', 'max:500'],
-            'is_active' => ['boolean'],
-        ], [
-            'venue_id.in' => 'Pick one of the club’s venues. Link the venue to the club first if it isn’t listed.',
-            'ends_at.after' => 'The session has to end after it starts.',
-        ], [
-            'venue_id' => 'venue', 'starts_at' => 'start time', 'ends_at' => 'end time', 'casual' => 'casual price', 'member' => 'member price',
-        ]);
-
-        // Typed in dollars, stored in cents.
-        $cents = fn ($dollars) => $dollars === null || $dollars === '' ? null : (int) round($dollars * 100);
-
-        return [
-            ...collect($data)->except(['casual', 'member', 'levels'])->all(),
-            // Every level ticked is stored as null, same as none.
-            'levels' => count($data['levels'] ?? []) === count(Club::LEVELS) ? null : (array_values($data['levels'] ?? []) ?: null),
-            'casual_cents' => $cents($data['casual'] ?? null),
-            'member_cents' => $cents($data['member'] ?? null),
-            'is_active' => $request->boolean('is_active', true),
-        ];
     }
 }

@@ -41,9 +41,9 @@
                     <x-site.area-trail :listing="$club" :query="$drafts ? ['drafts' => 1] : []" class="mt-2" />
                 </div>
                 <div class="flex flex-wrap gap-2">
-                    @if ($club->booking_url)
-                        <a href="{{ $club->booking_url }}" target="_blank" rel="noopener" class="site-btn-primary">
-                            Book a session <x-icon name="external-link" class="size-4" />
+                    @if ($next)
+                        <a href="{{ $next->session->bookingUrl($next->date) }}" class="site-btn-primary">
+                            Book a session · {{ $next->date->format('D j M') }}, {{ \App\Models\ClubSession::clock($next->session->startMinute()) }}
                         </a>
                     @endif
                     @if ($club->website)

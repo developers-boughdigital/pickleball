@@ -20,6 +20,32 @@
             </form>
         </div>
 
+        <section class="site-card p-6" id="bookings">
+            <h2 class="site-h2">Your sessions</h2>
+            @forelse ($bookings as $booking)
+                @php($s = $booking->session)
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line py-4 last:border-0 last:pb-0">
+                    <div class="min-w-0">
+                        <a href="{{ $s->bookingUrl($booking->date) }}" class="site-h3 text-court hover:underline">{{ $booking->date->format('l j F') }}, {{ \App\Models\ClubSession::clock($s->startMinute()) }}</a>
+                        <p class="text-muted">{{ collect([$s->name, $s->club?->name, $s->venue?->name])->filter()->implode(' · ') }}</p>
+                        @if ($booking->isWaiting())
+                            <p class="mt-1 font-bold text-[#8a5a00]">On the waitlist, number {{ $booking->waitlistPosition() }}</p>
+                        @endif
+                    </div>
+                    <form method="POST" action="{{ route('sessions.cancel', [$s, $booking->date->toDateString()]) }}"
+                        @submit="confirm(@js($booking->isBooked() ? 'Cancel this booking?' : 'Leave the waitlist?')) || $event.preventDefault()">
+                        @csrf
+                        @method('DELETE')
+                        <button class="site-btn-outline">{{ $booking->isBooked() ? 'Cancel' : 'Leave waitlist' }}</button>
+                    </form>
+                </div>
+            @empty
+                <p class="mt-2 text-muted">
+                    No sessions booked. Find one on the <a href="{{ route('calendar') }}" class="site-link">calendar</a> or a venue’s page.
+                </p>
+            @endforelse
+        </section>
+
         <section class="site-card p-6">
             <h2 class="site-h2">Listings you manage</h2>
             @forelse ($roles as $role)

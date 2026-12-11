@@ -113,7 +113,9 @@ class ClubSessionTest extends TestCase
             ->assertSeeText('DUPR 2.0 to 4.24')
             ->assertSeeText('Up to 8 players')
             ->assertSeeText('$8 for members')
-            ->assertSee('href="https://opensports.example/darebin"', false)
+            // Booking is on our site: the next date's booking page, never the club's own booking link.
+            ->assertSee('href="'.route('sessions.show', [$this->club->sessions()->firstWhere('weekday', 1), '2026-11-30']).'"', false)
+            ->assertDontSee('opensports.example')
             ->assertSeeText('See all 3 sessions here')
             ->assertSeeText('Darebin Pickleball Club runs 3 sessions here a week, on Mon, Tue and Wed.')
             ->assertSeeText('Sessions here this week')

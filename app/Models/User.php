@@ -50,6 +50,11 @@ class User extends Authenticatable
         return $this->hasMany(ListingRole::class);
     }
 
+    public function sessionBookings(): HasMany
+    {
+        return $this->hasMany(SessionBooking::class);
+    }
+
     /** Club admins are listing roles, not staff roles, so they don't count here. */
     public function isStaff(): bool
     {

@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\ClubController;
 use App\Http\Controllers\Admin\ClubSessionController;
+use App\Http\Controllers\Admin\SessionController;
 use App\Http\Controllers\Admin\ImportController;
 use App\Http\Controllers\Admin\VenueController;
 use App\Http\Controllers\Auth\GoogleController;
@@ -42,6 +43,7 @@ use App\Http\Controllers\Admin\ClaimController as AdminClaimController;
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\ClaimController;
 use App\Http\Controllers\ManageListingController;
+use App\Http\Controllers\SessionBookingController;
 use App\Http\Controllers\Admin\ArticleController;
 use App\Http\Controllers\Admin\ArticleImageController;
 use App\Http\Controllers\Admin\ArticleImportController;
@@ -61,6 +63,16 @@ Route::get('{page}', ComingSoonController::class)->whereIn('page', array_keys(Co
 // Club sessions by day or month, for Australia, a state or a city: /calendar/vic/melbourne.
 Route::get('calendar/{state?}/{city?}', CalendarController::class)->name('calendar')
     ->where(['state' => '[A-Za-z]{2,3}', 'city' => '[a-z0-9-]+']);
+
+// Booking a place at one date of a club session: /sessions/{id}/2026-12-15. Players book here, never on another site.
+Route::controller(SessionBookingController::class)->prefix('sessions/{session}/{date}')->where(['date' => '\d{4}-\d{2}-\d{2}'])->name('sessions.')->group(function () {
+    Route::get('/', 'show')->name('show');
+    Route::middleware('auth')->group(function () {
+        Route::get('sign-in', 'signIn')->name('sign-in');
+        Route::post('booking', 'book')->middleware('throttle:20,10')->name('book');
+        Route::delete('booking', 'cancel')->middleware('throttle:20,10')->name('cancel');
+    });
+});
 
 // Contact us. The form's fields are set in the dashboard (Contact > Form and email).
 Route::get('contact', [ContactController::class, 'show'])->name('contact');
@@ -167,6 +179,22 @@ Route::middleware('auth')->group(function () {
         Route::get('clubs/export', [ClubController::class, 'export'])->name('clubs.export');
         Route::resource('clubs', ClubController::class);
         Route::resource('clubs.sessions', ClubSessionController::class)->only(['store', 'update', 'destroy'])->middleware('permission:clubs.update');
+
+        // Every club's sessions, their imports, and who has booked. Fixed paths come before {session}.
+        Route::controller(SessionController::class)->prefix('sessions')->name('sessions.')->group(function () {
+            Route::get('/', 'index')->middleware('permission:sessions.view')->name('index');
+            Route::get('export', 'export')->middleware('permission:sessions.export')->name('export');
+            Route::get('template', 'template')->middleware('permission:sessions.import')->name('template');
+            Route::post('import', 'import')->middleware('permission:sessions.import')->name('import');
+            Route::get('create', 'create')->middleware('permission:sessions.create')->name('create');
+            Route::post('/', 'store')->middleware('permission:sessions.create')->name('store');
+            Route::get('{session}', 'show')->middleware('permission:sessions.view')->name('show');
+            Route::get('{session}/edit', 'edit')->middleware('permission:sessions.update')->name('edit');
+            Route::put('{session}', 'update')->middleware('permission:sessions.update')->name('update');
+            Route::patch('{session}/toggle', 'toggle')->middleware('permission:sessions.update')->name('toggle');
+            Route::delete('{session}/bookings/{booking}', 'cancelBooking')->middleware('permission:sessions.update')->name('bookings.cancel');
+            Route::delete('{session}', 'destroy')->middleware('permission:sessions.delete')->name('destroy');
+        });
 
         Route::get('locations', [AdminLocationController::class, 'index'])->middleware('permission:venues.view')->name('locations');
         Route::post('locations/fill', [AdminLocationController::class, 'fill'])->middleware('permission:venues.update')->name('locations.fill');

@@ -14,12 +14,12 @@
         ? [
             'About the club' => ['short_description' => ['Short description', 'textarea', 2, 'One or two sentences for search results and club cards.'], 'description' => ['About', 'textarea', 6, null]],
             'Playing' => ['session_times_text' => ['Session times', 'textarea', 3, 'For example: Tuesdays 7–9pm and Saturdays 9am–12pm, Banyule Leisure Centre']],
-            'Fees' => ['casual_fee_cents' => ['Casual fee per session ($)', 'money', null, null], 'membership_fee_cents' => ['Membership per year ($)', 'money', null, null], 'membership_notes' => ['Membership notes', 'textarea', 2, 'Concessions, trial sessions, what’s included'], 'booking_url' => ['Booking or sign-up link', 'url', null, null]],
+            'Fees' => ['casual_fee_cents' => ['Casual fee per session ($)', 'money', null, null], 'membership_fee_cents' => ['Membership per year ($)', 'money', null, null], 'membership_notes' => ['Membership notes', 'textarea', 2, 'Concessions, trial sessions, what’s included'], 'booking_url' => ['Your own booking page (for our records: players book your sessions on this site)', 'url', null, null]],
             'Contact' => ['email' => ['Club email', 'email', null, null], 'phone' => ['Phone', 'tel', null, null], 'website' => ['Website', 'url', null, null], 'facebook' => ['Facebook', 'url', null, null], 'instagram' => ['Instagram', 'url', null, null]],
         ]
         : [
             'Courts' => ['court_count' => ['Number of courts', 'number', null, null], 'indoor_outdoor' => ['Indoor or outdoor', Venue::SETTINGS, null, null], 'surface' => ['Surface', Venue::SURFACES, null, null], 'court_lines' => ['Court lines', Venue::COURT_LINES, null, null]],
-            'Prices and hours' => ['court_hire_cents' => ['Court hire per hour ($)', 'money', null, null], 'price_notes' => ['Price notes', 'textarea', 2, 'Peak and off-peak, member rates'], 'opening_hours_text' => ['Opening hours', 'textarea', 3, 'For example: Mon–Fri 6am–10pm, weekends 8am–6pm'], 'booking_url' => ['Booking link', 'url', null, null]],
+            'Prices and hours' => ['court_hire_cents' => ['Court hire per hour ($)', 'money', null, null], 'price_notes' => ['Price notes', 'textarea', 2, 'Peak and off-peak, member rates'], 'opening_hours_text' => ['Opening hours', 'textarea', 3, 'For example: Mon–Fri 6am–10pm, weekends 8am–6pm'], 'booking_url' => ['Your own booking page (for our records only)', 'url', null, null]],
             'Contact' => ['phone' => ['Phone', 'tel', null, null], 'website' => ['Website', 'url', null, null]],
         ];
 @endphp

@@ -218,7 +218,7 @@
                                         $s = $row->session;
                                         $where = $settingOf($s);
                                         $price = $s->casual_cents ?? $s->club?->casual_fee_cents;
-                                        $link = $s->booking_url ?: $s->club?->booking_url;
+                                        $link = $s->bookingUrl($row->date);
                                     @endphp
                                     <li class="grid grid-cols-[64px_minmax(0,1fr)] gap-x-3 gap-y-3 border-b border-line py-4 sm:grid-cols-[96px_minmax(0,1fr)_auto_auto] sm:items-center sm:gap-x-5">
                                         <div class="leading-tight">
@@ -256,7 +256,7 @@
                                         </div>
                                         <div class="col-start-2 sm:col-start-auto">
                                             @if ($link)
-                                                <a class="site-btn-primary min-h-11 px-3.5" href="{{ $link }}" target="_blank" rel="noopener">Book <span aria-hidden="true">↗</span></a>
+                                                <a class="site-btn-primary min-h-11 px-3.5" href="{{ $link }}">Book</a>
                                             @elseif ($s->club)
                                                 <a class="site-btn-outline min-h-11 px-3.5" href="{{ route('explore.club', $s->club) }}">Details</a>
                                             @endif

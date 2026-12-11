@@ -74,7 +74,7 @@
             @php($s = $row->session)
             @php($price = ClubSession::dollars($s->casual_cents ?? $s->club?->casual_fee_cents))
             {{-- On phones only the first card fits. --}}
-            <a href="{{ route('explore.club', $s->club) }}" @class([
+            <a href="{{ $s->bookingUrl($row->date) }}" @class([
                 'group absolute z-10 w-[230px] rounded-xl bg-white p-3.5 text-navy no-underline shadow-[0_8px_24px_rgb(15_27_45/0.16)] transition hover:-translate-y-0.5',
                 ['top-[30%] left-[5%] sm:top-[8%] sm:left-[44%]', 'top-[42%] left-[4%] hidden sm:block', 'bottom-[9%] right-[3%] hidden sm:block'][$i],
             ])>

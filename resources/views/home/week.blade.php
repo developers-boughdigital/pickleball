@@ -37,8 +37,8 @@
                     </div>
                     <b class="mt-1 font-display text-[32px] leading-9 text-court">{{ ClubSession::clock($s->startMinute()) }}</b>
                     <h3 class="mt-1 font-display text-2xl leading-7 font-semibold text-court">
-                        {{-- The whole card opens the club. --}}
-                        <a href="{{ route('explore.club', $s->club) }}" class="text-court no-underline after:absolute after:inset-0 group-hover:underline">{{ $s->name ?: 'Club session' }}</a>
+                        {{-- The whole card opens the session's booking page. --}}
+                        <a href="{{ $s->bookingUrl($row->date) }}" class="text-court no-underline after:absolute after:inset-0 group-hover:underline">{{ $s->name ?: 'Club session' }}</a>
                     </h3>
                     <ul class="mt-3 mb-4 flex flex-col gap-1.5 text-muted">
                         <li class="flex items-center gap-2"><x-icon name="users" class="size-4 shrink-0" /> <span class="truncate">{{ $s->club?->name }}</span></li>

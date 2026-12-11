@@ -38,7 +38,7 @@ class RolePermissionTest extends TestCase
         $this->assertFalse(Role::findByName('Writer')->hasPermissionTo('articles.publish'));
         $this->assertSame($this->catalogSize(), Permission::count());
         $this->assertEqualsCanonicalizing(
-            ['Dashboard', 'Users', 'Roles', 'Permissions', 'Activity Log', 'Venues', 'Clubs', 'Claims', 'Articles', 'Pages', 'Menus', 'FAQs', 'Contact', 'Gear', 'System Settings'],
+            ['Dashboard', 'Users', 'Roles', 'Permissions', 'Activity Log', 'Venues', 'Clubs', 'Sessions', 'Claims', 'Articles', 'Pages', 'Menus', 'FAQs', 'Contact', 'Gear', 'System Settings'],
             Permission::modules()->all(),
         );
 

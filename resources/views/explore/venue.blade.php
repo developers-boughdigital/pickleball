@@ -36,15 +36,8 @@
     $hire = $dollars($venue->court_hire_cents);
     $free = $venue->free_to_use === true;
 
-    // The rail's button: book a club session, else book a court.
-    $bookClub = $clubs->first(fn (Club $c) => filled($c->booking_url));
-    $nextBooking = $next ? ($next->session->booking_url ?: $next->session->club?->booking_url) : null;
-    $book = match (true) {
-        filled($nextBooking) => [$nextBooking, 'Book my spot'],
-        (bool) $bookClub => [$bookClub->booking_url, 'Book my spot'],
-        (bool) $venue->booking_url => [$venue->booking_url, 'Book a court'],
-        default => null,
-    };
+    // The rail's button books the next session, here on our site. Never a link to another site.
+    $book = $next ? [$next->session->bookingUrl($next->date), 'Book my spot'] : null;
     $phone = $venue->phone ?: $club?->phone;
     $website = $venue->website ?: $club?->website;
 
@@ -118,7 +111,7 @@
         }] : null,
         ['Can I hire a court on my own?', match (true) {
             $free => 'You don’t need to. The courts are free to use when no one has booked them.',
-            $hire !== null => "Yes, from {$hire} an hour.".($venue->booking_url ? ' Book with the venue online.' : ' Contact the venue to book.'),
+            $hire !== null => "Yes, from {$hire} an hour.".($venue->phone ? ' Call the venue on '.$venue->phone.' to book.' : ' Contact the venue to book.'),
             default => 'The venue hasn’t told us its hire hours or prices yet. Contact the venue directly, or tell us if you know.',
         }],
         $venue->court_count ? ['How many courts are there?', $venue->court_count.' '.str('court')->plural($venue->court_count).($setting ? ', '.mb_strtolower($setting) : '').'. Every pickleball court is 13.41 by 6.10 metres.'] : null,
@@ -226,7 +219,8 @@
                                     <h3>Hire a court</h3>
                                     <span class="text-muted">Bring your own group of two to four.</span>
                                     <span><b class="block">{{ $hire ? 'From '.$hire.' an hour' : 'Prices not listed yet' }}</b>
-                                        @if ($venue->booking_url) <a class="site-link" href="{{ $venue->booking_url }}" target="_blank" rel="noopener">Book with the venue</a> @else <span class="text-muted">Book with the venue</span> @endif
+                                        {{-- Court hire is the venue's own system, so no link out: players call them. --}}
+                                        @if ($venue->phone) <a class="site-link" href="tel:{{ preg_replace('/[^0-9+]/', '', $venue->phone) }}">Call {{ $venue->phone }}</a> @else <span class="text-muted">Book with the venue</span> @endif
                                     </span>
                                 </div>
                             @endif
@@ -306,7 +300,7 @@
                             @foreach ($rows as $i => $row)
                                 @php($s = $row->session)
                                 @php($where = $settingOf($s))
-                                @php($link = $s->booking_url ?: $s->club?->booking_url)
+                                @php($link = $s->bookingUrl($row->date))
                                 <div class="venue-srow" x-show="visible.includes({{ $i }})" :class="visible[0] === {{ $i }} && 'venue-srow-first'">
                                     <div class="text-center leading-none">
                                         <b class="block font-display text-[32px] leading-9 tabular-nums">{{ $row->date->day }}</b>
@@ -322,7 +316,7 @@
                                     <div class="hidden font-display text-[28px] font-bold tabular-nums sm:block">{{ ClubSession::dollars($priceOf($s)) }}</div>
                                     <div>
                                         @if ($link)
-                                            <a class="site-btn-primary min-h-10 px-3.5 sm:min-h-11 sm:px-[18px]" href="{{ $link }}" target="_blank" rel="noopener">Book <span aria-hidden="true">↗</span></a>
+                                            <a class="site-btn-primary min-h-10 px-3.5 sm:min-h-11 sm:px-[18px]" href="{{ $link }}">Book</a>
                                         @elseif ($s->club)
                                             <a class="site-btn-outline min-h-10 px-3.5 sm:min-h-11" href="{{ route('explore.club', [$s->club, ...$keep]) }}">Details</a>
                                         @endif
@@ -488,7 +482,7 @@
                             </div>
                         @endif
                         @if ($book)
-                            <a class="site-btn-ball min-h-14 w-full text-lg" href="{{ $book[0] }}" target="_blank" rel="noopener">{{ $book[1] }} <span aria-hidden="true">↗</span></a>
+                            <a class="site-btn-ball min-h-14 w-full text-lg" href="{{ $book[0] }}">{{ $book[1] }}</a>
                         @elseif ($ns->club)
                             <a class="site-btn-primary min-h-12 w-full text-lg" href="{{ route('explore.club', [$ns->club, ...$keep]) }}">Contact the club</a>
                         @endif
@@ -527,7 +521,7 @@
                         @endif
 
                         @if ($book)
-                            <a class="site-btn-ball min-h-14 w-full text-lg" href="{{ $book[0] }}" target="_blank" rel="noopener">{{ $book[1] }} <span aria-hidden="true">↗</span></a>
+                            <a class="site-btn-ball min-h-14 w-full text-lg" href="{{ $book[0] }}">{{ $book[1] }}</a>
                         @elseif ($club)
                             <a class="site-btn-primary min-h-12 w-full text-lg" href="{{ route('explore.club', [$club, ...$keep]) }}">Contact the club</a>
                         @endif
@@ -562,7 +556,7 @@
             <div class="fixed inset-x-0 bottom-0 z-20 flex items-center justify-between gap-3 bg-navy px-4 pt-2.5 pb-[calc(10px+env(safe-area-inset-bottom,0px))] text-white transition-transform duration-200 min-[1061px]:hidden"
                 style="transform: translateY(110%)" :style="bar ? 'transform: none' : 'transform: translateY(110%)'" :aria-hidden="(! bar).toString()">
                 <span><b class="font-display text-xl">{{ $next ? (['Today', 'Tomorrow'][$next->day] ?? $next->date->format('D')).' '.ClubSession::clock($next->session->startMinute()) : $venue->name }}</b><br><span class="text-sm text-line">{{ ($nsPrice ?? null) !== null ? ClubSession::dollars($nsPrice).' casual' : ($casual !== null ? $dollars($casual).' casual' : ($hire ? $hire.' an hour' : ($setting ?? ''))) }}</span></span>
-                <a class="site-btn-ball min-h-11 shrink-0" href="{{ $book[0] }}" target="_blank" rel="noopener">{{ $book[1] }} <span aria-hidden="true">↗</span></a>
+                <a class="site-btn-ball min-h-11 shrink-0" href="{{ $book[0] }}">{{ $book[1] }}</a>
             </div>
         @endif
     </div>

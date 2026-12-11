@@ -105,7 +105,12 @@ class ExploreController extends Controller
 
         $club->load(['venues' => fn ($query) => $query->visible($drafts)->orderByDesc('club_venue.is_primary')->orderBy('name')]);
 
-        return view('explore.club', ['club' => $club, 'drafts' => $drafts]);
+        // "Book a session" opens the club's next session here, never the club's own booking site.
+        $sessions = $club->sessions()->bookable()->with('venue:id,state')->get();
+        $next = ClubSession::occurrences($sessions, CarbonImmutable::now($sessions->first()?->timezone() ?? Venue::timezoneFor($club->state)))
+            ->firstWhere('past', false);
+
+        return view('explore.club', ['club' => $club, 'drafts' => $drafts, 'next' => $next]);
     }
 
     public function venue(Request $request, Venue $venue): View

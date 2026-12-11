@@ -101,7 +101,7 @@
                     <x-admin.input name="price_notes" label="Price notes" :value="$value('price_notes')" maxlength="1000" placeholder="Off-peak $15 before 4pm" />
                 </div>
                 <div class="sm:col-span-2">
-                    <x-admin.input name="booking_url" label="Booking link" type="url" icon="globe" :value="$value('booking_url')" maxlength="255" placeholder="https://" />
+                    <x-admin.input name="booking_url" label="Own booking page (our records only; players book on this site)" type="url" icon="globe" :value="$value('booking_url')" maxlength="255" placeholder="https://" />
                 </div>
                 <div class="sm:col-span-2">
                     <x-admin.input name="website" label="Website" type="url" icon="globe" :value="$value('website')" maxlength="255" placeholder="https://" />
