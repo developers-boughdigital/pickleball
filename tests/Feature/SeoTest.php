@@ -121,7 +121,7 @@ class SeoTest extends TestCase
         }
     }
 
-    public function test_drafts_sample_coaches_and_sign_in_stay_out_of_search(): void
+    public function test_drafts_an_empty_coach_list_and_sign_in_stay_out_of_search(): void
     {
         foreach (['/explore/coaches', '/login', '/register'] as $path) {
             $this->get($path)->assertSee('<meta name="robots" content="noindex, follow, max-image-preview:large">', false);

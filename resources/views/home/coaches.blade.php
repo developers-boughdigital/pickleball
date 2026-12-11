@@ -1,4 +1,4 @@
-{{-- Three coaches and a call for coaches to list themselves. --}}
+{{-- Up to three listed coaches and a call for coaches to list themselves. --}}
 <section class="site-wrap py-14 sm:py-20" aria-labelledby="coaches-h">
     <div class="flex flex-wrap items-end justify-between gap-4">
         <x-home.heading id="coaches-h" eyebrow="Learn" :title="page_text('home.coaches_title')" />
@@ -8,26 +8,32 @@
     <ul class="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
         @foreach ($coaches as $coach)
             <li class="site-card group relative flex flex-col p-5 transition hover:shadow-[0_12px_32px_rgb(15_27_45/0.14)]">
-                {{-- Initials on a court, until coaches add their own photo. --}}
+                {{-- Their photo, or initials on a court until they add one. --}}
                 <div class="relative grid h-40 place-items-center overflow-hidden rounded-xl bg-court-soft" aria-hidden="true">
                     <div class="absolute inset-x-0 top-1/2 border-t-2 border-white"></div>
                     <div class="absolute inset-y-0 left-1/2 border-l-2 border-white"></div>
-                    <span class="relative grid size-20 place-items-center rounded-full bg-white font-display text-3xl font-bold text-court shadow">{{ $coach['initials'] }}</span>
+                    @if ($coach->photoUrl())
+                        <img src="{{ $coach->photoUrl() }}" alt="" loading="lazy" class="relative size-28 rounded-full object-cover shadow">
+                    @else
+                        <span class="relative grid size-20 place-items-center rounded-full bg-white font-display text-3xl font-bold text-court shadow">{{ $coach->initials() }}</span>
+                    @endif
                 </div>
                 <h3 class="mt-4 font-display text-2xl leading-7 font-semibold">
-                    <a href="{{ route('explore.coaches') }}" class="text-court no-underline after:absolute after:inset-0 group-hover:underline">{{ $coach['name'] }}</a>
+                    <a href="{{ route('explore.coaches') }}" class="text-court no-underline after:absolute after:inset-0 group-hover:underline">{{ $coach->name() }}</a>
                 </h3>
-                <p class="mt-1 text-muted">{{ $coach['suburb'] }}, {{ $coach['state'] }}</p>
+                <p class="mt-1 text-muted">{{ $coach->location() ?: 'Australia' }}</p>
                 <div class="mt-3 flex flex-wrap gap-1.5">
-                    @foreach ($coach['levels'] as $level)
+                    @foreach ($coach->levels ?? [] as $level)
                         <x-site.level :level="$level" class="min-h-7 px-2.5 text-sm" />
                     @endforeach
                 </div>
                 <div class="mt-auto pt-4">
-                    @if ($coach['wwcc'])
+                    @if ($coach->showsJuniors())
                         <p class="flex items-center gap-1.5 font-bold text-gum-text"><x-icon name="shield-check" class="size-5" /> WWCC checked</p>
                     @endif
-                    <p class="mt-1.5 font-bold text-court">{{ \App\Models\ClubSession::dollars($coach['price_cents']) }} {{ $coach['unit'] === 'hr' ? 'an hour' : 'a person' }}</p>
+                    @if ($from = $coach->fromPrice())
+                        <p class="mt-1.5 font-bold text-court">From {{ \App\Models\ClubSession::dollars($from['cents']) }} {{ $from['unit'] === 'hr' ? 'an hour' : 'a person' }}</p>
+                    @endif
                 </div>
             </li>
         @endforeach

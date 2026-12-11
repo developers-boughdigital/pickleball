@@ -4,11 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\Club;
 use App\Models\ClubSession;
+use App\Models\Coach;
 use App\Models\Locality;
 use Carbon\CarbonImmutable;
 use App\Models\Venue;
 use App\Support\Area;
-use App\Support\SampleCoaches;
+use App\Support\CoachDirectory;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -51,35 +52,36 @@ class ExploreController extends Controller
             'where' => $request->string('where')->trim()->limit(60, '')->value() ?: null,
             'distance' => in_array((int) $request->query('distance'), [5, 10, 25, 50]) ? (int) $request->query('distance') : 25,
             'levels' => $this->pick($request, 'levels', Club::LEVELS),
-            'types' => $this->pick($request, 'types', SampleCoaches::LESSON_TYPES),
-            'focus' => $this->pick($request, 'focus', SampleCoaches::FOCUS),
-            'price' => array_key_exists((string) $request->query('price'), SampleCoaches::PRICES) ? $request->query('price') : null,
-            'times' => $this->pick($request, 'times', SampleCoaches::TIMES),
-            'accreditation' => $this->pick($request, 'accreditation', SampleCoaches::ACCREDITATIONS),
+            'types' => $this->pick($request, 'types', Coach::LESSON_KINDS),
+            'price' => array_key_exists((string) $request->query('price'), Coach::PRICES) ? $request->query('price') : null,
+            'accreditation' => $this->pick($request, 'accreditation', Coach::ACCREDITATIONS),
             'wwcc' => $request->boolean('wwcc'),
             'sort' => in_array($request->query('sort'), ['nearest', 'price']) ? $request->query('sort') : 'best',
         ];
+        $where = $filters['where'] ? mb_strtolower($filters['where']) : null;
 
-        $coaches = SampleCoaches::all()
-            ->map(fn (array $coach) => $coach + ['km' => $near ? $this->km($near, $coach['lat'], $coach['lng']) : null])
-            ->when($near, fn (Collection $coaches) => $coaches->where('km', '<=', $filters['distance']))
-            ->when(! $near && $filters['where'], fn (Collection $coaches) => $coaches->filter(fn (array $coach) => str_contains(
-                mb_strtolower("{$coach['suburb']} {$coach['state']} ".Venue::STATE_NAMES[$coach['state']]),
-                mb_strtolower($filters['where']),
-            )))
-            ->filter(fn (array $coach) => (! $filters['levels'] || array_intersect($filters['levels'], $coach['levels']))
-                && (! $filters['types'] || array_intersect($filters['types'], $coach['types']))
-                && (! $filters['focus'] || array_intersect($filters['focus'], $coach['focus']))
-                && (! $filters['times'] || array_intersect($filters['times'], $coach['times']))
-                && (! $filters['accreditation'] || in_array($coach['accreditation'], $filters['accreditation']))
-                && (! $filters['wwcc'] || $coach['wwcc'])
-                && (! $filters['price'] || ($coach['price_cents'] >= SampleCoaches::PRICES[$filters['price']][1] && $coach['price_cents'] <= SampleCoaches::PRICES[$filters['price']][2])))
-            ->sortBy(match ($filters['sort']) {
-                'nearest' => fn (array $coach) => $coach['km'] ?? PHP_INT_MAX,
-                'price' => 'price_cents',
-                default => fn (array $coach) => -count(array_intersect($filters['focus'] ?: $coach['focus'], $coach['focus'])),
-            })
-            ->values();
+        $coaches = CoachDirectory::listed()
+            // How far the nearest place they coach is. Unknown when we can't place them.
+            ->each(fn (Coach $coach) => $coach->setAttribute('km', $near && $coach->points
+                ? collect($coach->points)->map(fn (array $point) => $this->km($near, $point[0], $point[1]))->min()
+                : null))
+            ->when($near, fn (Collection $coaches) => $coaches->filter(fn (Coach $coach) => $coach->km !== null && $coach->km <= $filters['distance']))
+            ->when(! $near && $where, fn (Collection $coaches) => $coaches->filter(fn (Coach $coach) => str_contains(mb_strtolower(implode(' ', [
+                $coach->suburb, $coach->areas, $coach->city, $coach->council, $coach->state, Venue::STATE_NAMES[$coach->state] ?? '',
+                ...$coach->venues->flatMap(fn (Venue $venue) => [$venue->name, $venue->suburb]),
+            ])), $where)))
+            ->filter(fn (Coach $coach) => (! $filters['levels'] || array_intersect($filters['levels'], $coach->levels ?? []))
+                && (! $filters['types'] || array_intersect($filters['types'], $coach->lessonKinds()))
+                && (! $filters['accreditation'] || in_array($coach->accreditation, $filters['accreditation']))
+                && (! $filters['wwcc'] || $coach->showsJuniors())
+                && (! $filters['price'] || (($from = $coach->fromPrice()) && $from['cents'] >= Coach::PRICES[$filters['price']][1] && $from['cents'] <= Coach::PRICES[$filters['price']][2])));
+
+        $coaches = match ($filters['sort']) {
+            'nearest' => $coaches->sortBy(fn (Coach $coach) => $coach->km ?? PHP_INT_MAX)->values(),
+            // No price listed goes last.
+            'price' => $coaches->sortBy(fn (Coach $coach) => $coach->fromPrice()['cents'] ?? PHP_INT_MAX)->values(),
+            default => CoachDirectory::fullestFirst($coaches),
+        };
 
         $drafts = $this->showsDrafts($request);
 
@@ -88,7 +90,7 @@ class ExploreController extends Controller
             'filters' => $filters,
             'near' => $near,
             'drafts' => $drafts,
-            // The coaches are placeholders for now, so show real clubs that offer coaching.
+            // Clubs that run their own lessons, for players who'd rather learn at a club.
             'coachingClubs' => Club::query()->visible($drafts)
                 ->where('coaching_available', true)
                 ->when(! $near && $filters['where'], fn (Builder $query, string $where) => $query->search($where))

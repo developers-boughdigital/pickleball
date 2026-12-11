@@ -38,6 +38,23 @@ class Coach extends Model
 
     public const CONSENTS = ['not_asked' => 'Not asked', 'yes' => 'Yes', 'no' => 'No'];
 
+    /**
+     * The coaches page's "Lesson type" filter. Coaches write their lessons in their own words
+     * ("Private (1:1), Small group, DrillSquad"), so each kind is the words that mean it.
+     */
+    public const LESSON_KINDS = [
+        'private' => ['Private lessons', ['private', '1:1', '1 on 1', 'one on one', 'home lesson']],
+        'group' => ['Small groups and clinics', ['group', 'clinic', 'squad', 'semi-private', 'semi private']],
+        'intro' => ['Intro classes for new players', ['intro', 'learn to play', 'come and try', 'first lesson']],
+    ];
+
+    /** The coaches page's price filter, on a coach's lowest price: label, from and to in cents. */
+    public const PRICES = [
+        'under_60' => ['Under $60', 0, 5999],
+        '60_90' => ['$60 to $90', 6000, 9000],
+        'over_90' => ['Over $90', 9001, PHP_INT_MAX],
+    ];
+
     /** Pending: signed up on the site and waiting for us to look. Hidden ones were live once. */
     public const STATUSES = ['draft' => 'Draft', 'pending' => 'Waiting for review', 'published' => 'Published', 'hidden' => 'Hidden'];
 
@@ -81,6 +98,12 @@ class Coach extends Model
                 $coach->status = $coach->user_id ? 'pending' : 'draft';
             }
         });
+    }
+
+    /** Listed on the site: only ever with the coach's yes and checked details (see booted). */
+    public function scopePublished(Builder $query): void
+    {
+        $query->where('status', 'published');
     }
 
     public function user(): BelongsTo
@@ -153,6 +176,34 @@ class Coach extends Model
     public function levelNames(): string
     {
         return collect($this->levels ?? [])->map(fn (string $level) => Club::LEVELS[$level] ?? $level)->implode(', ');
+    }
+
+    /**
+     * The lowest price to show on a card: private by the hour, or groups by the person.
+     * A price of 0 in the sheet means it wasn't given, not that lessons are free.
+     *
+     * @return array{cents: int, unit: string}|null
+     */
+    public function fromPrice(): ?array
+    {
+        return collect([['cents' => $this->rate_cents, 'unit' => 'hr'], ['cents' => $this->group_rate_cents, 'unit' => 'person']])
+            ->filter(fn (array $price) => $price['cents'] > 0)
+            ->sortBy('cents')->first();
+    }
+
+    /** @return list<string> keys of LESSON_KINDS this coach offers, from what they wrote. */
+    public function lessonKinds(): array
+    {
+        $text = Str::lower("{$this->lesson_types} {$this->specialties}");
+
+        return array_keys(array_filter(self::LESSON_KINDS, fn (array $kind) => Str::contains($text, $kind[1])));
+    }
+
+    /** @return list<string> the home suburb, then the suburbs or areas they cover. */
+    public function places(): array
+    {
+        return collect([$this->suburb, ...preg_split('~\s*[,;/]\s*|\s+and\s+~i', (string) $this->areas)])
+            ->map(fn (?string $place) => trim((string) $place))->filter()->unique(fn (string $place) => Str::lower($place))->values()->all();
     }
 
     public function accreditationLabel(): ?string

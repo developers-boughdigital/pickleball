@@ -8,7 +8,7 @@ use App\Models\Club;
 use App\Models\ClubSession;
 use App\Models\Venue;
 use App\Support\Area;
-use App\Support\SampleCoaches;
+use App\Support\CoachDirectory;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -33,8 +33,8 @@ class HomeController extends Controller
             'articles' => Article::query()->live()->text()->with('category')->latest('published_at')->limit(5)->get(),
             // The "Getting started" guides, or the articles home while that category is missing or off.
             'beginnerGuide' => ($guides = ArticleCategory::firstWhere('slug', 'getting-started'))?->isOn() ? $guides->url() : route('university'),
-            // Sample coaches until coaches can list themselves, the same ones as the coaches page.
-            'coaches' => SampleCoaches::all()->where('wwcc', true)->take(3)->values(),
+            // Three listed coaches from Coaches in the admin, the fullest profiles first.
+            'coaches' => CoachDirectory::fullestFirst(CoachDirectory::listed())->take(3),
         ]);
     }
 
