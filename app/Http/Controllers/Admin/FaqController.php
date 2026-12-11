@@ -157,6 +157,8 @@ class FaqController extends Controller
             'explore/venues' => 'Courts and venues list',
             'explore/venues/*' => 'Every venue page',
             'explore/coaches' => 'Coaches',
+            'for-clubs' => 'For clubs',
+            'for-coaches' => 'For coaches',
             $section => PageText::pages()['university']['name'],
             $section.'/'.Studio::folder().'/*' => 'Every article',
             '*' => 'Every page',

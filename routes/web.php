@@ -24,6 +24,7 @@ use App\Http\Controllers\ContactController;
 use App\Http\Controllers\Admin\ContactController as AdminContactController;
 use App\Http\Controllers\ComingSoonController;
 use App\Http\Controllers\ExploreController;
+use App\Http\Controllers\ForClubsController;
 use App\Http\Controllers\GearController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ListingReportController;
@@ -145,6 +146,9 @@ Route::controller(ExploreController::class)->prefix('explore')->name('explore')-
     Route::get('venues/{venue}', 'venue')->name('.venue');
     Route::get('coaches', 'coaches')->name('.coaches');
 });
+
+// For clubs: how a club or venue claims its page and what they can change once it's theirs.
+Route::get('for-clubs', ForClubsController::class)->name('clubs.home');
 
 // For coaches: what listing involves, then register (one form makes the account and the profile)
 // or log in, both ending on the coach dashboard. no_store, as for register and log in.

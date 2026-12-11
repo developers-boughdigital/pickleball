@@ -30,12 +30,12 @@ class MenuItem extends Model
             ['Gear', '/gear'],
         ],
         'header_link' => [
-            ['For clubs', '/#for-clubs'],
+            ['For clubs', '/for-clubs'],
             ['For coaches', '/for-coaches'],
         ],
         'footer' => [
             ['Play', null, null, [['Courts', '/explore/venues'], ['Sessions', '/sessions'], ['Calendar', '/calendar'], ['Find my level', '/find-my-level']]],
-            ['Clubs and coaches', null, null, [['Clubs', '/explore/clubs'], ['Coaches', '/explore/coaches'], ['For coaches', '/for-coaches'], ['Claim your page', '/#for-clubs']]],
+            ['Clubs and coaches', null, null, [['Clubs', '/explore/clubs'], ['Coaches', '/explore/coaches'], ['For clubs', '/for-clubs'], ['For coaches', '/for-coaches']]],
             ['Learn and gear', null, null, [['Guides', '/university'], ['Rules', '/rules'], ['Gear', '/gear']]],
             ['Help', null, null, [['Contact', '/contact'], ['Report a mistake', '/play#tell-us'], ['Privacy', '/privacy'], ['Terms', '/terms']]],
         ],

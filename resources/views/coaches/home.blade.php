@@ -14,17 +14,11 @@
         ['check', 'See where your profile is up to', 'Waiting for review or live, and a checklist of what’s still missing.'],
         ['eye-off', 'Take it down whenever you like', 'One button takes your profile off the site. Your details stay, in case you come back.'],
     ];
-    $questions = [
-        ['Does it cost anything?', 'No. Listing yourself as a coach is free.'],
-        ['I think you already list me. What do I do?', 'Register anyway, with the same name. We may have your public details from your website or club, and we’ll join your registration to that profile so there’s only one of you.'],
-        ['Do I need to be accredited?', 'No. Tell us what you have, from Pickleball Australia levels to a tennis coaching background, and players see it on your profile.'],
-        ['Who sees my phone and email?', 'Players do, once your profile is live, so they can get in touch. Your Working With Children Check number is only ever seen by our team.'],
-        ['I coach juniors. What do you need?', 'Your Working With Children Check number and its expiry. Juniors show on your profile once we’ve sighted it.'],
-    ];
 @endphp
 
+{{-- faqs-in-page: the questions sit above the closing panel, not in the layout's own block at the foot. --}}
 <x-site title="For coaches" description="Coach pickleball? List yourself for free and get found by players near you, with your levels, prices and where you coach."
-    :canonical="route('coaches.home')">
+    :canonical="route('coaches.home')" :faqs-in-page="true">
 
     <section class="bg-court text-white" aria-labelledby="for-coaches-h">
         <div class="site-wrap grid items-center gap-10 py-12 sm:py-16 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:gap-14">
@@ -108,19 +102,9 @@
         </div>
     </section>
 
-    <section class="site-wrap py-12 sm:py-16" aria-labelledby="questions-h">
-        <h2 id="questions-h" class="font-display text-[32px] leading-9 font-bold">Questions coaches ask</h2>
-        <div class="mt-6 max-w-[820px] space-y-3">
-            @foreach ($questions as [$question, $answer])
-                <details class="site-card group p-0">
-                    <summary class="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 px-5 py-3 font-bold [&::-webkit-details-marker]:hidden">
-                        {{ $question }}
-                        <x-icon name="plus" class="size-5 shrink-0 text-court transition group-open:rotate-45" />
-                    </summary>
-                    <p class="px-5 pb-5 text-muted">{{ $answer }}</p>
-                </details>
-            @endforeach
-        </div>
+    <section class="site-wrap py-12 sm:py-16">
+        {{-- Edited in Content > FAQs, on the page "for-coaches". --}}
+        <x-site.faq-cards title="Questions coaches ask" class="mb-10" />
 
         @unless ($coach)
             <div class="mt-10 flex flex-wrap items-center justify-between gap-6 rounded-[20px] bg-gum-soft p-8">

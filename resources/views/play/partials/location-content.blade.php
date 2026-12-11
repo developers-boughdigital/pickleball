@@ -401,7 +401,7 @@
                 @endif
                 <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-court-soft p-4">
                     <span><b class="font-display text-[22px] leading-7">Run a club or venue?</b><br>Claim your page free to add sessions and prices.</span>
-                    <a href="{{ route('home') }}#for-clubs" class="site-btn-primary">Claim your page</a>
+                    <a href="{{ route('clubs.home') }}" class="site-btn-primary">Claim your page</a>
                 </div>
             </div>
         </div>
