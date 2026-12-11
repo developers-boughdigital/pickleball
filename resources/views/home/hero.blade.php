@@ -25,7 +25,7 @@
                 </div>
                 <div class="flex flex-col gap-1.5">
                     <label for="home-level" class="font-bold">Your level</label>
-                    <select id="home-level" name="level" class="site-field px-3 text-base">
+                    <select id="home-level" name="level" class="site-field pr-10 pl-3 text-base">
                         <option value="">Not sure yet</option>
                         @foreach (Club::LEVELS as $key => $name)
                             <option value="{{ $key }}">{{ $name }}</option>
@@ -34,7 +34,7 @@
                 </div>
                 <div class="flex flex-col gap-1.5">
                     <label for="home-when" class="font-bold">When</label>
-                    <select id="home-when" name="when" class="site-field px-3 text-base">
+                    <select id="home-when" name="when" class="site-field pr-10 pl-3 text-base">
                         <option value="">This week</option>
                         <option value="today">Today</option>
                         <option value="weekend">This weekend</option>

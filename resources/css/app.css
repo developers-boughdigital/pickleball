@@ -76,6 +76,28 @@
     :where([data-layout='admin'], [data-layout='studio']) :is(th, td) {
         @apply relative;
     }
+
+    /* Safari ignores height and padding on a native dropdown and draws its own double arrow, so
+       those came out shorter than the buttons beside them. Every dropdown that doesn't draw its own
+       arrow (the .appearance-none ones do) gets this one, the same in every browser. */
+    select:not([multiple], [size], .appearance-none) {
+        appearance: none;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230f1b2d' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+        background-position: right 0.85rem center;
+        background-repeat: no-repeat;
+        background-size: 1rem;
+        padding-right: 2.5rem;
+    }
+
+    /* Safari draws search boxes in its own rounded style, ignoring our border and padding. */
+    input[type='search'] {
+        appearance: none;
+    }
+
+    /* Safari keeps a summary's triangle even with list-style: none, next to our own + icon. */
+    summary.list-none::-webkit-details-marker {
+        display: none;
+    }
 }
 
 @layer components {
@@ -103,11 +125,17 @@
     }
 
     .field {
-        @apply h-9 rounded-md border border-line-strong bg-white px-2.5 text-sm text-navy placeholder:text-muted/70 focus:border-court focus:outline-3 focus:outline-offset-2 focus:outline-court;
+        @apply h-9 rounded-md border border-line-strong bg-white px-2.5 text-base text-navy placeholder:text-muted/70 focus:border-court focus:outline-3 focus:outline-offset-2 focus:outline-court sm:text-sm;
     }
 
     textarea.field {
         @apply h-auto py-2;
+    }
+
+    /* Room for the dropdown arrow (see select in the base layer). */
+    select.field {
+        padding-right: 2rem;
+        background-position: right 0.6rem center;
     }
 
     [data-layout='admin'] input[type='checkbox'],
@@ -287,6 +315,11 @@
 
     .site-field {
         @apply min-h-14 w-full rounded-md border-2 border-line-strong bg-white px-4 text-lg text-navy placeholder:text-muted focus:border-court focus:ring-2 focus:ring-court/30 focus:outline-none;
+    }
+
+    select.site-field {
+        padding-right: 2.75rem;
+        background-position: right 1rem center;
     }
 
     .site-tag {

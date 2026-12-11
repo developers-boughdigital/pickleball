@@ -226,7 +226,7 @@
                         @foreach ($moreFilters as $name => [$label, $options, $any])
                             <label class="flex flex-col gap-1.5">
                                 <span class="font-bold">{{ $label }}</span>
-                                <select name="{{ $name }}" class="min-h-12 cursor-pointer rounded-lg border-2 border-line-strong bg-white px-3 font-bold">
+                                <select name="{{ $name }}" class="min-h-12 cursor-pointer rounded-lg border-2 border-line-strong bg-white pr-10 pl-3 font-bold">
                                     <option value="">{{ $any }}</option>
                                     @foreach ($options as $value => $text)
                                         <option value="{{ $value }}" @selected((string) $a[$name] === (string) $value)>{{ $text }}</option>

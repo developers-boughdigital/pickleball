@@ -165,7 +165,7 @@
                     </p>
                     <div class="flex flex-wrap items-center gap-3">
                         <label for="sort" class="font-bold">Sort by</label>
-                        <select id="sort" name="sort" class="min-h-11 rounded-md border-2 border-line-strong bg-white px-3">
+                        <select id="sort" name="sort" class="min-h-11 rounded-md border-2 border-line-strong bg-white pr-10 pl-3">
                             @foreach (['best' => 'Best match', 'nearest' => 'Nearest', 'price' => 'Lowest price'] as $value => $label)
                                 <option value="{{ $value }}" @selected($filters['sort'] === $value) @disabled($value === 'nearest' && ! $near)>{{ $label }}</option>
                             @endforeach
