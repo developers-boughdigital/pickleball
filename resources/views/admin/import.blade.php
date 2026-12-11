@@ -13,7 +13,8 @@
     <x-admin.page-header title="Import" subtitle="Load the directory import pack. Run venues.csv, then clubs.csv, then club_venue.csv." />
 
     @if ($import = session('import'))
-        <div x-data="{ open: false }" class="card mt-4 p-4">
+        @php $duplicates = $import['duplicates'] ?? []; @endphp
+        <div x-data="{ show: '' }" class="card mt-4 p-4">
             <p class="text-sm font-semibold">{{ ImportController::TYPES[$import['type']][0] }} · {{ $import['file'] }}</p>
             <div class="mt-2 flex flex-wrap items-center gap-2 text-sm">
                 @if ($import['type'] === 'club_venue')
@@ -30,13 +31,22 @@
                 @if ($import['skipped'])
                     <span class="badge-muted">{{ $import['skipped'] }} empty rows skipped</span>
                 @endif
+                @if ($duplicates)
+                    <button type="button" @click="show = show === 'duplicates' ? '' : 'duplicates'" class="badge-review hover:underline">{{ $import['duplicate_count'] ?? count($duplicates) }} duplicates skipped</button>
+                @endif
                 @if ($import['errors'])
-                    <span class="badge-pending">{{ count($import['errors']) }} rows not imported</span>
-                    <button type="button" @click="open = ! open" class="ml-auto text-xs font-medium text-brand-600 hover:underline" x-text="open ? 'Hide problems' : 'Show problems'">Show problems</button>
+                    <button type="button" @click="show = show === 'errors' ? '' : 'errors'" class="badge-pending hover:underline">{{ $import['error_count'] ?? count($import['errors']) }} rows not imported</button>
                 @endif
             </div>
+            @if ($duplicates)
+                <ul x-show="show === 'duplicates'" x-cloak class="mt-3 max-h-64 space-y-1 overflow-auto rounded-lg bg-surface p-3 text-xs text-navy">
+                    @foreach ($duplicates as $duplicate)
+                        <li>{{ $duplicate }}</li>
+                    @endforeach
+                </ul>
+            @endif
             @if ($import['errors'])
-                <ul x-show="open" x-cloak class="mt-3 max-h-64 space-y-1 overflow-auto rounded-lg bg-amber-50 p-3 text-xs text-amber-900">
+                <ul x-show="show === 'errors'" x-cloak class="mt-3 max-h-64 space-y-1 overflow-auto rounded-lg bg-amber-50 p-3 text-xs text-amber-900">
                     @foreach ($import['errors'] as $error)
                         <li>{{ $error }}</li>
                     @endforeach

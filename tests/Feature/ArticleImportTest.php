@@ -81,6 +81,7 @@ class ArticleImportTest extends TestCase
                 ['Rules and Scoring', 'Rules, scoring, serving, the kitchen', '=COUNTIF(A:A,A3)', ''],
                 ['Courts and Setup', 'Court dimensions in metres', '', ''],
                 ['Rules and Scoring', 'Again', '', ''],
+                ['Rules & scoring', 'Only the punctuation differs', '', ''],
                 ['', '', '', ''],
                 ['Total', '', '', ''],
             ],
@@ -88,16 +89,17 @@ class ArticleImportTest extends TestCase
 
         $this->actingAs($this->admin)->post('/admin/articles/import/categories', ['file' => $workbook])
             ->assertRedirect('/admin/articles/categories')
-            ->assertSessionHas('status', 'Categories imported: 2 categories added, 2 duplicates skipped.');
+            ->assertSessionHas('status', 'Categories imported: 2 categories added, 3 duplicates skipped.');
 
         $this->assertSame(['Getting Started', 'Rules and Scoring', 'Courts and Setup'], ArticleCategory::orderBy('position')->pluck('name')->all());
         $this->assertSame('Ours, edited in the studio.', ArticleCategory::firstWhere('name', 'Getting Started')->description, 'A duplicate is never changed.');
         $this->assertSame('Rules, scoring, serving, the kitchen', ArticleCategory::firstWhere('name', 'Rules and Scoring')->description);
 
         $this->get('/admin/articles/categories')->assertOk()
-            ->assertSee('2 duplicates skipped')
-            ->assertSee('Row 2: “getting started” is already a category.')
-            ->assertSee('Row 5: “Rules and Scoring” is already a category.');
+            ->assertSee('3 duplicates skipped')
+            ->assertSee('Row 2: “getting started” is already a category (“Getting Started”).')
+            ->assertSee('Row 5: “Rules and Scoring” is already a category.')
+            ->assertSee('Row 6: “Rules &amp; scoring” is already a category (“Rules and Scoring”).', false);
 
         // A .csv of the sheet works the same way, and a second run adds nothing.
         $csv = $this->file(['Categories' => [['Category', 'What it covers'], ['Courts and Setup', 'x'], ['Travel', 'Pickleball holidays']]], 'csv');
@@ -125,6 +127,9 @@ class ArticleImportTest extends TestCase
             $this->row(['ID' => 'ED-003', 'Title' => 'What is pickleball?', 'Category' => 'Rules and Scoring']),
             $this->row(['ID' => 'ED-004', 'Title' => 'Pickleball net height in CM', 'Category' => 'Rules and Scoring']),
             $this->row(['ID' => 'ED-005', 'Title' => 'How to start a pickleball club', 'Category' => 'Clubs and Organisers']),
+            // Only the punctuation differs, and the same address as ED-001 under another title.
+            $this->row(['ID' => 'ED-007', 'Title' => 'How to Start a Pickleball Club!', 'Category' => 'Clubs and Organisers']),
+            $this->row(['ID' => 'ED-008', 'Title' => 'The pickleball rules, explained', 'Category' => 'Rules and Scoring', 'Proposed URL' => '/learn/rules/pickleball-rules/']),
             // Problems.
             $this->row(['ID' => 'ED-006', 'Title' => 'Paddle reviews', 'Category' => 'Gear and Equipment']),
             $this->row(['ID' => 'Row seven', 'Title' => 'A bad ID', 'Category' => 'Rules and Scoring']),
@@ -133,7 +138,7 @@ class ArticleImportTest extends TestCase
 
         $this->actingAs($this->admin)->post('/admin/articles/import/calendar', ['file' => $workbook])
             ->assertRedirect('/admin/articles/calendar')
-            ->assertSessionHas('status', 'Calendar articles imported: 2 draft articles added, 2 put on the calendar, 3 duplicates skipped, 2 with problems.');
+            ->assertSessionHas('status', 'Calendar articles imported: 2 draft articles added, 2 put on the calendar, 5 duplicates skipped, 2 with problems.');
 
         $rulesGuide = Article::firstWhere('calendar_id', 'ED-001');
         $this->assertSame('draft', $rulesGuide->status);
@@ -170,6 +175,8 @@ class ArticleImportTest extends TestCase
             ->assertSee('Row 4: ED-003 (What is pickleball?) is already in the studio as “An older piece”.')
             ->assertSee('Row 5: ED-004 (Pickleball net height in CM) is already in the studio (in the bin) as “Pickleball net height in cm”.')
             ->assertSee('Row 6: ED-005 (How to start a pickleball club) appears earlier in this file.')
+            ->assertSee('Row 7: ED-007 (How to Start a Pickleball Club!) appears earlier in this file as “How to start a pickleball club”.')
+            ->assertSee('Row 8: ED-008 (The pickleball rules, explained) appears earlier in this file as “Pickleball rules: the complete guide for Australian players”.')
             ->assertSee('There’s no category called “Gear and Equipment”', false)
             ->assertSee('The ID should look like ED-001.');
 

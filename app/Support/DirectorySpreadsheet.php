@@ -51,15 +51,27 @@ abstract class DirectorySpreadsheet
     /**
      * Matches on ref. Columns missing from the file are left alone.
      *
-     * @return array{created: int, updated: int, skipped: int, drafts: int, checked: int, errors: list<string>}
+     * Duplicates are skipped, never saved twice: a ref already used earlier in the file, or a
+     * row whose name and place (suburb and state) match a listing that isn't the one its ref
+     * points to, here or earlier in the file. Deleted listings count, so they aren't re-created.
+     *
+     * @return array{created: int, updated: int, skipped: int, drafts: int, checked: int, duplicates: list<string>, errors: list<string>}
      */
     public function import(string $path, string $extension): array
     {
-        $result = ['created' => 0, 'updated' => 0, 'skipped' => 0, 'drafts' => 0, 'checked' => 0, 'errors' => []];
+        $result = ['created' => 0, 'updated' => 0, 'skipped' => 0, 'drafts' => 0, 'checked' => 0, 'duplicates' => [], 'errors' => []];
         $rows = static::rows($path, $extension, static::NAME);
         $headers = static::headers($rows, ['name']);
 
-        DB::transaction(function () use ($rows, $headers, &$result) {
+        // Name and place, from the columns this file has: a file without suburbs matches on name and state.
+        $placeColumns = array_values(array_intersect(['suburb', 'state'], $headers));
+        $model = static::MODEL;
+        $known = $model::withTrashed()->get(['id', 'ref', 'name', ...$placeColumns, 'deleted_at'])
+            ->mapWithKeys(fn (Model $listing) => [$this->identity($listing->getAttributes(), $placeColumns) => $listing]);
+        $refsSeen = [];
+        $placesSeen = [];
+
+        DB::transaction(function () use ($rows, $headers, $model, $placeColumns, $known, &$refsSeen, &$placesSeen, &$result) {
             for ($line = 2; $rows->valid(); $rows->next(), $line++) {
                 $data = $this->toFields(static::combine($headers, $rows->current()));
 
@@ -69,8 +81,28 @@ abstract class DirectorySpreadsheet
                     continue;
                 }
 
-                $model = static::MODEL;
-                $listing = filled($data['ref'] ?? null) ? $model::withTrashed()->firstWhere('ref', $data['ref']) : null;
+                $ref = filled($data['ref'] ?? null) ? Str::upper((string) $data['ref']) : null;
+                $identity = $this->identity($data, $placeColumns);
+                $label = 'Row '.$line.' ('.($ref ?? $data['name']).')';
+                $listing = $ref ? $model::withTrashed()->whereRaw('upper(ref) = ?', [$ref])->first() : null;
+
+                $twin = match (true) {
+                    $ref && isset($refsSeen[$ref]) => "the ref {$ref} is already on row {$refsSeen[$ref]}",
+                    isset($placesSeen[$identity]) => "“{$data['name']}” in the same place is already on row {$placesSeen[$identity]}",
+                    // Here already, under another ref or none: importing it would list it twice.
+                    isset($known[$identity]) && $known[$identity]->id !== $listing?->id => '“'.$data['name'].'” is already listed'
+                        .($known[$identity]->ref ? " as {$known[$identity]->ref}" : ' (without a ref)')
+                        .($known[$identity]->deleted_at ? ', in the deleted listings' : '')
+                        .'. To update it, use '.($known[$identity]->ref ? 'that ref' : 'its page in the admin'),
+                    default => null,
+                };
+                if ($twin) {
+                    $result['duplicates'][] = "{$label}: {$twin}.";
+
+                    continue;
+                }
+                $ref && $refsSeen[$ref] = $line;
+                $placesSeen[$identity] = $line;
 
                 if ($listing) {
                     unset($data['slug']); // set once, never changed by a re-import
@@ -117,6 +149,14 @@ abstract class DirectorySpreadsheet
         });
 
         return $result;
+    }
+
+    /** "pickledome|fadden|ACT": the name and place, ignoring case, spacing and punctuation. */
+    private function identity(array $fields, array $placeColumns): string
+    {
+        return collect(['name', ...$placeColumns])
+            ->map(fn (string $column) => Str::slug(str_replace('&', ' and ', (string) ($fields[$column] ?? ''))))
+            ->implode('|');
     }
 
     public function export(Builder $listings, string $format): void

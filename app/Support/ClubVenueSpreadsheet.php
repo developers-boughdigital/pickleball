@@ -18,11 +18,13 @@ class ClubVenueSpreadsheet
     public const COLUMNS = ['club_ref', 'venue_ref', 'is_primary'];
 
     /**
-     * @return array{created: int, updated: int, removed: int, clubs: int, skipped: int, errors: list<string>}
+     * A pair repeated in the file is linked once and reported as a duplicate.
+     *
+     * @return array{created: int, updated: int, removed: int, clubs: int, skipped: int, duplicates: list<string>, errors: list<string>}
      */
     public function import(string $path, string $extension): array
     {
-        $result = ['created' => 0, 'updated' => 0, 'removed' => 0, 'clubs' => 0, 'skipped' => 0, 'errors' => []];
+        $result = ['created' => 0, 'updated' => 0, 'removed' => 0, 'clubs' => 0, 'skipped' => 0, 'duplicates' => [], 'errors' => []];
         $rows = DirectorySpreadsheet::rows($path, $extension, self::NAME);
         $headers = DirectorySpreadsheet::headers($rows, ['club_ref', 'venue_ref']);
 
@@ -44,9 +46,13 @@ class ClubVenueSpreadsheet
                 continue;
             }
 
+            if (isset($lines[$club][$venue])) {
+                $result['duplicates'][] = "Row {$line}: the link from {$club} to {$venue} is already on row {$lines[$club][$venue]}.";
+            }
+
             $primary = in_array(Str::lower(trim((string) ($row['is_primary'] ?? ''))), ['1', 'yes', 'y', 'true'], true);
             $wanted[$club][$venue] = ($wanted[$club][$venue] ?? false) || $primary;
-            $lines[$club][$venue] = $line;
+            $lines[$club][$venue] ??= $line;
         }
 
         $clubs = Club::whereIn('ref', array_keys($wanted))->pluck('id', 'ref');

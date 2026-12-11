@@ -110,9 +110,11 @@ class ImportPageTest extends TestCase
             ['club_ref', 'venue_ref', 'is_primary'],
             ['C0001', 'V0001', '1'],
             ['C0001', 'V0002', '0'],
+            ['c0001', 'v0002', ''], // the same link again: linked once
             ['C0001', 'V0404', '0'],
             ['C0999', 'V0001', '1'],
-        ])])->assertSessionHas('status', 'Club & venue links imported: 2 links added, 0 changed, 0 removed across 1 clubs, 2 with problems.')
+        ])])->assertSessionHas('status', 'Club & venue links imported: 2 links added, 0 changed, 0 removed across 1 clubs, 1 duplicates skipped, 2 with problems.')
+            ->assertSessionHas('import', fn ($result) => $result['duplicates'] === ['Row 4: the link from C0001 to V0002 is already on row 3.'])
             ->assertSessionHas('import', fn ($result) => str_contains($result['errors'][0], 'no venue V0404') && str_contains($result['errors'][1], 'no club C0999'));
 
         $this->assertSame('V0001', $act->primaryVenue()->ref);

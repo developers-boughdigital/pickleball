@@ -251,6 +251,50 @@ class VenueTest extends TestCase
         $this->assertSame('Venues imported: 2 added, 0 updated, 1 with problems. 2 in draft; 1 checked and ready to go live.', session('status'));
     }
 
+    public function test_duplicates_are_skipped_never_listed_twice(): void
+    {
+        $this->signInAs(Role::SUPER_ADMIN);
+        Venue::create(['ref' => 'V0001', 'name' => 'Pickledome', 'suburb' => 'Fadden', 'state' => 'ACT']);
+        Venue::create(['name' => 'Kariong Tennis Courts', 'suburb' => 'Kariong', 'state' => 'NSW']); // added by hand, so it was given V0002
+        Venue::create(['ref' => 'V0009', 'name' => 'Old Hall', 'suburb' => 'Cooma', 'state' => 'NSW'])->delete();
+
+        $file = $this->spreadsheet([
+            ['ref', 'name', 'suburb', 'state'],
+            ['V0001', 'The Pickledome', 'Fadden', 'ACT'],                 // updates by ref
+            ['v0001', 'Pickledome Again', 'Fadden', 'ACT'],               // the same ref again
+            ['V0100', 'THE PICKLEDOME', 'fadden', 'act'],                 // row 2 under a new ref: case doesn't hide it
+            ['', 'Kariong Tennis Courts', 'Kariong', 'NSW'],             // here already, as V0002
+            ['V0101', 'Kariong  Tennis Courts.', 'Kariong', 'NSW'],      // the same, under a new ref
+            ['V0102', 'Old Hall', 'Cooma', 'NSW'],                        // deleted, under another ref
+            ['', 'Bomaderry Sports Centre', 'Bomaderry', 'NSW'],         // new
+            ['', 'Bomaderry Sports Centre', 'Bomaderry', 'NSW'],         // twice in the file
+            ['V0103', 'Shoalhaven Hall & Courts', 'Nowra', 'NSW'],       // new
+            ['V0104', 'Shoalhaven Hall and Courts', 'Nowra', 'NSW'],     // the same name, written another way
+        ]);
+
+        $this->post('/admin/import', ['type' => 'venues', 'file' => $file])
+            ->assertSessionHas('status', 'Venues imported: 2 added, 1 updated, 7 duplicates skipped. 3 in draft; 0 checked and ready to go live.');
+
+        $this->assertSame([
+            'Row 3 (V0001): the ref V0001 is already on row 2.',
+            'Row 4 (V0100): “THE PICKLEDOME” in the same place is already on row 2.',
+            'Row 5 (Kariong Tennis Courts): “Kariong Tennis Courts” is already listed as V0002. To update it, use that ref.',
+            'Row 6 (V0101): “Kariong  Tennis Courts.” is already listed as V0002. To update it, use that ref.',
+            'Row 7 (V0102): “Old Hall” is already listed as V0009, in the deleted listings. To update it, use that ref.',
+            'Row 9 (Bomaderry Sports Centre): “Bomaderry Sports Centre” in the same place is already on row 8.',
+            'Row 11 (V0104): “Shoalhaven Hall and Courts” in the same place is already on row 10.',
+        ], session('import')['duplicates']);
+        $this->assertSame('The Pickledome', Venue::firstWhere('ref', 'V0001')->name);
+        $this->assertFalse(Venue::withTrashed()->where('ref', 'V0100')->exists());
+        $this->assertSame(1, Venue::where('name', 'Kariong Tennis Courts')->count());
+        $this->assertSame(1, Venue::where('name', 'Bomaderry Sports Centre')->count());
+
+        // The same file again adds nothing.
+        $this->post('/admin/import', ['type' => 'venues', 'file' => $file])
+            ->assertSessionHas('import', fn ($result) => $result['created'] === 0);
+        $this->get('/admin/import?type=venues')->assertSee('duplicates skipped');
+    }
+
     public function test_reimporting_updates_by_ref_and_never_changes_the_slug(): void
     {
         $this->signInAs(Role::SUPER_ADMIN);

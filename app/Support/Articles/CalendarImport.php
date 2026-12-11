@@ -47,8 +47,9 @@ class CalendarImport
         $rows = DirectorySpreadsheet::rows($path, $extension, 'Categories');
         $headers = $this->headers($rows, ['category']);
 
-        // Names already in the studio, lower-cased, so "getting started" matches "Getting Started".
-        $taken = ArticleCategory::pluck('name')->mapWithKeys(fn (string $name) => [Str::lower($name) => true])->all();
+        // Names and addresses already in the studio, as slugs: "Rules & Scoring" matches "rules and scoring".
+        $taken = ArticleCategory::get(['name', 'slug'])
+            ->flatMap(fn (ArticleCategory $category) => [$this->key($category->name) => $category->name, $category->slug => $category->name])->all();
         $position = (int) ArticleCategory::max('position');
 
         DB::transaction(function () use ($rows, $headers, &$taken, &$position, &$result) {
@@ -59,8 +60,9 @@ class CalendarImport
                     continue;
                 }
 
-                if (isset($taken[Str::lower($name)])) {
-                    $result['duplicates'][] = "Row {$line}: “{$name}” is already a category.";
+                if (isset($taken[$this->key($name)])) {
+                    $same = $taken[$this->key($name)];
+                    $result['duplicates'][] = "Row {$line}: “{$name}” is already a category".($same !== $name ? " (“{$same}”)" : '').'.';
 
                     continue;
                 }
@@ -72,7 +74,7 @@ class CalendarImport
                 }
 
                 ArticleCategory::create(['name' => $name, 'description' => $covers ?: null, 'position' => ++$position, 'in_menu' => true]);
-                $taken[Str::lower($name)] = true;
+                $taken[$this->key($name)] = $name;
                 $result['created']++;
             }
         });
@@ -90,12 +92,14 @@ class CalendarImport
         $headers = $this->headers($rows, ['title']);
 
         // Binned articles count too: their calendar IDs and addresses are still taken.
-        $existing = Article::withTrashed()->get(['id', 'title', 'calendar_id', 'deleted_at']);
+        $existing = Article::withTrashed()->get(['id', 'title', 'slug', 'calendar_id', 'deleted_at']);
         $byId = $existing->filter(fn (Article $article) => $article->calendar_id)->keyBy(fn (Article $article) => Str::upper($article->calendar_id));
-        $byTitle = $existing->keyBy(fn (Article $article) => Str::lower(Str::squish($article->title)));
+        // Titles as slugs, so case and punctuation don't hide a duplicate: "Rules: a guide" is "Rules – A Guide".
+        $byTitle = $existing->keyBy(fn (Article $article) => $this->key($article->title));
+        $bySlug = $existing->keyBy('slug');
         $categories = ArticleCategory::all()->keyBy(fn (ArticleCategory $category) => Str::lower($category->name));
 
-        DB::transaction(function () use ($rows, $headers, $author, $byId, $byTitle, $categories, &$result) {
+        DB::transaction(function () use ($rows, $headers, $author, $byId, $byTitle, $bySlug, $categories, &$result) {
             foreach ($this->each($rows, $headers) as $line => $row) {
                 $title = Str::squish((string) $row['title']);
                 if ($title === '') {
@@ -104,15 +108,16 @@ class CalendarImport
                 $id = Str::upper(Str::squish((string) ($row['id'] ?? '')));
                 $label = $id !== '' ? "{$id} ({$title})" : "“{$title}”";
 
-                // Duplicates: the same calendar ID or the same title, in the studio or earlier in this file.
-                $twin = ($id !== '' ? $byId->get($id) : null) ?? $byTitle->get(Str::lower($title));
+                // Duplicates: the same calendar ID, title or proposed address, in the studio or earlier in this file.
+                $slug = $this->slug((string) ($row['proposed url'] ?? ''));
+                $twin = ($id !== '' ? $byId->get($id) : null) ?? $byTitle->get($this->key($title)) ?? ($slug ? $bySlug->get($slug) : null);
                 if ($twin) {
                     $where = match (true) {
                         $twin->id === null => 'appears earlier in this file',
                         $twin->trashed() => 'is already in the studio (in the bin)',
                         default => 'is already in the studio',
                     };
-                    $result['duplicates'][] = "Row {$line}: {$label} {$where}".($twin->id && $twin->title !== $title ? " as “{$twin->title}”" : '').'.';
+                    $result['duplicates'][] = "Row {$line}: {$label} {$where}".($twin->title !== $title ? " as “{$twin->title}”" : '').'.';
 
                     continue;
                 }
@@ -139,7 +144,7 @@ class CalendarImport
                 $level = Str::lower(Str::squish((string) ($row['level'] ?? '')));
                 $article = Article::create([
                     'title' => $title,
-                    'slug' => $this->slug((string) ($row['proposed url'] ?? '')),
+                    'slug' => $slug,
                     'status' => 'draft',
                     'author_id' => $author->id,
                     'article_category_id' => $category?->id,
@@ -162,10 +167,11 @@ class CalendarImport
                     $result['planned']++;
                 }
 
-                // Later rows with the same ID or title are duplicates of this one.
+                // Later rows with the same ID, title or address are duplicates of this one.
                 $seen = new Article(['title' => $title]);
                 $id !== '' && $byId->put($id, $seen);
-                $byTitle->put(Str::lower($title), $seen);
+                $byTitle->put($this->key($title), $seen);
+                $bySlug->put($article->slug, $seen);
             }
         });
 
@@ -221,6 +227,12 @@ class CalendarImport
         }
 
         return null;
+    }
+
+    /** For comparing names: case, spacing and punctuation ignored. Text with no letters or digits compares as it is. */
+    private function key(string $text): string
+    {
+        return Str::slug(str_replace('&', ' and ', $text)) ?: Str::lower(Str::squish($text));
     }
 
     /** The last part of the proposed URL: /learn/rules-scoring/pickleball-rules/ is "pickleball-rules". */

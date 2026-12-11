@@ -71,12 +71,13 @@ class ImportController extends Controller
 
         ActivityLog::record(Str::singular($type).'.imported', "Imported {$label} from {$file->getClientOriginalName()}: {$summary}", succeeded: ! $result['errors'], changes: [
             'file' => ['from' => null, 'to' => $file->getClientOriginalName()],
-            'rows' => ['from' => null, 'to' => Arr::except($result, 'errors')],
+            'rows' => ['from' => null, 'to' => Arr::except($result, ['errors', 'duplicates'])],
         ]);
 
         return redirect()->route('admin.import', ['type' => $type])->with([
             'status' => "{$label} imported: {$summary}.",
-            'import' => [...$result, 'type' => $type, 'file' => $file->getClientOriginalName()],
+            // The lists ride in the session, so a big file shows the first 200 of each.
+            'import' => [...$result, 'duplicates' => $this->cap($result['duplicates']), 'errors' => $this->cap($result['errors']), 'duplicate_count' => count($result['duplicates']), 'error_count' => count($result['errors']), 'type' => $type, 'file' => $file->getClientOriginalName()],
         ]);
     }
 
@@ -116,9 +117,14 @@ class ImportController extends Controller
         return array_keys(array_filter(self::TYPES, fn (array $type) => $request->user()->can($type[2])));
     }
 
+    private function cap(array $lines): array
+    {
+        return count($lines) > 200 ? [...array_slice($lines, 0, 200), 'And '.(count($lines) - 200).' more.'] : $lines;
+    }
+
     private function summary(string $type, array $result): string
     {
-        $problems = $result['errors'] ? ', '.count($result['errors']).' with problems' : '';
+        $problems = ($result['duplicates'] ? ', '.count($result['duplicates']).' duplicates skipped' : '').($result['errors'] ? ', '.count($result['errors']).' with problems' : '');
 
         if ($type === 'club_venue') {
             return "{$result['created']} links added, {$result['updated']} changed, {$result['removed']} removed across {$result['clubs']} clubs{$problems}";
