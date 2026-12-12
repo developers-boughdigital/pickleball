@@ -754,7 +754,7 @@
                         <div class="hidden" aria-hidden="true"><label>Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
                         <div class="flex flex-col gap-1.5 sm:col-span-2">
                             <label for="details" class="font-bold">What should we change?</label>
-                            <textarea id="details" name="details" rows="3" required class="site-field min-h-28 bg-white py-3" placeholder="For example: there are 6 courts, not 8, and parking is free behind the hall">{{ old('details') }}</textarea>
+                            <textarea id="details" name="details" rows="3" required class="site-field min-h-28 bg-white py-3" placeholder="What’s wrong or missing, and what it should say">{{ old('details') }}</textarea>
                             @error('details') <p class="font-bold text-[#8a1c12]">{{ $message }}</p> @enderror
                         </div>
                         <div class="flex flex-col gap-1.5">

@@ -65,7 +65,7 @@
 
                 <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                     <x-admin.input name="app_name" label="App name" icon="tag" :value="old('app_name', $settings['app_name'])" x-model="name" required maxlength="60" />
-                    <x-admin.input name="app_url" label="App URL" type="url" icon="globe" :value="old('app_url', $settings['app_url'])" required maxlength="255" placeholder="https://example.com" />
+                    <x-admin.input name="app_url" label="App URL" type="url" icon="globe" :value="old('app_url', $settings['app_url'])" required maxlength="255" placeholder="The site’s full address, with https://" />
 
                     <div>
                         <label for="timezone" class="mb-1 block text-sm font-medium">Timezone</label>
@@ -180,7 +180,7 @@
 
                     <div x-show="provider === 'custom'" @if ($aiProvider !== 'custom') x-cloak @endif class="sm:col-span-2">
                         <x-admin.input name="ai_base_url" label="API address" type="url" icon="globe" :value="old('ai_base_url', $settings['ai_base_url'] ?? '')" maxlength="255" x-ref="base"
-                            placeholder="https://example.com/v1" hint="The part before /chat/completions. For a model on your own computer with Ollama: http://localhost:11434/v1" />
+                            placeholder="The provider’s API address" hint="The part before /chat/completions. For a model on your own computer with Ollama: http://localhost:11434/v1" />
                     </div>
 
                     <div>

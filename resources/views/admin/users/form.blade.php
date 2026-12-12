@@ -25,8 +25,8 @@
         </x-admin.form-heading>
 
         <div class="card grid gap-3 p-4 sm:grid-cols-2 sm:p-5">
-            <x-admin.input name="name" label="Full name" icon="user" :value="old('name', $user->name)" x-model="name" required maxlength="255" autocomplete="off" placeholder="e.g. Megan Clarke" />
-            <x-admin.input name="email" label="Email" type="email" icon="mail" :value="old('email', $user->email)" x-model="email" required maxlength="255" autocomplete="off" placeholder="name@example.com" />
+            <x-admin.input name="name" label="Full name" icon="user" :value="old('name', $user->name)" x-model="name" required maxlength="255" autocomplete="off" placeholder="First and last name" />
+            <x-admin.input name="email" label="Email" type="email" icon="mail" :value="old('email', $user->email)" x-model="email" required maxlength="255" autocomplete="off" placeholder="Their email address" />
 
             <div>
                 <x-admin.input

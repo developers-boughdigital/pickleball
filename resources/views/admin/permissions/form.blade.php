@@ -37,7 +37,7 @@
                     list="module-names"
                     required
                     maxlength="60"
-                    placeholder="e.g. Customers"
+                    placeholder="The area it belongs to"
                 />
                 <datalist id="module-names">
                     @foreach ($modules as $module)
@@ -71,7 +71,7 @@
                     required
                     maxlength="100"
                     pattern="[a-z][a-z0-9\-]*\.[a-z][a-z0-9\-]*"
-                    placeholder="e.g. customers.export"
+                    placeholder="area.action, in lower case"
                     autocomplete="off"
                     spellcheck="false"
                     class="font-mono"
@@ -91,7 +91,7 @@
                 :value="old('description', $permission->description)"
                 optional
                 maxlength="255"
-                placeholder="e.g. Export customers"
+                placeholder="What it lets someone do"
             />
         </div>
 

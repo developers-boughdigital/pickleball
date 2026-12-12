@@ -17,7 +17,7 @@ class ArticleCategoriesSeeder extends Seeder
         'Technique' => 'One shot per article: dink, drop, serve, volley, drives, resets, Erne, ATP, footwork',
         'Tactics and Strategy' => 'Doubles, singles, mixed, stacking, positioning, beating bangers and lobbers',
         'Drills and Practice' => 'Drills by level and skill, solo and wall practice, warm-ups, practice plans',
-        'Expert Tips and Levelling Up' => 'Bands mapped to DUPR, moving between levels (e.g. 3.5 to 4.0), coach panels, mental game',
+        'Expert Tips and Levelling Up' => 'Bands mapped to DUPR, moving up a level (3.5 to 4.0), coach panels, mental game',
         'Fitness and Injury' => 'Health benefits, calories, seniors, common injuries, warm-ups (physio reviewed)',
         'Coaching' => 'Finding and paying for lessons, becoming an accredited coach, WWCC, coaching business',
         'Events and Tournaments' => 'Tournament calendar, first tournament, Pickleball Brackets, formats, watching live',

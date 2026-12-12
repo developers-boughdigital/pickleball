@@ -34,7 +34,7 @@ class ContactController extends Controller
                 ...$fields->where('type', 'select')->mapWithKeys(fn (ContactField $field) => ["fields.{$field->key}.required" => 'Please choose one.'])->all(),
                 'fields.*.required' => 'Please fill this in.',
                 'fields.*.accepted' => 'Tick this box to send.',
-                'fields.*.email' => 'Enter an email address, like name@example.com.',
+                'fields.*.email' => 'Enter a full email address, with an @ and a domain.',
                 'fields.*.regex' => 'Enter a phone number, like 0400 000 000.',
                 'fields.*.in' => 'Please choose one from the list.',
                 'fields.*.max' => 'That’s too long. Please keep it under :max characters.',

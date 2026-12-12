@@ -40,7 +40,7 @@
             <h2 class="mb-3 font-display text-lg leading-6 font-bold">Venue</h2>
             <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 <div class="sm:col-span-2">
-                    <x-admin.input name="name" label="Venue name" icon="map-pin" :value="$value('name')" x-model="name" required maxlength="255" placeholder="e.g. Pickledome" />
+                    <x-admin.input name="name" label="Venue name" icon="map-pin" :value="$value('name')" x-model="name" required maxlength="255" placeholder="The venue’s name as it uses it" />
                     <label class="mt-2 flex items-center gap-2 text-sm text-muted">
                         <input type="hidden" name="name_needs_confirming" value="0">
                         <input type="checkbox" name="name_needs_confirming" value="1" @checked($value('name_needs_confirming')) class="rounded border-line-strong accent-amber-500">

@@ -30,7 +30,7 @@
     </fieldset>
 
     <x-admin.input name="topic" label="Title or keyword" :value="old('topic', $brief['topic'] ?? '')" required maxlength="200"
-        placeholder="For example: Pickleball serving rules: everything you need to know" :hint="$ai.' writes the final headline from this.'" />
+        placeholder="The working title, or the question the article answers" :hint="$ai.' writes the final headline from this.'" />
 
     <div class="grid gap-3 sm:grid-cols-2">
         <x-admin.input name="primary_keyword" label="Primary keyword" :value="old('primary_keyword', $brief['primary_keyword'] ?? '')" maxlength="150" optional placeholder="pickleball serving rules" />
@@ -66,7 +66,7 @@
     <div>
         <label for="instructions" class="mb-1.5 block text-sm font-semibold">2. Tell {{ $ai }} what you want</label>
         <textarea id="instructions" name="instructions" x-ref="instructions" rows="5" maxlength="3000" class="field h-auto w-full py-2"
-            placeholder="Who it’s for, the angle, what to cover or leave out. For example: the complete guide to serving rules for Australian club players, with a table of common faults.">{{ old('instructions', $brief['instructions'] ?? '') }}</textarea>
+            placeholder="Who it’s for, the angle, what to cover or leave out, and any tables or checklists it needs.">{{ old('instructions', $brief['instructions'] ?? '') }}</textarea>
         <p class="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs">
             <span class="text-muted">Quick adds:</span>
             @foreach ($quickAdds as $label => $text)

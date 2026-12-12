@@ -53,7 +53,7 @@
                     <div class="hidden" aria-hidden="true"><label>Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
                     <div class="flex flex-col gap-1.5 sm:col-span-2">
                         <label for="details" class="font-bold">Where is the court, and what’s there?</label>
-                        <textarea id="details" name="details" rows="3" required class="site-field min-h-28 py-3" placeholder="For example: 2 outdoor courts with lines at Smith Reserve, Banksia Street">{{ old('details') }}</textarea>
+                        <textarea id="details" name="details" rows="3" required class="site-field min-h-28 py-3" placeholder="How many courts, indoor or outdoor, the park or hall, and the street">{{ old('details') }}</textarea>
                         @error('details') <p class="font-bold text-[#b42318]">{{ $message }}</p> @enderror
                     </div>
                     <div class="flex flex-col gap-1.5">

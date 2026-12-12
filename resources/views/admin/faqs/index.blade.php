@@ -13,7 +13,7 @@
                 <label for="faq-search" class="sr-only">Search FAQs</label>
                 <input id="faq-search" type="search" name="q" value="{{ $search }}" placeholder="Search questions and answers" class="field min-w-0 flex-[1_1_220px]">
                 <label for="faq-on" class="sr-only">Shown on</label>
-                <input id="faq-on" name="on" value="{{ $on }}" list="faq-pages" placeholder="Shown on, e.g. play/vic" class="field min-w-0 flex-[1_1_180px] font-mono text-xs">
+                <input id="faq-on" name="on" value="{{ $on }}" list="faq-pages" placeholder="Shown on a page, like play/vic" class="field min-w-0 flex-[1_1_180px] font-mono text-xs">
                 <datalist id="faq-pages">
                     @foreach ($suggestions as $address => $name) <option value="{{ $address }}">{{ $name }}</option> @endforeach
                 </datalist>

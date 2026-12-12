@@ -10,7 +10,7 @@
 @endphp
 
 {{-- An iPad showing the court board. A picture of the idea, so screen readers get one line. --}}
-<figure class="rounded-[28px] bg-navy p-3 shadow-[0_20px_48px_rgb(15_27_45/0.25)] sm:p-4" role="img" aria-label="Example: a club night court board on an iPad, with scores for each court">
+<figure class="rounded-[28px] bg-navy p-3 shadow-[0_20px_48px_rgb(15_27_45/0.25)] sm:p-4" role="img" aria-label="A club night court board on an iPad, with scores for each court">
     <div class="rounded-[18px] bg-surface p-4 sm:p-5" aria-hidden="true">
         <div class="flex flex-wrap items-center justify-between gap-2">
             <b class="font-display text-xl leading-6 sm:text-[22px]">Tuesday social · Court board</b>

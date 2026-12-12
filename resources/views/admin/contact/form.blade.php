@@ -98,7 +98,7 @@
                 <p class="text-sm text-muted">Each message is emailed here straight away. Separate addresses with commas.</p>
                 <form method="POST" action="{{ route('admin.contact.recipients') }}" class="mt-3 space-y-2">
                     @csrf @method('PUT')
-                    <input name="recipients" value="{{ old('recipients', $recipients) }}" @disabled(! $canEdit) placeholder="{{ $fallback ?: 'team@example.com' }}" class="field w-full" aria-label="Email addresses">
+                    <input name="recipients" value="{{ old('recipients', $recipients) }}" @disabled(! $canEdit) placeholder="{{ $fallback ?: 'Email addresses, separated by commas' }}" class="field w-full" aria-label="Email addresses">
                     @error('recipients.*') <p class="text-xs font-bold text-[#b42318]">{{ $message }}</p> @enderror
                     <p class="text-xs text-muted">Left blank, messages go to the site’s “from” address{{ $fallback ? " ({$fallback})" : '' }}.</p>
                     @if ($canEdit) <button class="btn-gold">Save</button> @endif
@@ -120,7 +120,7 @@
                         <x-admin.field-select name="mail_mailer" label="Sending" :options="['smtp' => 'Send real email (SMTP)', 'log' => 'Write to the log file only (testing)']" :selected="$mail['mail_mailer']" placeholder="Use .env setting" x-model="mailer" />
                         <div x-show="mailer === 'smtp'" class="space-y-3">
                             <div class="grid grid-cols-[minmax(0,1fr)_6rem] gap-2">
-                                <x-admin.input name="mail_host" label="Server" :value="old('mail_host', $mail['mail_host'])" placeholder="smtp.example.com" />
+                                <x-admin.input name="mail_host" label="Server" :value="old('mail_host', $mail['mail_host'])" placeholder="Your mail provider’s SMTP server" />
                                 <x-admin.input name="mail_port" label="Port" type="number" :value="old('mail_port', $mail['mail_port'])" placeholder="587" />
                             </div>
                             <x-admin.field-select name="mail_scheme" label="Security" :options="['smtp' => 'STARTTLS (usually port 587)', 'smtps' => 'SSL/TLS (usually port 465)']" :selected="$mail['mail_scheme']" placeholder="Automatic (SSL on 465, otherwise STARTTLS)" />

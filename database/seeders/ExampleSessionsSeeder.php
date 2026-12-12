@@ -25,7 +25,8 @@ use Illuminate\Database\Seeder;
  */
 class ExampleSessionsSeeder extends Seeder
 {
-    private const NOTE = 'EXAMPLE added 27 Nov 2026 to preview the venue page design. Not Coasties’ real timetable: replace or delete.';
+    /** Staff only (admin session page). The public notes stay empty so players never see it. */
+    private const STAFF_NOTE = 'Preview timetable, not Coasties’ real one: replace or delete';
 
     /** [club ID, club slug, venue ID, venue slug] */
     private const PLACE = ['C0029', 'coasties-pickleball-club', 'V0108', 'kariong-tennis-courts'];
@@ -75,7 +76,8 @@ class ExampleSessionsSeeder extends Seeder
                 'capacity' => $places,
                 'members_only' => false,
                 'frequency' => 'weekly',
-                'notes' => self::NOTE,
+                'notes' => null,
+                'checked_by' => self::STAFF_NOTE,
                 'is_active' => true,
             ])->save();
         }

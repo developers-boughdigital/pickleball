@@ -45,7 +45,7 @@
             <h2 class="mb-3 font-display text-lg leading-6 font-bold">Paddle</h2>
             <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 <x-admin.field-select name="brand_id" label="Brand" :options="$brands" :selected="$value('brand_id')" placeholder="Choose" required />
-                <x-admin.input name="name" label="Name (without the brand)" :value="$value('name')" x-model="name" required maxlength="120" placeholder="e.g. Quartz" />
+                <x-admin.input name="name" label="Name (without the brand)" :value="$value('name')" x-model="name" required maxlength="120" placeholder="The model name only" />
                 <x-admin.input name="slug" label="Web address" :value="$value('slug')" maxlength="140" class="font-mono" :hint="$editing ? 'Changing it breaks old links.' : 'Leave blank to make one from the name.'" optional />
                 <div>
                     <x-admin.field-select name="status" label="Status" :options="Paddle::STATUSES" :selected="$value('status')" :placeholder="false" :disabled="! $canPublish" />

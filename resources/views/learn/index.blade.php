@@ -98,21 +98,36 @@
 
             <x-block name="topics" label="Browse by topic">
             @if ($topics->isNotEmpty())
-                <section aria-labelledby="topics-h">
+                @php
+                    // The first eight show; "See more" opens the rest. They're all in the page, so search engines still see every link.
+                    $shownTopics = 8;
+                    $moreTopics = max(0, $topics->count() - $shownTopics);
+                @endphp
+                <section aria-labelledby="topics-h" x-data="showMore">
                     <h2 id="topics-h" class="font-display text-[30px] leading-9 font-bold sm:text-[40px] sm:leading-[46px]">{{ page_text('learn.topics_title') }}</h2>
                     {{-- Two a row on phones, names only, so sixteen topics don't make a long scroll. --}}
-                    <ul class="mt-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
+                    <ul id="topic-list" x-ref="list" class="mt-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
                         @foreach ($topics as $topic)
-                            <li>
+                            {{-- The rest open with "See more"; resources/js/show-more.js animates them and the list's height. --}}
+                            <li @if ($loop->index >= $shownTopics) data-more x-show="open" x-cloak @endif>
                                 <a href="{{ $topic->url() }}" class="site-card flex h-full flex-col gap-1 p-4 text-navy sm:p-5 no-underline ring-court transition hover:ring-2">
                                     <span class="font-display text-lg leading-6 font-semibold sm:text-[22px] sm:leading-7">{{ $topic->name }}</span>
                                     @if ($topic->description)
-                                        <span class="line-clamp-2 hidden text-muted sm:block">{{ $topic->description }}</span>
+                                        {{-- The clamp sits inside: sm:block on the same element would undo it. --}}
+                                        <span class="hidden text-muted sm:block"><span class="line-clamp-2">{{ $topic->description }}</span></span>
                                     @endif
                                 </a>
                             </li>
                         @endforeach
                     </ul>
+                    @if ($moreTopics)
+                        <div class="mt-6 flex justify-center">
+                            <button type="button" @click="toggle()" :aria-expanded="open" aria-controls="topic-list" class="site-btn-outline min-h-12 px-6">
+                                <span x-text="open ? @js(page_text('learn.topics_less')) : @js(str_replace('{count}', $moreTopics, page_text('learn.topics_more')))">{{ str_replace('{count}', $moreTopics, page_text('learn.topics_more')) }}</span>
+                                <span class="transition-transform duration-300 motion-reduce:transition-none" :class="open && 'rotate-180'"><x-icon name="chevron-down" class="size-4" /></span>
+                            </button>
+                        </div>
+                    @endif
                 </section>
             @endif
             </x-block>

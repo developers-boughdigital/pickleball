@@ -45,7 +45,7 @@
                             You’re signed in as <strong>{{ auth()->user()->email }}</strong>.
                         </p>
                         <textarea id="evidence" name="evidence" rows="4" required maxlength="2000" aria-describedby="evidence-help" class="site-field min-h-32 py-3"
-                            placeholder="For example: I’m the secretary, listed at {{ $listing->website ?: 'our-club.org.au/committee' }}. You can reach me at secretary@…">{{ old('evidence') }}</textarea>
+                            placeholder="Your role, where it’s listed (a committee page or club email address), and how we can reach you">{{ old('evidence') }}</textarea>
                         @error('evidence') <p class="font-bold text-[#b42318]">{{ $message }}</p> @enderror
                     </div>
 

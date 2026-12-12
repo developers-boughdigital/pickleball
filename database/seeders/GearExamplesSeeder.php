@@ -12,7 +12,7 @@ use Illuminate\Database\Seeder;
  * The example paddles, shops and guide from design/gear, so the gear pages have something
  * to show while the real catalogue is entered. Everything is saved as a DRAFT: the specs,
  * prices and shop links are the design's sample values and must be checked before anyone
- * publishes them. Links point at example.com for the same reason.
+ * publishes them. Links go to each shop’s paddle range for the same reason.
  *
  * Not part of DatabaseSeeder. Run it on purpose:
  *   php artisan db:seed --class=GearExamplesSeeder
@@ -31,12 +31,13 @@ class GearExamplesSeeder extends Seeder
             'Head' => ['origin' => 'Austria', 'is_australian' => false],
         ])->map(fn (array $data, string $name) => PaddleBrand::firstOrCreate(['name' => $name], $data));
 
+        // Real Australian shops. Each "Buy" link goes to the shop's own paddle range.
         $shops = collect([
-            'JOOLA Australia' => ['brand_id' => $brands['JOOLA']->id, 'location' => 'NSW'],
-            'Six Zero' => ['brand_id' => $brands['Six Zero']->id, 'location' => 'Sunshine Coast'],
-            'MyPickleball' => ['promo_code' => 'DINK10', 'promo_text' => '10% off'],
-            'TennisGear' => [],
-            'Pickleball Superstore' => [],
+            'JOOLA Australia' => ['brand_id' => $brands['JOOLA']->id, 'location' => 'NSW', 'website' => 'https://joola.com.au/collections/pickleball-paddles'],
+            'Six Zero' => ['brand_id' => $brands['Six Zero']->id, 'location' => 'Sunshine Coast', 'website' => 'https://sixzeropickleball.com'],
+            'MyPickleball' => ['promo_code' => 'DINK10', 'promo_text' => '10% off', 'website' => 'https://mypickleball.com.au'],
+            'TennisGear' => ['website' => 'https://tennisgear.com.au/collections/pickleball-paddles'],
+            'Tennis Warehouse' => ['website' => 'https://tenniswarehouse.com.au/racquets/pickleball-paddles.html'],
         ])->map(fn (array $data, string $name) => PaddleShop::firstOrCreate(['name' => $name], $data));
 
         $paddles = collect($this->paddles())->map(function (array $data) use ($brands, $shops) {
@@ -55,7 +56,7 @@ class GearExamplesSeeder extends Seeder
                 $paddle->prices()->create([
                     'shop_id' => $shops[$shop]->id,
                     'price_cents' => (int) round($dollars * 100),
-                    'url' => 'https://example.com/'.$shops[$shop]->slug.'/'.$paddle->slug,
+                    'url' => $shops[$shop]->website,
                     'in_stock' => $inStock,
                     'on_sale' => $onSale,
                     'checked_at' => '2026-11-19',
@@ -106,7 +107,7 @@ class GearExamplesSeeder extends Seeder
                 'review' => "Most people buy their first proper paddle after a few months of social play. The starter paddle starts to feel clunky, the ball flies off it, and the better players at the club all seem to have something with a matte carbon face. The Quartz is built for that moment.\n\nIt pairs a raw T300 carbon face with a 15 mm polypropylene honeycomb core. That is a middle-of-the-road core: thick enough to soak up pace when someone speeds the ball at you, thin enough that a short punch volley still has some life. At 224 g with a swing weight of 108, it moves quickly in front of your body, which is where most club doubles points are won.",
                 'who_uses' => 'You’ll mostly see it in the hands of players who have been playing for six months to two years, rated somewhere around 2.5 to 3.4. Lots of them came from tennis or squash and like a paddle that reacts quickly. It’s also common with older players who want something light that won’t tire the arm over a two-hour social session.',
                 'faqs' => [['question' => 'Is the Quartz good for a complete beginner?', 'answer' => 'Yes, if you’ve played a few sessions and know you’ll stick with it. If you’re still trying the sport, a fibreglass paddle under $70 is fine.']],
-                'prices' => ['TennisGear' => [79.99, true, true], 'Six Zero' => [99.99, true, false], 'MyPickleball' => [99.99, true, false], 'Pickleball Superstore' => [99.99, true, false]],
+                'prices' => ['TennisGear' => [79.99, true, true], 'Six Zero' => [99.99, true, false], 'MyPickleball' => [99.99, true, false], 'Tennis Warehouse' => [99.99, true, false]],
             ],
             [
                 'brand' => 'JOOLA', 'name' => 'Graf Edge 16mm', ...$joolaHybrid,

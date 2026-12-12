@@ -27,13 +27,13 @@
         'Where you coach' => [
             'suburb' => ['Home suburb', 'text', null, false],
             'state' => ['State', Coach::STATES, null, false],
-            'areas' => ['Suburbs or areas you cover', 'text', 'For example: Caulfield, Mentone, Cheltenham', true],
+            'areas' => ['Suburbs or areas you cover', 'text', 'Suburbs, separated by commas', true],
         ],
         'Your coaching' => [
             'accreditation' => ['Accreditation', Coach::ACCREDITATIONS, null, false],
             'accreditation_expiry' => ['Accreditation expiry', 'date', null, false],
-            'lesson_types' => ['Lessons you offer', 'text', 'For example: private (1:1), small group, junior program', true],
-            'specialties' => ['What you’re known for', 'textarea', 'For example: third shot drops, doubles strategy, getting beginners rallying', true],
+            'lesson_types' => ['Lessons you offer', 'text', 'Private, small group, junior programs, clinics', true],
+            'specialties' => ['What you’re known for', 'textarea', 'The shots, skills or players you help most', true],
             'rate' => ['Private lessons from ($ an hour)', 'money', null, false],
             'group_rate' => ['Group sessions ($ a player)', 'money', null, false],
             'bio' => ['About you as a coach', 'textarea', '40 to 80 words works best. Your experience, who you coach and how.', true],

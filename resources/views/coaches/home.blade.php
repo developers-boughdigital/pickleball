@@ -43,7 +43,7 @@
             </div>
 
             {{-- What a profile looks like. A picture of the idea, so screen readers get one line. --}}
-            <figure class="rounded-[24px] bg-white p-5 text-navy shadow-[0_20px_48px_rgb(15_27_45/0.30)] sm:p-6" role="img" aria-label="Example coach profile card with accreditation, levels and price">
+            <figure class="rounded-[24px] bg-white p-5 text-navy shadow-[0_20px_48px_rgb(15_27_45/0.30)] sm:p-6" role="img" aria-label="A coach profile card with accreditation, levels and price">
                 <div class="flex items-center gap-4" aria-hidden="true">
                     <span class="grid size-16 shrink-0 place-items-center rounded-full bg-court-soft font-display text-2xl font-bold text-court ring-4 ring-ball">YN</span>
                     <div class="min-w-0">

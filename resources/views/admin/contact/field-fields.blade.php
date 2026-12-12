@@ -10,7 +10,7 @@
 <div x-data="{ type: @js($v('type', 'text')) }" class="grid gap-3 sm:grid-cols-2">
     <div>
         <label for="{{ $key }}-label" class="mb-1 block text-sm font-bold text-navy">Label</label>
-        <input id="{{ $key }}-label" name="label" value="{{ $v('label') }}" required maxlength="120" placeholder="e.g. Phone number" class="field w-full">
+        <input id="{{ $key }}-label" name="label" value="{{ $v('label') }}" required maxlength="120" placeholder="What the field asks for" class="field w-full">
         @if ($err('label')) <p class="mt-1 text-xs font-bold text-[#b42318]">{{ $err('label') }}</p> @endif
     </div>
     <div>
@@ -27,7 +27,7 @@
         @if ($err('options')) <p class="mt-1 text-xs font-bold text-[#b42318]">{{ $err('options') }}</p> @endif
     </div>
     <div x-show="type !== 'checkbox'">
-        <label for="{{ $key }}-placeholder" class="mb-1 block text-sm font-bold text-navy"><span x-text="type === 'select' ? 'First line (before a choice)' : 'Example text in the box'">Example text in the box</span></label>
+        <label for="{{ $key }}-placeholder" class="mb-1 block text-sm font-bold text-navy"><span x-text="type === 'select' ? 'First line (before a choice)' : 'Hint text in the box'">Hint text in the box</span></label>
         <input id="{{ $key }}-placeholder" name="placeholder" value="{{ $v('placeholder') }}" maxlength="200" class="field w-full">
     </div>
     <div>

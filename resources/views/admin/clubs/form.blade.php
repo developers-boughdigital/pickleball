@@ -46,7 +46,7 @@
             <h2 class="mb-3 font-display text-lg leading-6 font-bold">Club</h2>
             <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 <div class="sm:col-span-2">
-                    <x-admin.input name="name" label="Club name" icon="users" :value="$value('name')" x-model="name" required maxlength="255" placeholder="e.g. Pickleball ACT" />
+                    <x-admin.input name="name" label="Club name" icon="users" :value="$value('name')" x-model="name" required maxlength="255" placeholder="The club’s name as it uses it" />
                 </div>
                 <x-admin.input name="ref" label="Ref" icon="tag" :value="$value('ref')" maxlength="20" class="font-mono" hint="Matches the directory import pack." />
                 <x-admin.input name="state_affiliation" label="State affiliation" :value="$value('state_affiliation')" maxlength="100" placeholder="Pickleball Victoria" />

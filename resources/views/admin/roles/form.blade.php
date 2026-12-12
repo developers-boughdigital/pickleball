@@ -31,7 +31,7 @@
                 x-model="name"
                 required
                 maxlength="60"
-                placeholder="e.g. Support"
+                placeholder="The role’s name"
                 :readonly="$role->isProtected()"
                 :hint="$role->isProtected() ? 'This role can’t be renamed.' : null"
                 :class="$role->isProtected() ? 'bg-surface text-muted' : ''"
@@ -43,7 +43,7 @@
                 :value="old('description', $role->description)"
                 optional
                 maxlength="255"
-                placeholder="e.g. Helps people with their accounts"
+                placeholder="What people in this role do"
             />
         </div>
 

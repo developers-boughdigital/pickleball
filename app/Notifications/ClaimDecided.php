@@ -33,7 +33,7 @@ class ClaimDecided extends Notification
             ->greeting("Hi {$notifiable->name},")
             ->line("We couldn’t approve your claim for {$listing->name}.")
             ->line('Reason: '.$this->claim->reject_reason)
-            ->line('If you can show us more, for example from a club email address or a committee page that lists you, you’re welcome to claim it again.')
+            ->line('If you can show us more, like a club email address or a committee page that lists you, you’re welcome to claim it again.')
             ->action('Back to the listing', $this->claim->kind() === 'club' ? route('explore.club', $listing) : route('explore.venue', $listing));
     }
 }

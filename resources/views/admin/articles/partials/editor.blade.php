@@ -370,7 +370,7 @@
                 <div class="mt-3 space-y-2">
                     <template x-for="(item, i) in sources" :key="i">
                         <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
-                            <input :name="`sources[${i}][title]`" x-model="item.title" maxlength="300" placeholder="Title, e.g. USA Pickleball rulebook 2026" class="field min-w-0 flex-1" :aria-label="`Source ${i + 1} title`">
+                            <input :name="`sources[${i}][title]`" x-model="item.title" maxlength="300" placeholder="Title of the source" class="field min-w-0 flex-1" :aria-label="`Source ${i + 1} title`">
                             <input :name="`sources[${i}][url]`" x-model="item.url" type="url" maxlength="500" placeholder="https://" class="field min-w-0 flex-1 font-mono text-xs" :aria-label="`Source ${i + 1} link`">
                             <button type="button" @click="remove('sources', i)" class="icon-btn-delete shrink-0" title="Remove" aria-label="Remove this source"><x-icon name="trash" class="size-4" /></button>
                         </div>

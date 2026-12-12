@@ -19,7 +19,7 @@ use Illuminate\Support\Carbon;
  *   give is filled in so the page isn't empty, and must be checked before real use.
  * - Ironbark, Saltbush, Southerly and Bluegum are made-up brands, so the finder has paddles
  *   at every level and budget. They are not real products.
- * - Shop links go to example.com.
+ * - Shop links go to each shop’s own paddle range, not the paddle itself.
  *
  * Local and staging only: it refuses to run in production.
  *   php artisan db:seed --class=GearDemoSeeder
@@ -38,23 +38,24 @@ class GearDemoSeeder extends Seeder
         }
 
         $brands = collect([
-            'JOOLA' => ['origin' => 'USA', 'is_australian' => false, 'website' => 'https://example.com/joola'],
-            'Six Zero' => ['origin' => 'Australian brand, Sunshine Coast', 'is_australian' => true, 'website' => 'https://example.com/six-zero'],
+            'JOOLA' => ['origin' => 'USA', 'is_australian' => false, 'website' => 'https://joola.com.au'],
+            'Six Zero' => ['origin' => 'Australian brand, Sunshine Coast', 'is_australian' => true, 'website' => 'https://sixzeropickleball.com'],
             'Obelisk' => ['origin' => 'USA', 'is_australian' => false],
             'Head' => ['origin' => 'Austria', 'is_australian' => false],
             // Made up for testing.
-            'Ironbark' => ['origin' => 'Australian brand, Geelong (test data)', 'is_australian' => true],
-            'Saltbush' => ['origin' => 'Australian brand, Fremantle (test data)', 'is_australian' => true],
-            'Southerly' => ['origin' => 'New Zealand (test data)', 'is_australian' => false],
-            'Bluegum' => ['origin' => 'Australian brand, Hobart (test data)', 'is_australian' => true],
+            'Ironbark' => ['origin' => 'Australian brand, Geelong', 'is_australian' => true],
+            'Saltbush' => ['origin' => 'Australian brand, Fremantle', 'is_australian' => true],
+            'Southerly' => ['origin' => 'New Zealand', 'is_australian' => false],
+            'Bluegum' => ['origin' => 'Australian brand, Hobart', 'is_australian' => true],
         ])->map(fn (array $data, string $name) => tap(PaddleBrand::firstOrCreate(['name' => $name], $data))->update($data));
 
+        // Real Australian shops. Each "Buy" link goes to the shop's own paddle range.
         $shops = collect([
-            'JOOLA Australia' => ['brand_id' => $brands['JOOLA']->id, 'location' => 'NSW'],
-            'Six Zero' => ['brand_id' => $brands['Six Zero']->id, 'location' => 'Sunshine Coast'],
-            'MyPickleball' => ['location' => 'VIC', 'promo_code' => 'DINK10', 'promo_text' => '10% off'],
-            'TennisGear' => ['location' => 'VIC'],
-            'Pickleball Superstore' => ['location' => 'QLD'],
+            'JOOLA Australia' => ['brand_id' => $brands['JOOLA']->id, 'location' => 'NSW', 'website' => 'https://joola.com.au/collections/pickleball-paddles'],
+            'Six Zero' => ['brand_id' => $brands['Six Zero']->id, 'location' => 'Sunshine Coast', 'website' => 'https://sixzeropickleball.com'],
+            'MyPickleball' => ['location' => 'NSW', 'promo_code' => 'DINK10', 'promo_text' => '10% off', 'website' => 'https://mypickleball.com.au'],
+            'TennisGear' => ['location' => 'VIC', 'website' => 'https://tennisgear.com.au/collections/pickleball-paddles'],
+            'Tennis Warehouse' => ['website' => 'https://tenniswarehouse.com.au/racquets/pickleball-paddles.html'],
         ])->map(fn (array $data, string $name) => tap(PaddleShop::firstOrCreate(['name' => $name], $data))->update($data));
 
         $paddles = collect($this->paddles())->mapWithKeys(function (array $data) use ($brands, $shops) {
@@ -73,7 +74,7 @@ class GearDemoSeeder extends Seeder
             foreach ($prices as $shop => [$dollars, $inStock, $onSale]) {
                 $paddle->prices()->updateOrCreate(['shop_id' => $shops[$shop]->id], [
                     'price_cents' => (int) round($dollars * 100),
-                    'url' => 'https://example.com/'.$shops[$shop]->slug.'/'.$paddle->slug,
+                    'url' => $shops[$shop]->website,
                     'in_stock' => $inStock,
                     'on_sale' => $onSale,
                     'checked_at' => self::CHECKED,
@@ -161,7 +162,7 @@ class GearDemoSeeder extends Seeder
                 'review' => "Most people buy their first proper paddle after a few months of social play. The starter paddle starts to feel clunky, the ball flies off it, and the better players at the club all seem to have something with a matte carbon face. The Quartz is built for that moment.\n\nIt pairs a raw T300 carbon face with a 15 mm polypropylene honeycomb core. That is a middle-of-the-road core: thick enough to soak up pace when someone speeds the ball at you, thin enough that a short punch volley still has some life. At 224 g with a swing weight of 108, it moves quickly in front of your body, which is where most club doubles points are won.\n\nThe widebody shape is the other reason it suits newer players. The sweet spot runs almost to the edge, so a ball you catch off-centre still goes roughly where you meant it to. The trade-off is reach and power: drives from the baseline need a full swing, and players who like to put the ball away will want something longer and heavier.\n\nFor the price, it’s hard to fault. You’re getting a textured carbon face and real hand speed for less than most shops charge for a fibreglass paddle with a famous name on it.",
                 'who_uses' => 'You’ll mostly see it in the hands of players who have been playing for six months to two years, rated somewhere around 2.5 to 3.4. Lots of them came from tennis or squash and like a paddle that reacts quickly. It’s also common with older players who want something light that won’t tire the arm over a two-hour social session.',
                 'faqs' => [['question' => 'Is the Quartz good for a complete beginner?', 'answer' => 'Yes, if you’ve played a few sessions and know you’ll stick with it. If you’re still trying the sport, a fibreglass paddle under $70 is fine.']],
-                'prices' => ['TennisGear' => [79.99, true, true], 'Six Zero' => [99.99, true, false], 'MyPickleball' => [99.99, true, false], 'Pickleball Superstore' => [99.99, true, false]],
+                'prices' => ['TennisGear' => [79.99, true, true], 'Six Zero' => [99.99, true, false], 'MyPickleball' => [99.99, true, false], 'Tennis Warehouse' => [99.99, true, false]],
                 'questions' => [
                     ['Does it come with a cover?', 'No. Six Zero sells covers separately, and most shops will add one for about $15.'],
                     ['Is it allowed in Pickleball Australia tournaments?', 'Yes. It’s USA Pickleball approved, which is what Pickleball Australia events go by.'],
@@ -229,7 +230,7 @@ class GearDemoSeeder extends Seeder
                 'look_elsewhere' => ['You want quick hands at the net', 'You want lots of spin'],
                 'review' => "Head know what tennis players like, and the Radical Pro feels like a short racquet. The weight sits a little towards the head, so drives come through solid and stable, and the fibreglass face adds a bit of pop.\n\nThe cost is speed at the net and spin. In a fast hands battle it’s a touch slow, and the face doesn’t grab the ball like raw carbon. For a baseline player in their first year, though, it’s a dependable paddle.",
                 'who_uses' => 'Former tennis players in their first year of pickleball, often playing at tennis clubs that have added pickleball lines.',
-                'prices' => ['TennisGear' => [78.75, true, false], 'Pickleball Superstore' => [84.95, true, false]],
+                'prices' => ['TennisGear' => [78.75, true, false], 'Tennis Warehouse' => [84.95, true, false]],
             ],
 
             // Made-up paddles for testing.
@@ -247,7 +248,7 @@ class GearDemoSeeder extends Seeder
                 'review' => "The Drift is about as easy as a paddle gets. At 208 g it’s light in the hand, the widebody face is enormous, and the thick core takes the sting out of hard balls.\n\nThat makes it a great paddle for your first months, or for anyone coming back from an elbow or wrist injury. You’ll outgrow it once you start working on spin and put-aways, but by then it will have done its job.",
                 'who_uses' => 'Brand-new players, older players returning to sport, and plenty of people managing tennis elbow.',
                 'faqs' => [['question' => 'Is the Drift too light for a man?', 'answer' => 'Weight is about your arm, not who you are. If you like a heavier feel, add lead tape at three and nine o’clock.']],
-                'prices' => ['MyPickleball' => [89.00, true, false], 'Pickleball Superstore' => [94.00, true, false]],
+                'prices' => ['MyPickleball' => [89.00, true, false], 'Tennis Warehouse' => [94.00, true, false]],
                 'reviews' => [['new', 'months', 'TAS', 5, 'My physio suggested something lighter for my elbow. No pain since I switched to the Drift and I’m hitting more balls in.', 2]],
             ],
             [
@@ -263,7 +264,7 @@ class GearDemoSeeder extends Seeder
                 'look_elsewhere' => ['You play three or more times a week', 'You want soft touch'],
                 'review' => "The Wattle does what a first paddle should: it’s cheap, it’s light, and it forgives a lot. The 13 mm core gives it plenty of pop, which helps new players get the ball over the net.\n\nThat same pop works against you at the kitchen, where dinks tend to sit up. Play for a few months, and when that starts to annoy you, it’s time for a 16 mm paddle.",
                 'who_uses' => 'People in their first few weeks, and clubs buying a set of loan paddles for come-and-try days.',
-                'prices' => ['Pickleball Superstore' => [59.95, true, true], 'MyPickleball' => [64.95, true, false]],
+                'prices' => ['Tennis Warehouse' => [59.95, true, true], 'MyPickleball' => [64.95, true, false]],
             ],
             [
                 'brand_name' => 'Ironbark', 'name' => 'Sprout', 'levels' => ['beginner', 'intermediate'], 'summary' => 'An all-rounder to grow into',
@@ -293,7 +294,7 @@ class GearDemoSeeder extends Seeder
                 'look_elsewhere' => ['You drive a lot from the baseline'],
                 'review' => "At 204 g with a swing weight under 100, the Splinter Lite is the quickest paddle we’ve scored in this price range. In a fast exchange at the net it feels like it’s already there.\n\nThe flip side is stability: a hard drive into the edge can twist it in your hand, and you’ll supply all the power yourself.",
                 'who_uses' => 'Doubles players who like to stand at the kitchen line and take the ball early.',
-                'prices' => ['Pickleball Superstore' => [139.00, true, false]],
+                'prices' => ['Tennis Warehouse' => [139.00, true, false]],
             ],
             [
                 'brand_name' => 'Saltbush', 'name' => 'Tide Pro', 'levels' => ['intermediate', 'advanced'], 'summary' => 'Control first, with a forgiving face',
@@ -308,7 +309,7 @@ class GearDemoSeeder extends Seeder
                 'look_elsewhere' => ['You want to end points with drives'],
                 'review' => "The Tide Pro is a control paddle through and through. Resets from the middle of the court drop like they’re meant to, and the widebody face keeps blocks stable even when you’re late.\n\nIt asks you to finish points with placement rather than pace.",
                 'who_uses' => 'Intermediate doubles players who have learnt the soft game and want a paddle that rewards it.',
-                'prices' => ['MyPickleball' => [169.00, true, true], 'Pickleball Superstore' => [189.00, true, false]],
+                'prices' => ['MyPickleball' => [169.00, true, true], 'Tennis Warehouse' => [189.00, true, false]],
             ],
             [
                 'brand_name' => 'Southerly', 'name' => 'Breeze', 'levels' => ['intermediate', 'advanced'], 'summary' => 'A true all-court paddle',
@@ -354,7 +355,7 @@ class GearDemoSeeder extends Seeder
                 'look_elsewhere' => ['You’re not yet 3.5', 'You have elbow trouble'],
                 'review' => "The Gale is built for one thing: hitting through people. A 13 mm core, foam edges and a heavy swing weight make drives and overheads come off with real pace.\n\nThat power comes at a cost in control, and it’s unforgiving off-centre. In the right hands, it’s a match-winner.",
                 'who_uses' => 'Advanced and open tournament players.',
-                'prices' => ['MyPickleball' => [299.00, true, false], 'Pickleball Superstore' => [319.00, true, false]],
+                'prices' => ['MyPickleball' => [299.00, true, false], 'Tennis Warehouse' => [319.00, true, false]],
             ],
             [
                 'brand_name' => 'Bluegum', 'name' => 'Ghost Gum', 'levels' => ['advanced', 'open'], 'summary' => 'Premium full-foam control and spin',

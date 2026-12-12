@@ -77,7 +77,7 @@
                     <li>Venues and clubs have their own search title and description on their edit form.</li>
                     <li>Every page carries structured data (schema.org) built from the directory: venues as sports locations, clubs as sports clubs, plus breadcrumbs and FAQs.</li>
                     <li>The sitemap lists every published listing and location page, and updates as soon as something is published or hidden.</li>
-                    <li>Drafts, hidden listings, filtered lists and the sample coach page are kept out of search.</li>
+                    <li>Drafts, hidden listings, filtered lists and empty lists are kept out of search.</li>
                 </ul>
             </section>
         </div>

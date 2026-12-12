@@ -10,7 +10,7 @@
 @endphp
 
 <x-admin.layout title="Article tags" :breadcrumb="['Articles', 'Tags']">
-    <x-admin.page-header title="Tags" subtitle="Tags don’t get their own pages. They pull articles onto other pages, for example suburb, venue and paddle pages. Tags can sit inside other tags.">
+    <x-admin.page-header title="Tags" subtitle="Tags don’t get their own pages. They pull articles onto other pages, like suburb, venue and paddle pages. Tags can sit inside other tags.">
         @if ($canEdit)
             <button type="button" class="btn-outline" @click="document.getElementById('merge-dialog').showModal()">Merge tags</button>
             <a href="{{ route('admin.articles.tags', ['group' => $group, 'new' => 1]) }}" class="btn-gold"><x-icon name="plus" class="size-4" /> New tag</a>

@@ -248,7 +248,7 @@
                         @csrf
                         <label for="question" class="font-bold">Ask a question about this paddle</label>
                         <div class="mt-2 flex flex-wrap gap-3">
-                            <input id="question" name="question" value="{{ old('question') }}" required minlength="8" maxlength="500" placeholder="e.g. Is the grip OK for small hands?" class="site-field min-h-12 flex-1 text-base">
+                            <input id="question" name="question" value="{{ old('question') }}" required minlength="8" maxlength="500" placeholder="Ask about the grip, weight, feel or sizing" class="site-field min-h-12 flex-1 text-base">
                             <button class="site-btn-outline min-h-12 border-court">Send</button>
                         </div>
                         @error('question') <p class="mt-1 text-[#b42318]">{{ $message }}</p> @enderror

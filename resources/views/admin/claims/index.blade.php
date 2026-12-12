@@ -89,7 +89,7 @@
                             @csrf
                             <label for="reason-{{ $claim->id }}" class="text-sm font-medium">Why? The claimant sees this in their email.</label>
                             <textarea id="reason-{{ $claim->id }}" name="reject_reason" x-ref="reason" rows="2" required maxlength="1000" class="field h-auto w-full py-2"
-                                placeholder="For example: We couldn’t match you to the club. Please claim again from your club email address."></textarea>
+                                placeholder="Why it was declined, and what would help if they claim again"></textarea>
                             <div class="flex gap-2">
                                 <button class="btn-outline text-red-600 hover:bg-red-50">Reject claim</button>
                                 <button type="button" class="btn-outline" @click="rejecting = false">Cancel</button>
