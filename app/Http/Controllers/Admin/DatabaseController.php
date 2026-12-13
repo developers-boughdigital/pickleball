@@ -148,6 +148,15 @@ class DatabaseController extends Controller
             ->values();
     }
 
+    /** Labels for seeders whose class names don't say what they add. */
+    private const SEEDER_LABELS = [
+        'DemoArticlesSeeder' => 'Starter articles and calendar',
+        'ExampleSessionsSeeder' => 'Coasties preview timetable',
+        'GearDemoSeeder' => 'Starter paddles and guide (not on the live site)',
+        'GearExamplesSeeder' => 'Paddles and shops from the design (drafts)',
+        'LearnDemoSeeder' => 'Starter Learn and video content (not on the live site)',
+    ];
+
     /**
      * Class name => readable label.
      *
@@ -156,7 +165,7 @@ class DatabaseController extends Controller
     private function seeders(): Collection
     {
         return collect(glob(database_path('seeders/*.php')))
-            ->mapWithKeys(fn (string $path) => [pathinfo($path, PATHINFO_FILENAME) => Str::headline(Str::beforeLast(pathinfo($path, PATHINFO_FILENAME), 'Seeder'))])
+            ->mapWithKeys(fn (string $path) => [pathinfo($path, PATHINFO_FILENAME) => self::SEEDER_LABELS[pathinfo($path, PATHINFO_FILENAME)] ?? Str::headline(Str::beforeLast(pathinfo($path, PATHINFO_FILENAME), 'Seeder'))])
             ->sortKeys();
     }
 

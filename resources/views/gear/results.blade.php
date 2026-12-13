@@ -149,7 +149,7 @@
         </div>
         <div class="rounded-2xl bg-gum-soft p-7">
             <h2 class="font-display text-[32px] leading-9 font-bold">Try before you buy{{ $state ? ' in '.Venue::STATE_NAMES[$state] : '' }}</h2>
-            <p class="mt-2 text-muted">Most clubs have demo paddles. Ask to hit with one at a social session first.</p>
+            <p class="mt-2 text-muted">Most clubs have spare paddles to try. Ask to hit with one at a social session first.</p>
             <a href="{{ route('explore.clubs', array_filter(['state' => $state])) }}" class="site-link mt-4 inline-block underline underline-offset-2">Find a club near you ›</a>
         </div>
     </section>

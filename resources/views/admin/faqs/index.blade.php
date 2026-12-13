@@ -7,7 +7,11 @@
 <x-admin.layout title="FAQs" :breadcrumb="['Content', 'FAQs']">
     <x-admin.page-header title="FAQs" subtitle="Questions and answers shown at the foot of the pages you choose. Google can show them in search results too." />
 
-    <div class="mt-4 grid grid-cols-1 gap-3 xl:grid-cols-[minmax(0,1fr)_24rem]">
+    @can('pages.view')
+        @include('admin.faqs.page-panel')
+    @endcan
+
+    <div class="mt-3 grid grid-cols-1 gap-3 xl:grid-cols-[minmax(0,1fr)_24rem]">
         <section class="card min-w-0 overflow-hidden">
             <form method="GET" action="{{ route('admin.faqs') }}" class="flex flex-wrap gap-2 p-4 pb-3">
                 <label for="faq-search" class="sr-only">Search FAQs</label>
@@ -53,6 +57,7 @@
                                     <span @class(['font-bold', 'text-muted' => ! $faq->published])>{{ $faq->question }}</span>
                                     @unless ($faq->published) <span class="badge-pending">Hidden</span> @endunless
                                     @if ($faq->isAutoFilled()) <span class="badge-muted" title="Words in {braces} are filled in by each page from the directory">Auto-filled</span> @endif
+                                    @if (isset(\App\Models\Faq::TOPICS[$faq->topic])) <span class="badge-success" title="Listed on the FAQs page under this topic">FAQs page: {{ \App\Models\Faq::topicName($faq->topic) }}</span> @endif
                                 </p>
                                 <p class="line-clamp-2 text-muted">{{ $faq->answer }}</p>
                                 <p class="flex flex-wrap gap-1.5 pt-0.5">
@@ -112,6 +117,7 @@
                 <h2 class="font-display text-lg leading-6 font-bold">How FAQs show</h2>
                 <ul class="mt-2 list-disc space-y-1.5 pl-4 text-muted">
                     <li>They appear under “Common questions” at the foot of each page they’re on, first one open.</li>
+                    <li>Give one a topic to list it on the FAQs page (/learn/faqs) under that topic as well. Its own text and the topic names are in the FAQs page panel above.</li>
                     <li>On Find play pages they show under “Questions about pickleball in …”.</li>
                     <li>Words in {braces}, like {place} or {venues}, are filled in by each Find play page from the directory, so one FAQ reads right on every state, city and suburb page. The add form lists them.</li>
                     <li>A question is left out on a page that has no data for one of its {braces}. Put a part in [square brackets] to drop just that part instead.</li>

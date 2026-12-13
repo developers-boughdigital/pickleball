@@ -174,7 +174,7 @@ class ContactController extends Controller
         ActivityLog::record('settings.mail', 'Changed how the site sends email', changes: collect($put)->except('mail_password')
             ->map(fn ($value) => ['from' => null, 'to' => $value])->all() ?: null);
 
-        return redirect()->to(route('admin.contact.form').'#mail')->with('status', 'Email settings saved. Send a test email to check them.');
+        return redirect()->to(route('admin.contact.form').'#mail')->with('status', 'Email settings saved. Send a check email to make sure they work.');
     }
 
     /** Sends a short email to whoever pressed the button, with the settings in use now. */
@@ -185,15 +185,15 @@ class ContactController extends Controller
 
         try {
             Mail::raw("This is a test from {$request->getHost()}. If you can read it, the site can send email.", function ($mail) use ($request) {
-                $mail->to($request->user()->email)->subject('Test email from '.config('app.name'));
+                $mail->to($request->user()->email)->subject('Email settings check from '.config('app.name'));
             });
         } catch (Throwable $e) {
-            return redirect()->to(route('admin.contact.form').'#mail')->with('error', 'The test email didn’t send: '.Str::limit($e->getMessage(), 300));
+            return redirect()->to(route('admin.contact.form').'#mail')->with('error', 'The check email didn’t send: '.Str::limit($e->getMessage(), 300));
         }
 
         return redirect()->to(route('admin.contact.form').'#mail')->with('status', config('mail.default') === 'log'
             ? 'Test written to the log file only. Choose “Send real email (SMTP)” to send it for real.'
-            : "Test email sent to {$request->user()->email}. Check your inbox (and spam).");
+            : "Check email sent to {$request->user()->email}. Check your inbox (and spam).");
     }
 
     private function fieldData(Request $request, string $bag): array

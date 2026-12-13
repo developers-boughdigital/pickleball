@@ -149,7 +149,7 @@
                     <h2 class="font-display text-lg leading-6 font-bold">AI for writing articles</h2>
                     <span class="{{ $aiOn ? 'badge-success' : 'badge-muted' }}">{{ $aiOn ? 'Connected: '.\App\Support\Articles\Ai::name() : 'Not connected' }}</span>
                 </div>
-                <p class="mb-3 text-xs text-muted">Articles › New article asks this AI for a first draft. Pick a provider, paste its API key, press Test, then pick a model. Switch any time; each provider keeps its own key.</p>
+                <p class="mb-3 text-xs text-muted">Articles › New article asks this AI for a first draft. Pick a provider, paste its API key, press Check connection, then pick a model. Switch any time; each provider keeps its own key.</p>
 
                 <div class="grid gap-3 sm:grid-cols-2">
                     <div>
@@ -185,15 +185,15 @@
 
                     <div>
                         <label for="ai_model" class="mb-1 block text-sm font-medium">Model</label>
-                        <input id="ai_model" name="ai_model" x-model="model" list="ai-models" maxlength="150" class="field w-full font-mono text-xs" :placeholder="info.model || 'Press Test to list the models'">
+                        <input id="ai_model" name="ai_model" x-model="model" list="ai-models" maxlength="150" class="field w-full font-mono text-xs" :placeholder="info.model || 'Press Check connection to list the models'">
                         <datalist id="ai-models"><template x-for="name in models" :key="name"><option :value="name"></option></template></datalist>
-                        <p class="mt-1 text-xs text-muted" x-show="provider === 'openrouter'">Free models end in “:free”; they’re listed first after a test.</p>
+                        <p class="mt-1 text-xs text-muted" x-show="provider === 'openrouter'">Free models end in “:free”; they’re listed first after a check.</p>
                         @error('ai_model') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
                     </div>
 
                     <div class="flex flex-wrap items-end gap-2">
                         <button type="button" class="btn-outline" @click="test()" :disabled="testing">
-                            <x-icon name="check" class="size-4" /> <span x-text="testing ? 'Testing…' : 'Test connection'">Test connection</span>
+                            <x-icon name="check" class="size-4" /> <span x-text="testing ? 'Checking…' : 'Check connection'">Check connection</span>
                         </button>
                         <p class="w-full text-xs" x-show="result" x-cloak :class="ok ? 'text-emerald-700' : 'text-red-600'" x-text="result"></p>
                     </div>

@@ -185,7 +185,7 @@
                     <button type="button" @click="back()" class="btn-outline h-9">Back</button>
                     <div class="flex flex-wrap gap-3">
                         <button type="button" @click="$el.form.reportValidity() && checkDatabase()" :disabled="busy" class="btn-outline h-9 disabled:opacity-60">
-                            Test connection
+                            Check connection
                         </button>
                         <button :disabled="busy" class="btn-gold h-9 px-4 disabled:opacity-60">
                             <span x-text="busy ? 'Checking…' : 'Continue'"></span>

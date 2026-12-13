@@ -129,7 +129,7 @@ class PageText extends Model
                     'org_place' => ['Side box: where we are', 'Melbourne, Victoria'],
                     'org_email' => ['Side box: email address (leave empty to hide it)', ''],
                 ]],
-                'learn' => ['name' => 'Learn: Resource hub', 'path' => 'learn', 'note' => 'Topics come from Articles > Categories (with their descriptions). Questions at the foot are in Content > FAQs.', 'fields' => [
+                'learn' => ['name' => 'Learn: Resource hub', 'path' => 'learn', 'note' => 'Topics come from Articles > Categories (with their descriptions). The questions card opens the FAQs page.', 'fields' => [
                     'title' => ['Heading', 'Learn pickleball, the Australian way'],
                     'intro' => ['Intro', 'Guides, videos and rules for every level band, from your first come and try session to Open.', 'textarea'],
                     'search' => ['Search box hint', 'Search guides and videos'],
@@ -147,6 +147,19 @@ class PageText extends Model
                     'map_link' => ['Map card link text', 'Find somewhere to play'],
                     'faq_title' => ['Questions card heading', 'Quick answers'],
                     'faq_text' => ['Questions card text', 'The kitchen, scoring, level bands and how to list your club.', 'textarea'],
+                    'faq_link' => ['Questions card link text', 'See all the questions'],
+                ]],
+                'faqs' => ['name' => 'Learn: FAQs', 'path' => 'learn/faqs', 'note' => 'The questions are in Content > FAQs (give one a topic to list it here). This text can be changed there too.', 'fields' => [
+                    'title' => ['Heading', 'Frequently asked questions'],
+                    'intro' => ['Intro', 'Short answers first. Each one links to the full guide.', 'textarea'],
+                    'search' => ['Search box hint', 'Search the FAQs'],
+                    'more_title' => ['Heading for questions without a topic', 'More questions'],
+                    'empty' => ['Shown when a search finds nothing', 'No questions match that. Try fewer words, or ask us below.', 'textarea'],
+                    'help_title' => ['Help panel heading', 'Still stuck?'],
+                    'help_text' => ['Help panel text', 'Send us your question and we’ll get back to you.', 'textarea'],
+                    'help_button' => ['Help panel button', 'Contact us'],
+                    // The topics' keys are fixed (they're in each FAQ and the page's #links); their names aren't.
+                    ...collect(Faq::TOPICS)->mapWithKeys(fn (string $name, string $topic) => ["topic_{$topic}" => ["Topic name: {$name}", $name]])->all(),
                 ]],
                 'videos' => ['name' => 'Learn: Video hub', 'path' => 'learn/videos', 'note' => 'The videos themselves are in Videos.', 'fields' => [
                     'title' => ['Heading', 'Videos'],

@@ -2,8 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Models\Article;
 use App\Models\Club;
 use App\Models\Paddle;
+use App\Models\User;
 use App\Models\Venue;
 use Database\Seeders\GearDemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -73,7 +75,30 @@ class ExampleWordingTest extends TestCase
         foreach ($files as $file) {
             // Blade and PHP comments are for developers.
             $text = preg_replace(['~\{\{--.*?--\}\}~s', '~/\*.*?\*/~s', '~^\s*//.*$~m'], '', file_get_contents($file->getPathname()));
-            $this->assertDoesNotMatchRegularExpression('~for example|\be\.g\.|example\.com~i', $text, $file->getFilename());
+            $this->assertDoesNotMatchRegularExpression('~for example|\be\.g\.|example\.com|\bdemo\b|\bdummy\b|\blorem\b|test data~i', $text, $file->getFilename());
         }
+    }
+
+    public function test_starter_content_loses_demo_wording(): void
+    {
+        $author = User::factory()->create();
+        $article = Article::create(['title' => 'Pickleball scoring explained, with a worked example', 'calendar_id' => 'ED-901', 'author_id' => $author->id,
+            'excerpt' => 'What you need to know about pickleball scoring explained, with a worked example, in plain words.',
+            'featured_image' => 'uploads/articles/demo/demo-1.webp', 'featured_image_alt' => 'Pickleball scoring explained, with a worked example']);
+        // Someone's own article with the same title is left alone.
+        $own = Article::create(['title' => 'Pickleball scoring explained, with a worked example', 'author_id' => $author->id]);
+        DB::table('editorial_plans')->insert(['planned_for' => now()->toDateString(), 'topic' => 'Footwork patterns at the kitchen line', 'notes' => 'Demo', 'created_at' => now(), 'updated_at' => now()]);
+        $club = Club::create(['name' => 'Gold Coast Pickleball', 'state' => 'QLD', 'membership_notes' => 'On-site pro shop with 50+ demo paddles.']);
+
+        (require database_path('migrations/2026_12_13_110000_use_real_wording_for_starter_data.php'))->up();
+
+        $article->refresh();
+        $this->assertSame('Pickleball scoring explained, point by point', $article->title);
+        $this->assertSame('pickleball-scoring-explained-point-by-point', $article->slug);
+        $this->assertStringContainsString('scoring explained, point by point, in plain words', $article->excerpt);
+        $this->assertSame('uploads/articles/starter/court-1.webp', $article->featured_image);
+        $this->assertSame('Pickleball scoring explained, with a worked example', $own->fresh()->title);
+        $this->assertNull(DB::table('editorial_plans')->value('notes'));
+        $this->assertSame('On-site pro shop with 50+ paddles to try.', $club->fresh()->membership_notes);
     }
 }

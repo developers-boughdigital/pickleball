@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Article;
 use App\Models\ArticleCategory;
 use App\Models\Club;
+use App\Models\Faq;
 use App\Models\Venue;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -30,6 +31,19 @@ class LearnController extends Controller
             'guides' => Article::live()->text()->with('category.parent')->latest('published_at')->take(3)->get(),
             'videos' => Article::live()->videos()->with('category.parent')->latest('published_at')->take(3)->get(),
             'counts' => rescue(fn () => ['venues' => Venue::query()->visible()->count(), 'clubs' => Club::query()->visible()->count()], ['venues' => 0, 'clubs' => 0], report: false),
+        ]);
+    }
+
+    /** The FAQs page: the questions from Content > FAQs, by topic, with a search. */
+    public function faqs(Request $request): View
+    {
+        $search = trim((string) $request->string('q')->limit(80, '')) ?: null;
+
+        return view('learn.faqs', [
+            'search' => $search,
+            'groups' => Faq::forFaqPage($search),
+            // The topic list stays whole while searching, so it never jumps about.
+            'topics' => $search ? Faq::forFaqPage()->keys() : null,
         ]);
     }
 

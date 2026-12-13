@@ -54,14 +54,14 @@ class ResourceHubTest extends TestCase
     {
         $this->guide();
         $this->video();
-        Faq::create(['question' => 'What is the kitchen?', 'answer' => 'The non-volley zone.', 'pages' => ['learn'], 'published' => true, 'position' => 1]);
+        Faq::create(['question' => 'What is the kitchen?', 'answer' => 'The non-volley zone.', 'pages' => ['learn/faqs'], 'topic' => 'rules', 'published' => true, 'position' => 1]);
 
         $this->get('/learn')->assertOk()
             ->assertSee('Learn pickleball, the Australian way')
             ->assertSee('Browse by topic')->assertSee('Dinks, drives, third shots')
             ->assertSee('The kitchen rule, explained')
             ->assertSee('How to dink at the kitchen line')->assertSee('Technique · Beginner')
-            ->assertSee('Quick answers')->assertSee('What is the kitchen?');
+            ->assertSee('Quick answers')->assertSee('See all the questions')->assertDontSee('What is the kitchen?');
 
         // The wording is edited in Content > Pages.
         PageText::create(['page' => 'learn', 'key' => 'title', 'value' => 'Get better at pickleball']);

@@ -126,6 +126,7 @@ Route::post('reports', [ListingReportController::class, 'store'])->middleware('t
 // The Resource hub: the way in to the guides (below) and the Video hub. These come before the
 // old /learn/{slug} article links so "videos" isn't taken for an article.
 Route::get('learn', [LearnController::class, 'index'])->name('learn');
+Route::get('learn/faqs', [LearnController::class, 'faqs'])->name('learn.faqs');
 Route::controller(VideoController::class)->prefix('learn/videos')->name('videos')->group(function () {
     Route::get('/', 'index');
     Route::get('{slug}', 'show')->where('slug', '[a-z0-9-]+')->name('.show');

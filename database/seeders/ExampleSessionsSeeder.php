@@ -48,7 +48,7 @@ class ExampleSessionsSeeder extends Seeder
         $venue = Venue::where('ref', $venueRef)->first() ?? Venue::where('slug', $venueSlug)->first();
 
         if (! $club || ! $venue) {
-            $this->command?->error('Example sessions not added: '.(! $club ? "club {$clubRef} ({$clubSlug})" : "venue {$venueRef} ({$venueSlug})").' isn’t in the database. Import the clubs and venues first.');
+            $this->command?->error('Preview sessions not added: '.(! $club ? "club {$clubRef} ({$clubSlug})" : "venue {$venueRef} ({$venueSlug})").' isn’t in the database. Import the clubs and venues first.');
 
             return;
         }
@@ -82,6 +82,6 @@ class ExampleSessionsSeeder extends Seeder
             ])->save();
         }
 
-        $this->command?->info(count(self::SESSIONS)." example sessions for {$club->name} are on /explore/venues/{$venue->slug}. They’re test data: delete the EX- sessions before launch.");
+        $this->command?->info(count(self::SESSIONS)." preview sessions for {$club->name} are on /explore/venues/{$venue->slug}. Replace them with the club’s real times, or delete the EX- sessions, before launch.");
     }
 }

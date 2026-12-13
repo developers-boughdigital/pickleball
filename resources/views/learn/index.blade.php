@@ -1,14 +1,15 @@
 {{-- The Resource hub (/learn): the way in to the guides and the Video hub. Every heading and line is in
-     Content > Pages > "Learn: Resource hub"; the topics are the article categories; the questions are in Content > FAQs. --}}
+     Content > Pages > "Learn: Resource hub"; the topics are the article categories; the questions card opens the FAQs page (/learn/faqs). --}}
 @php
     $crumbs = [['Home', route('home')], ['Learn', route('learn')]];
     $title = page_text('learn.title');
-    $faqs = \App\Models\Faq::forPath(request()->path());
+    // The questions card shows once the FAQs page has questions.
+    $faqs = rescue(fn () => \App\Models\Faq::forFaqPage()->isNotEmpty(), false, report: false);
     $more = fn (string $label, string $url) => '<a href="'.e($url).'" class="site-link inline-flex shrink-0 items-center gap-1">'.e($label).' <span aria-hidden="true">›</span></a>';
 @endphp
 
 <x-site :title="$search ? 'Search: '.$search : $title" :description="page_text('learn.intro')" :canonical="route('learn')"
-    :noindex="(bool) $search" :breadcrumbs="$crumbs" :faqs-in-page="true">
+    :noindex="(bool) $search" :breadcrumbs="$crumbs">
 
     <x-block name="hero" label="Heading and search">
     <section class="border-b border-line bg-white" aria-labelledby="learn-h">
@@ -177,14 +178,10 @@
                         <span class="rounded-full bg-court-soft px-3 py-1 text-xs font-bold tracking-wide text-court-deep uppercase">FAQs</span>
                         <h2 class="font-display text-[28px] leading-9 font-bold">{{ page_text('learn.faq_title') }}</h2>
                         <p class="text-lg leading-7 text-muted">{{ page_text('learn.faq_text') }}</p>
-                        {!! $more('See the questions', '#questions-h') !!}
+                        {!! $more(page_text('learn.faq_link'), route('learn.faqs')) !!}
                     </div>
                 @endif
             </section>
-            </x-block>
-
-            <x-block name="questions" label="Questions">
-                <x-site.faq-cards title="Questions" class="scroll-mt-24" />
             </x-block>
         </div>
     @endif

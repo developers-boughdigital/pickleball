@@ -7,7 +7,6 @@ use App\Models\ArticleCategory;
 use App\Models\EditorialPlan;
 use App\Models\User;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
@@ -16,16 +15,16 @@ use Illuminate\Support\Str;
 /**
  * Demo articles for trying the University pages, the studio list and the calendar.
  * Run with `php artisan articles:demo`, take out with `php artisan articles:demo --remove`.
- * Demo rows are the ones with calendar IDs ED-900 and up, and plans noted "Demo".
+ * Its rows are the ones with calendar IDs ED-900 and up, and the plans in PLANS (no article yet).
  */
 class DemoArticlesSeeder extends Seeder
 {
-    private const IMAGES = 'uploads/articles/demo';
+    private const IMAGES = 'uploads/articles/starter';
 
     /** [title, category slug, level, format] */
     private const ARTICLES = [
         ['How to serve in pickleball: the rules and three serves to learn first', 'rules-and-scoring', 'new', 'Guide'],
-        ['Pickleball scoring explained, with a worked example', 'rules-and-scoring', 'new', 'Explainer'],
+        ['Pickleball scoring explained, point by point', 'rules-and-scoring', 'new', 'Explainer'],
         ['The kitchen rule: what you can and can\'t do near the net', 'rules-and-scoring', 'beginner', 'Explainer'],
         ['Faults new players make without knowing it', 'rules-and-scoring', 'beginner', 'Guide'],
         ['Your first pickleball session: what to expect and what to bring', 'getting-started', 'new', 'Pillar guide'],
@@ -165,7 +164,7 @@ class DemoArticlesSeeder extends Seeder
                     'topic' => $title,
                     'article_category_id' => $categories[$category] ?? null,
                     'article_id' => $article->id,
-                    'notes' => 'Demo',
+                    'notes' => null,
                     'created_by' => $author?->id,
                 ]);
             }
@@ -176,7 +175,7 @@ class DemoArticlesSeeder extends Seeder
                 'planned_for' => now()->addDays($days)->toDateString(),
                 'topic' => $topic,
                 'article_category_id' => $categories[$category] ?? null,
-                'notes' => 'Demo',
+                'notes' => null,
                 'created_by' => $author?->id,
             ]);
         }
@@ -186,7 +185,9 @@ class DemoArticlesSeeder extends Seeder
     {
         $ids = Article::withTrashed()->where('calendar_id', 'like', 'ED-9%')->pluck('id');
 
-        EditorialPlan::where('notes', 'Demo')->orWhereIn('article_id', $ids)->delete();
+        EditorialPlan::whereIn('article_id', $ids)
+            ->orWhere(fn ($plans) => $plans->whereNull('article_id')->whereIn('topic', array_column(self::PLANS, 0)))
+            ->delete();
         DB::table('article_revisions')->whereIn('article_id', $ids)->delete();
         DB::table('article_tag')->whereIn('article_id', $ids)->delete();
         if (DB::getSchemaBuilder()->hasTable('activity_logs')) {
@@ -221,7 +222,7 @@ class DemoArticlesSeeder extends Seeder
     /** A free stock photo (picsum.photos), or a plain coloured court if offline. */
     private function image(int $i): string
     {
-        $path = self::IMAGES."/demo-{$i}.webp";
+        $path = self::IMAGES."/court-{$i}.webp";
 
         $photo = rescue(fn () => Http::timeout(20)->get("https://picsum.photos/seed/dink-{$i}/1600/1000")->throw()->body(), null, report: false);
         $image = $photo ? @imagecreatefromstring($photo) : false;

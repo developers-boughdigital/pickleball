@@ -74,6 +74,29 @@
     </div>
 </div>
 
+{{-- The FAQs page (/learn/faqs) lists every question with a topic, under that topic. --}}
+<div class="grid gap-3 sm:grid-cols-3">
+    <div>
+        <label for="{{ $prefix }}topic" class="mb-1 block text-sm font-bold">On the FAQs page</label>
+        <select id="{{ $prefix }}topic" name="topic" @class(['field w-full', 'border-[#b42318]' => $bag->has('topic')])>
+            <option value="">Not listed there</option>
+            @foreach (array_keys(\App\Models\Faq::TOPICS) as $key)
+                <option value="{{ $key }}" @selected($value('topic', $faq?->topic) === $key)>Under {{ \App\Models\Faq::topicName($key) }}</option>
+            @endforeach
+        </select>
+        @if ($bag->has('topic')) <p class="mt-1 text-xs font-bold text-[#b42318]">{{ $bag->first('topic') }}</p> @endif
+    </div>
+    <div>
+        <label for="{{ $prefix }}link_url" class="mb-1 block text-sm font-bold">Full guide link <span class="font-normal text-muted">(optional)</span></label>
+        <input id="{{ $prefix }}link_url" name="link_url" value="{{ $value('link_url', $faq?->link_url) }}" maxlength="500" placeholder="/learn/… or a full address" @class(['field w-full', 'border-[#b42318]' => $bag->has('link_url')])>
+        @if ($bag->has('link_url')) <p class="mt-1 text-xs font-bold text-[#b42318]">{{ $bag->first('link_url') }}</p> @endif
+    </div>
+    <div>
+        <label for="{{ $prefix }}link_label" class="mb-1 block text-sm font-bold">Link text</label>
+        <input id="{{ $prefix }}link_label" name="link_label" value="{{ $value('link_label', $faq?->link_label) }}" maxlength="120" placeholder="Read the full guide" class="field w-full">
+    </div>
+</div>
+
 <label class="flex items-center gap-2 text-sm">
     <input type="hidden" name="published" value="0">
     <input type="checkbox" name="published" value="1" @checked($value('published', $faq?->published ?? true)) class="size-4 accent-court">

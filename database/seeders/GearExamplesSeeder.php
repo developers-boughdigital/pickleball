@@ -20,7 +20,7 @@ use Illuminate\Database\Seeder;
  */
 class GearExamplesSeeder extends Seeder
 {
-    private const NOTE = 'Example from the design. Check every detail before publishing.';
+    private const NOTE = 'Copied from the design. Check every detail before publishing.';
 
     public function run(): void
     {

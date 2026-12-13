@@ -153,14 +153,14 @@ export const aiSettings = ({ provider, providers, model, testUrl, token }) => ({
             const response = await fetch(testUrl, { method: 'POST', body, headers: { 'X-CSRF-TOKEN': token, Accept: 'application/json' } });
             const data = await response.json();
             this.ok = Boolean(data.ok);
-            this.result = data.message ?? Object.values(data.errors ?? {})[0]?.[0] ?? 'The test didn’t work.';
+            this.result = data.message ?? Object.values(data.errors ?? {})[0]?.[0] ?? 'The check didn’t work.';
             this.models = data.models ?? [];
             if (this.ok && this.models.length && !this.models.includes(this.model)) {
                 this.result += ` “${this.model || 'No model'}” isn’t among them; pick one from the Model list.`;
             }
         } catch {
             this.ok = false;
-            this.result = 'The test didn’t work. Check your connection and try again.';
+            this.result = 'The check didn’t work. Make sure you’re online and try again.';
         } finally {
             this.testing = false;
         }

@@ -36,7 +36,7 @@ class MenuItem extends Model
         'footer' => [
             ['Play', null, null, [['Courts', '/explore/venues'], ['Sessions', '/sessions'], ['Calendar', '/calendar'], ['Find my level', '/find-my-level']]],
             ['Clubs and coaches', null, null, [['Clubs', '/explore/clubs'], ['Coaches', '/explore/coaches'], ['For clubs', '/for-clubs'], ['For coaches', '/for-coaches']]],
-            ['Learn and gear', null, null, [['Learn', '/learn'], ['Guides', '/university'], ['Videos', '/learn/videos'], ['Rules', '/rules'], ['Gear', '/gear']]],
+            ['Learn and gear', null, null, [['Learn', '/learn'], ['Guides', '/university'], ['Videos', '/learn/videos'], ['FAQs', '/learn/faqs'], ['Rules', '/rules'], ['Gear', '/gear']]],
             ['Help', null, null, [['Contact', '/contact'], ['Report a mistake', '/play#tell-us'], ['Privacy', '/privacy'], ['Terms', '/terms']]],
         ],
     ];

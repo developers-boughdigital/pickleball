@@ -124,7 +124,7 @@ class LearnDemoSeeder extends Seeder
     public function run(): void
     {
         if (app()->isProduction()) {
-            $this->command?->error('LearnDemoSeeder is test data and does not run in production.');
+            $this->command?->error('The starter Learn content is for building the site and doesn’t run on the live site.');
 
             return;
         }

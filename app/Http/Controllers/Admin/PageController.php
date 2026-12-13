@@ -38,7 +38,7 @@ class PageController extends Controller
             'key' => $page,
             'page' => $details,
             'saved' => PageText::where('page', $page)->with('editor:id,name')->get()->keyBy('key'),
-            'faqs' => $path ? Faq::orderBy('position')->orderBy('id')->get()->filter(fn (Faq $faq) => Faq::matches($faq->pages, $path)) : collect(),
+            'faqs' => $path === Faq::FAQ_PAGE ? Faq::forFaqPage()->flatten() : ($path ? Faq::orderBy('position')->orderBy('id')->get()->filter(fn (Faq $faq) => Faq::matches($faq->pages, $path)) : collect()),
             'seo' => $path ? PageMeta::where('path', PageMeta::normalise($path))->first() : null,
         ]);
     }

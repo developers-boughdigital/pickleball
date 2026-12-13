@@ -32,7 +32,7 @@ class GearDemoSeeder extends Seeder
     public function run(): void
     {
         if (app()->isProduction()) {
-            $this->command?->error('GearDemoSeeder is test data and does not run in production.');
+            $this->command?->error('The starter paddles are for building the site and don’t run on the live site.');
 
             return;
         }
@@ -94,7 +94,7 @@ class GearDemoSeeder extends Seeder
 
         $this->guide($paddles->all());
 
-        $this->command?->info('Gear test data: '.$paddles->count().' published paddles, 1 published guide.');
+        $this->command?->info('Starter gear: '.$paddles->count().' published paddles, 1 published guide.');
     }
 
     /** "Top 8 paddles for a beginner pickleball player on a budget", as in the design. */
@@ -107,7 +107,7 @@ class GearDemoSeeder extends Seeder
             'standfirst' => 'Eight paddles under $130 that are sold in Australia today, scored on the same five measures.',
             'intro' => "This list is for players who have done a few come-and-try sessions, know they’re going to keep playing, and want a paddle of their own without spending pro-paddle money.\n\n“Budget” here means a best price under $130 at an Australian shop on the day we checked. At that price you should expect a carbon or fibreglass face, a polymer honeycomb core and a sweet spot that forgives an off-centre hit. You shouldn’t be paying extra for a thermoformed edge, a foam core or a signature name: those help players who already have the strokes to use them.",
             'closing_title' => 'Buying tips for your first proper paddle',
-            'closing' => "Hold it before you buy if you can. Most clubs have a box of demo paddles, and five minutes of dinking tells you more about weight and grip size than any spec sheet.\n\nWeight matters more than brand. Between 215 g and 230 g suits most new players: light enough to react at the kitchen, heavy enough to block a hard drive. If your elbow or wrist complains, go lighter and look for a 16 mm core.\n\nDon’t chase spin numbers yet. A grippy raw carbon face is nice, but at this stage most points are won by getting the ball back low and deep. Control and forgiveness will win you more games than spin.\n\nCheck the grip size. Most paddles come with a 4 1/4\" grip; if your hands are small, an overgrip can only make it bigger, so start with the smaller size.",
+            'closing' => "Hold it before you buy if you can. Most clubs keep a box of spare paddles to try, and five minutes of dinking tells you more about weight and grip size than any spec sheet.\n\nWeight matters more than brand. Between 215 g and 230 g suits most new players: light enough to react at the kitchen, heavy enough to block a hard drive. If your elbow or wrist complains, go lighter and look for a 16 mm core.\n\nDon’t chase spin numbers yet. A grippy raw carbon face is nice, but at this stage most points are won by getting the ball back low and deep. Control and forgiveness will win you more games than spin.\n\nCheck the grip size. Most paddles come with a 4 1/4\" grip; if your hands are small, an overgrip can only make it bigger, so start with the smaller size.",
             'faqs' => [
                 ['question' => 'How much should a beginner spend on a pickleball paddle?', 'answer' => 'Between $60 and $130 buys a paddle that will last you your first year or two. Spending more mostly buys features that help experienced players.'],
                 ['question' => 'Is a heavier paddle better for beginners?', 'answer' => 'Not usually. A mid-weight paddle, 215 g to 230 g, is easier to react with at the kitchen and kinder on the arm.'],

@@ -12,6 +12,7 @@ use App\Support\Articles\Studio;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -24,7 +25,8 @@ class FaqController extends Controller
 
         $faqs = Faq::with('author:id,name')->orderBy('position')->orderBy('id')->get()
             ->when($search !== '', fn ($faqs) => $faqs->filter(fn (Faq $faq) => Str::contains($faq->question.' '.$faq->answer, $search, ignoreCase: true)))
-            ->when($on !== '', fn ($faqs) => $faqs->filter(fn (Faq $faq) => Faq::matches($faq->pages, $on)));
+            // A question with a topic is on the FAQs page too, wherever else it's placed.
+            ->when($on !== '', fn ($faqs) => $faqs->filter(fn (Faq $faq) => Faq::matches($faq->pages, $on) || ($faq->topic && Faq::matches([Faq::FAQ_PAGE], $on))));
         $examples = rescue(fn () => app(LocationController::class)->exampleFaqFills(), [], report: false);
 
         return view('admin.faqs.index', [
@@ -33,6 +35,12 @@ class FaqController extends Controller
             'search' => $search,
             'on' => $on,
             'suggestions' => $this->suggestions(),
+            // The FAQs page (/learn/faqs) is all FAQs, so its own text is changed here as well as in Content > Pages.
+            'faqPage' => [
+                'fields' => PageText::pages()['faqs']['fields'],
+                'saved' => PageText::where('page', 'faqs')->with('editor:id,name')->get()->keyBy('key'),
+                'topics' => Faq::forFaqPage()->map->count(),
+            ],
             // How each auto-fill reads on /play, for the form's help.
             'fills' => collect(Faq::FILLS)->map(fn (array $fill, string $name) => [
                 $fill[0],
@@ -97,7 +105,12 @@ class FaqController extends Controller
             'answer' => ['required', 'string', 'max:3000'],
             'pages' => ['required', 'string', 'max:2000'],
             'published' => ['nullable', 'boolean'],
+            'topic' => ['nullable', Rule::in(array_keys(Faq::TOPICS))],
+            // A page on this site (/learn/…) or a full web address.
+            'link_url' => ['nullable', 'string', 'max:500', 'regex:~^(/|https?://)~i'],
+            'link_label' => ['nullable', 'string', 'max:120'],
         ], [
+            'link_url.regex' => 'Start the link with / for a page on this site, or with https://.',
             'pages.required' => 'Add at least one page, like / for the home page or play/* for every location page.',
         ]);
 
@@ -159,7 +172,7 @@ class FaqController extends Controller
             'explore/coaches' => 'Coaches',
             'for-clubs' => 'For clubs',
             'for-coaches' => 'For coaches',
-            'learn' => 'Learn: Resource hub',
+            'learn/faqs' => 'FAQs page only',
             'learn/videos' => 'Video hub',
             'learn/videos/*' => 'Every video',
             $section => PageText::pages()['university']['name'],

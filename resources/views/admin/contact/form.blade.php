@@ -117,7 +117,7 @@
                 @if ($canMail)
                     <form method="POST" action="{{ route('admin.contact.mail') }}" class="mt-3 space-y-3">
                         @csrf @method('PUT')
-                        <x-admin.field-select name="mail_mailer" label="Sending" :options="['smtp' => 'Send real email (SMTP)', 'log' => 'Write to the log file only (testing)']" :selected="$mail['mail_mailer']" placeholder="Use .env setting" x-model="mailer" />
+                        <x-admin.field-select name="mail_mailer" label="Sending" :options="['smtp' => 'Send real email (SMTP)', 'log' => 'Write to the log file only (no email goes out)']" :selected="$mail['mail_mailer']" placeholder="Use .env setting" x-model="mailer" />
                         <div x-show="mailer === 'smtp'" class="space-y-3">
                             <div class="grid grid-cols-[minmax(0,1fr)_6rem] gap-2">
                                 <x-admin.input name="mail_host" label="Server" :value="old('mail_host', $mail['mail_host'])" placeholder="Your mail provider’s SMTP server" />
@@ -138,7 +138,7 @@
                     </form>
                     <form method="POST" action="{{ route('admin.contact.mail.test') }}" class="mt-3 border-t border-line pt-3">
                         @csrf
-                        <button class="btn-outline w-full justify-center"><x-icon name="mail" class="size-4" /> Send a test email to {{ auth()->user()->email }}</button>
+                        <button class="btn-outline w-full justify-center"><x-icon name="mail" class="size-4" /> Send a check email to {{ auth()->user()->email }}</button>
                     </form>
                 @else
                     <p class="mt-3 text-sm text-muted">Sending: {{ ($mail['mail_mailer'] ?? '') === 'smtp' ? 'SMTP via '.$mail['mail_host'] : 'log file only' }}. Someone with System Settings rights can change this.</p>

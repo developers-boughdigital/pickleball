@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Once;
 
@@ -49,6 +50,44 @@ class Faq extends Model
 
     /** Pages that have the FILLS values. */
     public const FILL_PAGES = ['play', 'play/*'];
+
+    /** The FAQs page (/learn/faqs) groups its questions by these, in this order. */
+    public const TOPICS = [
+        'playing' => 'Playing',
+        'rules' => 'Rules',
+        'levels' => 'Levels',
+        'gear' => 'Gear',
+        'clubs' => 'Clubs and listings',
+        'about' => 'About this site',
+    ];
+
+    /** A topic's name as the site shows it (renamed in Content > FAQs > FAQs page), or "More questions". */
+    public static function topicName(?string $topic): string
+    {
+        return isset(self::TOPICS[$topic]) ? page_text("faqs.topic_{$topic}") : page_text('faqs.more_title');
+    }
+
+    /** The FAQs page's own address, for questions that only belong there. */
+    public const FAQ_PAGE = 'learn/faqs';
+
+    /**
+     * The questions on the FAQs page, by topic: every published one with a topic, and any
+     * placed on the page without one ("More questions"). Auto-filled ones need a Find play
+     * page's data, so they stay there.
+     *
+     * @return Collection<string, Collection<int, self>> topic key (or "more") => its questions
+     */
+    public static function forFaqPage(?string $search = null): Collection
+    {
+        $words = preg_split('/\s+/', mb_strtolower(trim((string) $search)), -1, PREG_SPLIT_NO_EMPTY);
+
+        return static::where('published', true)->orderBy('position')->orderBy('id')->get()
+            ->filter(fn (self $faq) => ($faq->topic || static::matches($faq->pages ?? [], self::FAQ_PAGE)) && ! $faq->isAutoFilled())
+            // Every word has to be in the question or the answer.
+            ->filter(fn (self $faq) => collect($words)->every(fn (string $word) => str_contains(mb_strtolower($faq->question.' '.$faq->answer), $word)))
+            ->groupBy(fn (self $faq) => isset(self::TOPICS[$faq->topic]) ? $faq->topic : 'more')
+            ->sortBy(fn ($faqs, string $topic) => $topic === 'more' ? PHP_INT_MAX : array_search($topic, array_keys(self::TOPICS)));
+    }
 
     /**
      * The published questions for one page, in order, with the auto-fills filled in.
