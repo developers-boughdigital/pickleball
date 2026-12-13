@@ -82,24 +82,73 @@ class FaqPageTest extends TestCase
         $this->get('/learn/faqs')->assertSee('Is there a ladder?')->assertSee('See how listing works');
     }
 
-    public function test_the_faq_admin_edits_the_page_text_and_topic_names(): void
+    private function admin(): User
     {
         $this->seed(RolesAndPermissionsSeeder::class);
-        $admin = User::factory()->create()->assignRole(Role::SUPER_ADMIN);
-        $this->faq(['question' => 'Can I volley in the kitchen?', 'topic' => 'rules']);
-        $this->faq(['question' => 'Where is the toilet block?']);
+
+        return User::factory()->create()->assignRole(Role::SUPER_ADMIN);
+    }
+
+    public function test_the_admin_lays_out_the_faqs_page_by_section(): void
+    {
+        $admin = $this->admin();
+        $this->faq(['question' => 'Can I volley in the kitchen?', 'topic' => 'rules', 'pages' => []]);
+        $this->faq(['question' => 'Do I need an account?', 'topic' => 'clubs', 'pages' => ['for-clubs']]);
+        $this->faq(['question' => 'Where is the toilet block?', 'pages' => ['explore/clubs']]);
 
         $this->actingAs($admin)->get('/admin/faqs')->assertOk()
-            ->assertSee('The FAQs page')->assertSee('Page text and topic names')
-            ->assertSee('Topic name: Rules')->assertDontSee('Learn: Resource hub');
+            // Every section, in the page's order, even empty ones, each with its own add button.
+            ->assertSeeInOrder(['Playing', 'Rules', 'Can I volley in the kitchen?', 'Levels', 'Gear', 'Clubs and listings', 'Do I need an account?', 'About this site'])
+            ->assertSee('Add a question to Rules')->assertSee('Page text')->assertSee('Still stuck?')
+            // The Other pages tab groups by page, and says which questions are on the FAQs page too.
+            ->assertSee('Other pages')->assertSee('Clubs list')->assertSee('FAQs page: Clubs and listings')
+            ->assertSee('Also at the bottom of: For clubs');
 
-        // Only the FAQs page's questions, including those listed there by topic.
-        $this->get('/admin/faqs?on=learn/faqs')->assertSee('Can I volley in the kitchen?')->assertDontSee('Where is the toilet block?');
+        // Content > Pages sends people to the same screen.
+        $this->get('/admin/pages/faqs')->assertRedirect('/admin/faqs');
 
-        $this->from('/admin/faqs')->put('/admin/pages/faqs', ['texts' => ['title' => 'Your questions, answered', 'topic_rules' => 'Rules of the game']])
-            ->assertRedirect('/admin/faqs');
+        // Staff get a way in from the page itself; visitors don't.
+        $this->get('/learn/faqs')->assertSee('Edit this page');
+        auth()->logout();
+        $this->get('/learn/faqs')->assertDontSee('Edit this page');
+    }
+
+    public function test_a_question_added_to_a_section_needs_no_other_page(): void
+    {
+        $this->actingAs($this->admin())->from('/admin/faqs')->post('/admin/faqs', ['question' => 'Is there a ladder?', 'answer' => 'Some clubs run one.', 'topic' => 'clubs', 'pages' => '', 'published' => '1', 'anchor' => 'section-clubs'])
+            ->assertSessionHasNoErrors()->assertRedirect('/admin/faqs#section-clubs');
+
+        $faq = Faq::firstWhere('question', 'Is there a ladder?');
+        $this->assertSame(['clubs', []], [$faq->topic, $faq->pages]);
+        $this->get('/learn/faqs')->assertSee('Is there a ladder?');
+        $this->get('/explore/clubs')->assertDontSee('Is there a ladder?');
+
+        // Somewhere to show is still needed, and auto-fills stay on Find play pages.
+        $this->post('/admin/faqs', ['question' => 'Q', 'answer' => 'A', 'topic' => '', 'pages' => ''])->assertSessionHasErrors('pages');
+        $this->post('/admin/faqs', ['question' => 'Courts in {place}?', 'answer' => 'Yes.', 'topic' => 'playing', 'pages' => 'play/*'])->assertSessionHasErrors('topic');
+    }
+
+    public function test_questions_move_within_their_section(): void
+    {
+        $admin = $this->admin();
+        // The migrations' own questions come first; these three go after them.
+        $first = $this->faq(['question' => 'First rule?', 'topic' => 'rules', 'position' => 100]);
+        $this->faq(['question' => 'A gear question?', 'topic' => 'gear', 'position' => 101]);
+        $this->faq(['question' => 'Second rule?', 'topic' => 'rules', 'position' => 102]);
+
+        // Down one place in Rules jumps over the gear question in between.
+        $this->actingAs($admin)->post("/admin/faqs/{$first->id}/move", ['direction' => 'down', 'scope' => 'section:rules']);
+        $this->assertSame(['Second rule?', 'First rule?'], Faq::forFaqPage()['rules']->pluck('question')->take(-2)->values()->all());
+    }
+
+    public function test_renaming_a_section_keeps_the_rest_of_the_page_text(): void
+    {
+        $this->actingAs($this->admin());
+        $this->put('/admin/pages/faqs', ['texts' => ['title' => 'Your questions, answered']]);
+        $this->from('/admin/faqs')->put('/admin/pages/faqs', ['texts' => ['topic_rules' => 'Rules of the game']])->assertRedirect('/admin/faqs');
+        $this->faq(['question' => 'Can I volley in the kitchen?', 'topic' => 'rules']);
 
         $this->get('/learn/faqs')->assertSee('Your questions, answered')->assertSee('Rules of the game');
-        $this->get('/admin/faqs')->assertSee('FAQs page: Rules of the game');
+        $this->get('/admin/faqs')->assertSee('Add a question to Rules of the game');
     }
 }

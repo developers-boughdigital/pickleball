@@ -40,7 +40,7 @@
     "src": "node_modules/leaflet/dist/leaflet.css"
   },
   "resources/css/app.css": {
-    "file": "assets/app-Brq0Jo3t.css",
+    "file": "assets/app-CQ2JsCJR.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "name": "app",

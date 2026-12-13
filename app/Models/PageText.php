@@ -149,7 +149,7 @@ class PageText extends Model
                     'faq_text' => ['Questions card text', 'The kitchen, scoring, level bands and how to list your club.', 'textarea'],
                     'faq_link' => ['Questions card link text', 'See all the questions'],
                 ]],
-                'faqs' => ['name' => 'Learn: FAQs', 'path' => 'learn/faqs', 'note' => 'The questions are in Content > FAQs (give one a topic to list it here). This text can be changed there too.', 'fields' => [
+                'faqs' => ['name' => 'Learn: FAQs', 'path' => 'learn/faqs', 'note' => 'Edited in Content > FAQs, beside the questions.', 'fields' => [
                     'title' => ['Heading', 'Frequently asked questions'],
                     'intro' => ['Intro', 'Short answers first. Each one links to the full guide.', 'textarea'],
                     'search' => ['Search box hint', 'Search the FAQs'],

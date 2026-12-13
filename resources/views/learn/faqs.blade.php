@@ -1,5 +1,5 @@
 {{-- The FAQs page (/learn/faqs), from the "Resources section page templates" design, board 3. The questions are
-     in Content > FAQs (any with a topic is listed here); the page's own text is there too, under "FAQs page" (or in Content > Pages > "Learn: FAQs"). --}}
+     in Content > FAQs, on its "FAQs page" tab, section by section, with this page's own text beside them. --}}
 @php
     use App\Models\Club;
     use App\Models\Faq;
@@ -39,6 +39,12 @@
 
         <div class="min-w-0">
             <header>
+                {{-- Only staff who can change the questions see this. --}}
+                @can('faqs.view')
+                    <a href="{{ route('admin.faqs') }}" class="mb-3 inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-sm font-bold text-court shadow-[0_1px_3px_rgb(15_27_45/0.12)] hover:underline">
+                        <x-icon name="pencil" class="size-4" /> Edit this page
+                    </a>
+                @endcan
                 <h1 class="font-display text-[40px] leading-[44px] font-bold sm:text-5xl sm:leading-[52px]">{{ page_text('faqs.title') }}</h1>
                 <p class="mt-3 text-lg leading-7 text-muted">{{ page_text('faqs.intro') }}</p>
             </header>

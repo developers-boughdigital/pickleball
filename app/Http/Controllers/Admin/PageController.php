@@ -29,10 +29,15 @@ class PageController extends Controller
         return view('admin.pages.index', ['pages' => PageText::pages(), 'changes' => $changes, 'buildable' => $buildable]);
     }
 
-    public function edit(string $page): View
+    public function edit(string $page): View|RedirectResponse
     {
         $details = PageText::pages()[$page] ?? abort(404);
         $path = $details['path'];
+
+        // The FAQs page is all questions, so its text is edited beside them.
+        if ($path === Faq::FAQ_PAGE && auth()->user()->can('faqs.view')) {
+            return redirect()->route('admin.faqs');
+        }
 
         return view('admin.pages.edit', [
             'key' => $page,
@@ -56,6 +61,10 @@ class PageController extends Controller
         $changed = [];
 
         foreach ($fields as $key => [$label, $builtIn]) {
+            // A form can send just some of the boxes (Content > FAQs renames one section at a time).
+            if (! array_key_exists($key, (array) $request->input('texts'))) {
+                continue;
+            }
             $value = trim((string) ($data['texts'][$key] ?? ''));
             $row = $saved[$key] ?? null;
 

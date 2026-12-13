@@ -48,7 +48,7 @@
                         </ol>
                     @endif
                     @can('faqs.view')
-                        <a href="{{ route('admin.faqs', ['on' => $page['path']]) }}" class="btn-outline mt-3 w-full">Manage FAQs for this page</a>
+                        <a href="{{ route('admin.faqs').'#other-pages' }}" class="btn-outline mt-3 w-full">Manage FAQs for this page</a>
                     @endcan
                 </section>
 

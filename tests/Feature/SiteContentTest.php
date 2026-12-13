@@ -207,7 +207,7 @@ class SiteContentTest extends TestCase
         $this->get('/')->assertSeeInOrder(['Second?', 'First?']);
 
         $this->actingAs($this->userWho('faqs.view', 'faqs.update'));
-        $this->get('/admin/faqs')->assertOk()->assertDontSee('Add an FAQ');
+        $this->get('/admin/faqs')->assertOk()->assertDontSee('Add a question');
         $this->post('/admin/faqs', ['question' => 'Q', 'answer' => 'A', 'pages' => '/'])->assertForbidden();
         $this->delete("/admin/faqs/{$first->id}")->assertForbidden();
     }
