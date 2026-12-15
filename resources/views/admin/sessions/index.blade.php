@@ -103,14 +103,31 @@
         <x-admin.select name="state" :options="array_combine(Club::STATES, Club::STATES)" :selected="$filters['state']" placeholder="All states" />
         <x-admin.select name="weekday" :options="ClubSession::WEEKDAYS" :selected="$filters['weekday']" placeholder="Any day" />
         <x-admin.select name="frequency" :options="ClubSession::FREQUENCIES" :selected="$filters['frequency']" placeholder="Any frequency" />
-        <x-admin.select name="status" :options="['running' => 'Running', 'paused' => 'Paused', 'live' => 'On the site', 'booked' => 'Has bookings']" :selected="$filters['status']" placeholder="Any status" />
+        <x-admin.select name="status" :options="['running' => 'Running', 'paused' => 'Paused', 'live' => 'On the site', 'offsite' => 'Not on the site', 'booked' => 'Has bookings']" :selected="$filters['status']" placeholder="Any status" />
     </form>
 
-    <div class="card mt-3 overflow-hidden">
+    <div class="card mt-3 overflow-hidden" x-data="publishing(@js($sessions->pluck('id')))">
+        @can('sessions.update')
+            <x-admin.bulk-bar id="bulk-sessions" :action="route('admin.sessions.bulk', array_filter($filters))" noun="session" :paginator="$sessions"
+                force="Publish clubs and venues even if not checked (marks them checked by you)">
+                <button name="action" value="on_site" class="btn-outline text-emerald-700" title="Runs them, and publishes their club and venue if they aren’t live yet">
+                    <x-icon name="globe" class="size-4" /> Put on the site
+                </button>
+                <button name="action" value="pause" class="btn-outline text-amber-700" title="Off the site until you put them back. Bookings are kept">
+                    <x-icon name="eye-off" class="size-4" /> Pause
+                </button>
+            </x-admin.bulk-bar>
+        @endcan
         <div class="overflow-x-auto">
             <table class="w-full min-w-[980px] text-left">
                 <thead class="border-b border-line text-muted">
                     <tr>
+                        @can('sessions.update')
+                            <th class="w-10 py-2 pl-3">
+                                <input type="checkbox" class="size-4 accent-brand-500" aria-label="Select every session on this page"
+                                    :checked="page.length && selected.length === page.length" @change="togglePage($event.target.checked)">
+                            </th>
+                        @endcan
                         <th class="px-3 py-2 font-bold">When</th>
                         <th class="px-3 py-2 font-bold">Club and venue</th>
                         <th class="px-3 py-2 font-bold">Session</th>
@@ -123,7 +140,12 @@
                 <tbody class="divide-y divide-line border-t border-line">
                     @forelse ($sessions as $session)
                         @php($onSite = $session->is_active && $session->club?->status === 'published' && $session->venue?->status === 'published')
-                        <tr class="transition hover:bg-surface">
+                        <tr class="transition hover:bg-surface" :class="(all || selected.includes(@js($session->id))) && 'bg-brand-50/60'">
+                            @can('sessions.update')
+                                <td class="py-2 pl-3">
+                                    <input type="checkbox" form="bulk-sessions" name="ids[]" value="{{ $session->id }}" x-model="selected" class="size-4 accent-brand-500" aria-label="Select this session">
+                                </td>
+                            @endcan
                             <td class="px-3 py-2 whitespace-nowrap">
                                 <a href="{{ route('admin.sessions.show', $session) }}" class="font-medium hover:underline">{{ substr(ClubSession::WEEKDAYS[$session->weekday], 0, 3) }} {{ $session->timeRange() }}</a>
                                 <p class="text-xs text-muted">
@@ -158,7 +180,8 @@
                                 @elseif ($onSite)
                                     <span class="badge-success">On the site</span>
                                 @else
-                                    <span class="badge-pending" title="The club or venue isn’t published yet">Not on the site</span>
+                                    <span class="badge-pending">Not on the site</span>
+                                    <p class="mt-0.5 text-xs text-muted">{{ collect([$session->club?->status !== 'published' ? 'club' : null, $session->venue?->status !== 'published' ? 'venue' : null])->filter()->map(fn ($what) => ucfirst($what))->implode(' and ') }} not published</p>
                                 @endif
                             </td>
                             <td class="px-3 py-2">
@@ -191,7 +214,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="px-3 py-6 text-center text-muted">
+                            <td colspan="{{ auth()->user()->can('sessions.update') ? 8 : 7 }}" class="px-3 py-6 text-center text-muted">
                                 {{ array_filter($filters) ? 'No sessions match your filters.' : 'No sessions yet. Add one, or import the sessions sheet.' }}
                             </td>
                         </tr>

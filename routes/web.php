@@ -233,6 +233,7 @@ Route::middleware('auth')->group(function () {
             Route::get('export', 'export')->middleware('permission:sessions.export')->name('export');
             Route::get('template', 'template')->middleware('permission:sessions.import')->name('template');
             Route::post('import', 'import')->middleware('permission:sessions.import')->name('import');
+            Route::post('bulk', 'bulk')->middleware('permission:sessions.update')->name('bulk');
             Route::get('create', 'create')->middleware('permission:sessions.create')->name('create');
             Route::post('/', 'store')->middleware('permission:sessions.create')->name('store');
             Route::get('{session}', 'show')->middleware('permission:sessions.view')->name('show');
@@ -248,6 +249,7 @@ Route::middleware('auth')->group(function () {
             Route::get('export', 'export')->name('export');
             Route::get('template', 'template')->name('template');
             Route::post('import', 'import')->name('import');
+            Route::post('status', 'bulkStatus')->name('bulk-status');
             Route::post('{coach}/status', 'status')->name('status');
             Route::post('{coach}/merge/{into}', 'merge')->name('merge');
             Route::put('{coach}/availability', 'availability')->name('availability');

@@ -108,11 +108,27 @@
         <x-admin.select name="record_status" :options="Coach::RECORD_STATUSES" :selected="$filters['record_status']" placeholder="Any record status" />
     </form>
 
-    <div class="card mt-3 overflow-hidden">
+    <div class="card mt-3 overflow-hidden" x-data="publishing(@js($coaches->pluck('id')))">
+        @can('coaches.publish')
+            <x-admin.bulk-bar id="bulk-coaches" :action="route('admin.coaches.bulk-status', array_filter($filters))" noun="coach" :paginator="$coaches">
+                <button name="status" value="published" class="btn-outline text-emerald-700" title="{{ auth()->user()->hasRole(\App\Models\Role::SUPER_ADMIN) ? 'Approves and publishes them all. Only coaches who said no to being listed are skipped' : 'Approves and publishes them. Coaches who haven’t said yes to being listed are skipped' }}">
+                    <x-icon name="globe" class="size-4" /> Publish
+                </button>
+                <button name="status" value="hidden" class="btn-outline text-amber-700">
+                    <x-icon name="eye-off" class="size-4" /> Hide
+                </button>
+            </x-admin.bulk-bar>
+        @endcan
         <div class="overflow-x-auto">
             <table class="w-full min-w-[980px] text-left">
                 <thead class="border-b border-line text-muted">
                     <tr>
+                        @can('coaches.publish')
+                            <th class="w-10 py-2 pl-3">
+                                <input type="checkbox" class="size-4 accent-brand-500" aria-label="Select every coach on this page"
+                                    :checked="page.length && selected.length === page.length" @change="togglePage($event.target.checked)">
+                            </th>
+                        @endcan
                         <th class="px-3 py-2 font-bold">Coach</th>
                         <th class="px-3 py-2 font-bold">Where</th>
                         <th class="px-3 py-2 font-bold">Accreditation and levels</th>
@@ -124,7 +140,12 @@
                 </thead>
                 <tbody class="divide-y divide-line border-t border-line">
                     @forelse ($coaches as $coach)
-                        <tr class="transition hover:bg-surface">
+                        <tr class="transition hover:bg-surface" :class="(all || selected.includes(@js($coach->id))) && 'bg-brand-50/60'">
+                            @can('coaches.publish')
+                                <td class="py-2 pl-3">
+                                    <input type="checkbox" form="bulk-coaches" name="ids[]" value="{{ $coach->id }}" x-model="selected" class="size-4 accent-brand-500" aria-label="Select {{ $coach->name() }}">
+                                </td>
+                            @endcan
                             <td class="max-w-64 px-3 py-2">
                                 <div class="flex items-center gap-2.5">
                                     @if ($coach->photoUrl())
@@ -182,7 +203,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="px-3 py-6 text-center text-muted">
+                            <td colspan="{{ auth()->user()->can('coaches.publish') ? 8 : 7 }}" class="px-3 py-6 text-center text-muted">
                                 {{ array_filter($filters) ? 'No coaches match your filters.' : 'No coaches yet. Add one, import the coaches sheet, or wait for coaches to sign up.' }}
                             </td>
                         </tr>

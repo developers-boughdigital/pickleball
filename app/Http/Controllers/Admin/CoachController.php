@@ -7,6 +7,7 @@ use App\Http\Requests\Admin\CoachRequest;
 use App\Models\ActivityLog;
 use App\Models\Coach;
 use App\Models\CoachBooking;
+use App\Models\Role;
 use App\Models\Venue;
 use App\Support\Coaches\Availability;
 use App\Support\Coaches\CoachPhotos;
@@ -20,6 +21,8 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use RuntimeException;
@@ -37,7 +40,7 @@ class CoachController extends Controller implements HasMiddleware
             new Middleware('permission:coaches.delete', only: ['destroy']),
             new Middleware('permission:coaches.import', only: ['import', 'template']),
             new Middleware('permission:coaches.export', only: ['export']),
-            new Middleware('permission:coaches.publish', only: ['status']),
+            new Middleware('permission:coaches.publish', only: ['status', 'bulkStatus']),
         ];
     }
 
@@ -153,31 +156,101 @@ class CoachController extends Controller implements HasMiddleware
     }
 
     /**
-     * Publish (approving a sign-up marks it checked) or hide. Nobody goes live without saying yes.
+     * Publish (approving a sign-up marks it checked) or hide. Staff need the coach's yes first;
+     * a Platform admin can publish anyone who hasn't said no (see approve()).
      */
     public function status(Request $request, Coach $coach): RedirectResponse
     {
         $status = $request->validate(['status' => ['required', 'in:published,hidden']])['status'];
 
         if ($status === 'published') {
-            if ($coach->consent !== 'yes') {
-                return back()->with('error', "{$coach->name()} hasn’t said yes to being listed, so they can’t go live. Ask them first, then set their consent.");
+            if (! $this->approve($coach, $request)) {
+                return back()->with('error', $coach->consent === 'no'
+                    ? "{$coach->name()} said no to being listed, so they can’t go live. If that’s changed, set their consent on the edit page first."
+                    : "{$coach->name()} hasn’t said yes to being listed, so they can’t go live. Ask them first, then set their consent, or ask a Platform admin.");
             }
-            $coach->forceFill([
-                'record_status' => 'checked',
-                'checked_at' => $coach->record_status === 'checked' ? $coach->checked_at : today(),
-                'checked_by' => $coach->record_status === 'checked' ? $coach->checked_by : $request->user()->name,
-                'status' => 'published',
-            ]);
         } else {
             $coach->status = 'hidden';
         }
-        $changes = ActivityLog::diff($coach, ['status', 'record_status']);
+        $changes = ActivityLog::diff($coach, ['status', 'record_status', 'consent']);
         $coach->save();
 
         ActivityLog::record($status === 'published' ? 'coach.published' : 'coach.hidden', ($status === 'published' ? 'Published' : 'Hid')." coach {$coach->name()}", $coach, $coach->name(), $changes);
 
         return back()->with('status', $status === 'published' ? "{$coach->name()} is approved and published." : "{$coach->name()} is hidden from the site.");
+    }
+
+    /**
+     * Publish or hide many coaches at once: the ticked ones, or every one matching the filters.
+     * Publishing approves them the same way as one at a time (see approve()), so staff skip
+     * anyone who hasn't said yes, and a Platform admin skips only those who said no.
+     */
+    public function bulkStatus(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'status' => ['required', Rule::in(['published', 'hidden'])],
+            'ids' => ['required_without:all', 'array', 'max:1000'],
+            'ids.*' => ['string'],
+            'all' => ['nullable', 'boolean'],
+        ], ['ids.required_without' => 'Tick at least one coach first.']);
+
+        $coaches = $request->boolean('all') ? $this->filtered($this->filters($request)) : Coach::query()->whereKey($data['ids']);
+        $count = fn (int $number, string $noun = 'coach') => number_format($number).' '.Str::plural($noun, $number);
+
+        $changed = 0;
+        $skipped = 0;
+        $coaches->where('status', '!=', $data['status'])->eachById(function (Coach $coach) use ($data, $request, &$changed, &$skipped) {
+            if ($data['status'] === 'published' && ! $this->approve($coach, $request)) {
+                $skipped++;
+
+                return;
+            }
+            $coach->status = $data['status'];
+            $coach->save();
+            $changed++;
+        });
+
+        $verb = $data['status'] === 'published' ? 'Published' : 'Hid';
+        $message = $changed ? "{$verb} {$count($changed)}." : 'Nothing changed.';
+        if ($skipped) {
+            $message .= $this->isPlatformAdmin($request)
+                ? " Skipped {$count($skipped)} who said no to being listed. If that’s changed, set their consent on their profile first."
+                : " Skipped {$count($skipped)} who ".($skipped === 1 ? 'hasn’t' : 'haven’t').' said yes to being listed. Set their consent once they agree, or ask a Platform admin to publish them.';
+        }
+        if ($changed) {
+            ActivityLog::record($data['status'] === 'published' ? 'coach.published' : 'coach.hidden', "{$verb} {$count($changed)} at once");
+        }
+
+        return back()->with('status', $message);
+    }
+
+    /**
+     * Ready a coach to go live: their details count as checked by you (if nobody had yet).
+     * Staff need the coach's yes on record. A Platform admin can publish anyone who hasn't
+     * said no: their go-ahead is recorded as the yes, dated today, so the profile stays live
+     * when it's edited later. Returns false when the coach can't go live.
+     */
+    private function approve(Coach $coach, Request $request): bool
+    {
+        if ($coach->consent !== 'yes') {
+            if ($coach->consent === 'no' || ! $this->isPlatformAdmin($request)) {
+                return false;
+            }
+            $coach->forceFill(['consent' => 'yes', 'consent_at' => today()]);
+        }
+        $coach->forceFill([
+            'record_status' => 'checked',
+            'checked_at' => $coach->record_status === 'checked' ? $coach->checked_at : today(),
+            'checked_by' => $coach->record_status === 'checked' ? $coach->checked_by : $request->user()->name,
+            'status' => 'published',
+        ]);
+
+        return true;
+    }
+
+    private function isPlatformAdmin(Request $request): bool
+    {
+        return (bool) $request->user()?->hasRole(Role::SUPER_ADMIN);
     }
 
     /**

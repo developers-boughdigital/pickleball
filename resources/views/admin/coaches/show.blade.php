@@ -5,6 +5,8 @@
     $details = fn (array $rows) => array_filter($rows, fn ($value) => filled($value));
     $short = fn (string $url) => preg_replace('~^https?://(www\.)?~', '', rtrim($url, '/'));
     $blockers = $coach->publishBlockers();
+    // A Platform admin can publish anyone who hasn't said no (CoachController::approve).
+    $adminCanPublish = $coach->consent === 'not_asked' && auth()->user()->hasRole(\App\Models\Role::SUPER_ADMIN);
 @endphp
 
 <x-admin.layout :title="$coach->name()" :breadcrumb="['Coaches', $coach->name()]">
@@ -38,9 +40,9 @@
                         <input type="hidden" name="status" value="hidden">
                         <button class="btn-outline"><x-icon name="eye-off" class="size-4" /> Hide</button>
                     </form>
-                @elseif ($coach->consent === 'yes')
+                @elseif ($coach->consent === 'yes' || $adminCanPublish)
                     <form method="POST" action="{{ route('admin.coaches.status', $coach) }}"
-                        @submit="confirm(@js($coach->record_status === 'checked' ? 'Publish '.$coach->name().'?' : 'Mark '.$coach->name().'’s details as checked and publish?')) || $event.preventDefault()">
+                        @submit="confirm(@js($adminCanPublish ? 'Publish '.$coach->name().'? Their consent will be recorded as yes, today, given by you.' : ($coach->record_status === 'checked' ? 'Publish '.$coach->name().'?' : 'Mark '.$coach->name().'’s details as checked and publish?'))) || $event.preventDefault()">
                         @csrf
                         <input type="hidden" name="status" value="published">
                         <button class="btn-gold"><x-icon name="check" class="size-4" /> {{ $coach->status === 'pending' ? 'Approve and publish' : 'Publish' }}</button>
@@ -60,7 +62,7 @@
         </div>
     </div>
 
-    @if ($coach->status !== 'published' && $blockers)
+    @if ($coach->status !== 'published' && $blockers && ! $adminCanPublish)
         <p class="mt-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
             Can’t go live yet: {{ lcfirst(implode(' ', $blockers)) }}
             @if ($coach->consent === 'not_asked') Ask them, then set their consent on the edit page. @endif

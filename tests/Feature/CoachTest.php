@@ -262,7 +262,8 @@ class CoachTest extends TestCase
 
     public function test_nobody_goes_live_without_saying_yes(): void
     {
-        $imported = Coach::create(['ref' => 'K0001', 'first_name' => 'David', 'last_name' => 'Lurie', 'record_status' => 'checked']);
+        // Said no: not even a Platform admin can put them live.
+        $imported = Coach::create(['ref' => 'K0001', 'first_name' => 'David', 'last_name' => 'Lurie', 'record_status' => 'checked', 'consent' => 'no']);
 
         $this->actingAs($this->admin)->from('/admin/coaches/david-lurie')->post('/admin/coaches/david-lurie/status', ['status' => 'published'])
             ->assertSessionHas('error');
