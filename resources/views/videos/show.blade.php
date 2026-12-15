@@ -15,7 +15,7 @@
         [$video->title, $video->url()],
     ]));
     $published = $video->published_at ?? $video->created_at;
-    $description = $video->meta_description ?: $video->excerpt ?: $video->key_answer ?: (string) str(strip_tags((string) $video->body))->squish()->limit(155) ?: $video->title;
+    $description = $video->meta_description ?: $video->excerpt ?: $video->key_answer ?: (string) str(\App\Support\Articles\Shortcodes::plainText((string) $video->body))->limit(155) ?: $video->title;
     $still = $video->videoThumbnailUrl();
     $faq = collect($video->faq ?? [])->filter(fn ($item) => filled($item['question'] ?? null) && filled($item['answer'] ?? null))->values();
     $sources = collect($video->sources ?? [])->filter(fn ($item) => filled($item['title'] ?? null))->values();

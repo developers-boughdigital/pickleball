@@ -37,7 +37,7 @@ class PageLayout extends Model
             'clubs' => ['name' => 'Clubs list', 'note' => '/explore/clubs and its filtered lists.', 'shared' => true, 'sample' => fn () => route('explore.clubs')],
             'venues' => ['name' => 'Courts and venues list', 'note' => '/explore/venues and its filtered lists.', 'shared' => true, 'sample' => fn () => route('explore.venues')],
             'coaches' => ['name' => 'Coaches', 'note' => '/explore/coaches.', 'shared' => false, 'sample' => fn () => route('explore.coaches')],
-            'contact' => ['name' => 'Contact us', 'note' => '/contact. The form itself comes from Contact > Form and email.', 'shared' => false, 'sample' => fn () => route('contact')],
+            'contact' => ['name' => 'Contact us', 'note' => '/contact. The form itself is “Contact us” in Contact > Forms.', 'shared' => false, 'sample' => fn () => route('contact')],
             'calendar' => ['name' => 'Calendar', 'note' => '/calendar and its state and city pages.', 'shared' => true, 'sample' => fn () => route('calendar')],
             'gear' => ['name' => 'Gear: Paddle Finder', 'note' => '/gear, where the Paddle Finder starts.', 'shared' => false, 'sample' => fn () => route('gear')],
             'gear-results' => ['name' => 'Gear: your top 3', 'note' => 'The Paddle Finder’s results, different for every search.', 'shared' => true, 'sample' => fn () => route('gear.results')],

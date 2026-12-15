@@ -5,11 +5,15 @@ namespace App\Support\Articles;
 use App\Models\Article;
 use App\Models\ArticleTag;
 use App\Models\Club;
+use App\Models\ContactForm;
 use App\Models\Setting;
 use App\Models\Venue;
 use Illuminate\Support\Str;
 
-/** Rendered at display time, so live blocks always show current data. */
+/**
+ * Rendered at display time, so live blocks always show current data. Used in article bodies
+ * and in page-builder layouts (PageBuilder\Layout), so they work on any page.
+ */
 class Shortcodes
 {
     /** "built": its tool exists, so it can be switched on. "on": the default switch. */
@@ -23,6 +27,7 @@ class Shortcodes
         'dupr-estimator' => ['label' => 'DUPR estimator', 'about' => 'Short quiz that gives a level band with its DUPR range.', 'insert' => '[dupr-estimator]', 'built' => false, 'on' => false],
         'paddle-card' => ['label' => 'Paddle card', 'about' => 'A paddle with its price and where to buy it.', 'insert' => '[paddle-card id="paddle-slug"]', 'built' => false, 'on' => false],
         'newsletter' => ['label' => 'Newsletter sign-up', 'about' => 'Email sign-up, for the end of an article.', 'insert' => '[newsletter]', 'built' => false, 'on' => false],
+        'contact-form' => ['label' => 'Contact form', 'about' => 'A form from Contact > Forms. Its id is shown beside it there.', 'insert' => '[contact-form id="contact"]', 'built' => true, 'on' => true],
         'button' => ['label' => 'Button', 'about' => 'A large button to a page on this site or another site.', 'insert' => '[button url="/explore/clubs" text="Find a club"]', 'built' => true, 'on' => true],
     ];
 
@@ -69,6 +74,15 @@ class Shortcodes
         );
     }
 
+    /** Plain text for meta descriptions: shortcodes go, and paragraphs keep a space between them. */
+    public static function plainText(string $html): string
+    {
+        $names = implode('|', array_map('preg_quote', array_keys(self::ALL)));
+        $html = preg_replace('~\[(?:'.$names.')\b[^\]]*\]~iu', ' ', str_replace('</', ' </', $html));
+
+        return (string) str(strip_tags($html))->squish();
+    }
+
     /**
      * @return array<string, string>
      */
@@ -85,7 +99,7 @@ class Shortcodes
     {
         if (! static::isOn($name)) {
             // Plain content blocks just disappear; tool promos say the tool is on its way.
-            return in_array($name, ['button', 'venue-card', 'related', 'location-stats'])
+            return in_array($name, ['button', 'venue-card', 'related', 'location-stats', 'contact-form'])
                 ? null
                 : view('university.shortcodes.waitlist', ['code' => self::ALL[$name]])->render();
         }
@@ -97,6 +111,7 @@ class Shortcodes
             'venue-card' => static::venueCard($attributes['id'] ?? ''),
             'related' => static::related($attributes['tag'] ?? '', $article),
             'button' => static::button($attributes),
+            'contact-form' => static::contactForm($attributes['id'] ?? ContactForm::MAIN),
             default => null,
         };
     }
@@ -149,6 +164,14 @@ class Shortcodes
             ->latest('published_at')->take(3)->get();
 
         return $articles->isEmpty() ? null : view('university.shortcodes.related', ['articles' => $articles])->render();
+    }
+
+    private static function contactForm(string $id): ?string
+    {
+        $form = ContactForm::where('key', strtolower($id))->orWhere('id', ctype_digit($id) ? (int) $id : 0)->with('fields')->first();
+
+        // A deleted form or a mistyped id: show nothing rather than the raw code.
+        return $form ? view('contact.shortcode', ['form' => $form])->render() : null;
     }
 
     private static function button(array $attributes): ?string

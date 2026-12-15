@@ -60,7 +60,8 @@
             'badge' => auth()->user()?->can('contact.view') ? rescue(fn () => \App\Models\ContactMessage::unread()->count(), 0, report: false) : 0,
             'children' => [
                 ['label' => 'Messages', 'route' => 'admin.contact', 'active' => ['admin.contact', 'admin.contact.show']],
-                ['label' => 'Form and email', 'route' => 'admin.contact.form', 'active' => ['admin.contact.form']],
+                ['label' => 'Forms', 'route' => 'admin.contact.forms', 'active' => ['admin.contact.forms*']],
+                ['label' => 'Email provider', 'route' => 'admin.contact.email', 'active' => ['admin.contact.email']],
             ]],
         ['label' => 'Gear', 'short' => 'Gear', 'icon' => 'target', 'rail' => 'target', 'route' => 'admin.gear.paddles', 'active' => ['admin.gear.*'], 'can' => 'gear.view',
             'badge' => auth()->user()?->can('gear.view') ? rescue(fn () => \App\Models\PaddleQuestion::where('published', false)->whereNull('answer')->count() + \App\Models\PaddleReview::where('published', false)->count(), 0, report: false) : 0,

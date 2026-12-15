@@ -4,10 +4,11 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
-/** One field on the contact form. Added, changed, hidden and reordered in the dashboard. */
+/** One field on a form (Contact > Forms). Added, changed, hidden and reordered in the dashboard. */
 class ContactField extends Model
 {
     public const TYPES = [
@@ -33,12 +34,18 @@ class ContactField extends Model
         static::creating(function (self $field) {
             $base = Str::limit(Str::slug($field->label, '_'), 50, '') ?: 'field';
             $key = $base;
-            for ($i = 2; static::where('key', $key)->exists(); $i++) {
+            $siblings = fn () => static::where('contact_form_id', $field->contact_form_id);
+            for ($i = 2; $siblings()->where('key', $key)->exists(); $i++) {
                 $key = "{$base}_{$i}";
             }
             $field->key = $key;
-            $field->position ??= (int) static::max('position') + 1;
+            $field->position ??= (int) $siblings()->max('position') + 1;
         });
+    }
+
+    public function form(): BelongsTo
+    {
+        return $this->belongsTo(ContactForm::class, 'contact_form_id');
     }
 
     public function scopeShown(Builder $query): void

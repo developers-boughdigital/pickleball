@@ -1,9 +1,7 @@
 <x-admin.layout title="Contact messages" :breadcrumb="['Contact', 'Messages']">
-    <x-admin.page-header title="Contact messages" subtitle="Everything sent from the contact page. Each one is also emailed to the team.">
+    <x-admin.page-header title="Contact messages" subtitle="Everything sent through your forms. Each one is also emailed to whoever the form sends to.">
         <a href="{{ route('contact') }}" target="_blank" class="btn-outline"><x-icon name="external-link" class="size-4" /> Contact page</a>
-        @can('contact.view')
-            <a href="{{ route('admin.contact.form') }}" class="btn-gold"><x-icon name="pencil" class="size-4" /> Form and email</a>
-        @endcan
+        <a href="{{ route('admin.contact.forms') }}" class="btn-gold"><x-icon name="pencil" class="size-4" /> Forms</a>
     </x-admin.page-header>
 
     <div class="mt-4 grid grid-cols-2 gap-3 xl:grid-cols-3">
@@ -14,8 +12,17 @@
 
     <form method="GET" class="mt-4 flex flex-wrap gap-2">
         <div class="min-w-0 flex-[1_1_260px]"><x-admin.search :value="$search" placeholder="Search names, emails and messages" /></div>
+        @if ($forms->count() > 1)
+            <select name="form" onchange="this.form.requestSubmit()" class="field w-auto" aria-label="Form">
+                <option value="">All forms</option>
+                @foreach ($forms as $option)
+                    <option value="{{ $option->key }}" @selected($form?->is($option))>{{ $option->name }}</option>
+                @endforeach
+            </select>
+            @if ($show !== 'all') <input type="hidden" name="show" value="{{ $show }}"> @endif
+        @endif
         @foreach (['all' => 'All', 'unread' => 'Unread', 'failed' => 'Email failed'] as $key => $label)
-            <a href="{{ route('admin.contact', array_filter(['show' => $key === 'all' ? null : $key, 'search' => $search])) }}" @class(['btn-outline', 'border-court bg-court-soft' => $show === $key])>{{ $label }}</a>
+            <a href="{{ route('admin.contact', array_filter(['show' => $key === 'all' ? null : $key, 'search' => $search, 'form' => $form?->key])) }}" @class(['btn-outline', 'border-court bg-court-soft' => $show === $key])>{{ $label }}</a>
         @endforeach
     </form>
 
@@ -29,6 +36,7 @@
                             <span @class(['font-bold' => ! $message->read_at])>{{ $message->name ?: ($message->email ?: 'No name given') }}</span>
                             @if ($message->email && $message->name) <span class="text-sm text-muted">{{ $message->email }}</span> @endif
                             @if ($message->mail_error) <span class="badge-danger" title="{{ $message->mail_error }}">Email failed</span> @endif
+                            @if ($forms->count() > 1) <span class="badge-muted">{{ $message->form?->name ?? 'Form deleted' }}</span> @endif
                         </span>
                         <span class="block truncate text-sm text-muted">{{ $message->summary() }}</span>
                     </a>
@@ -36,7 +44,7 @@
                 </li>
             @empty
                 <li class="px-4 py-8 text-center text-muted">
-                    {{ $search || $show !== 'all' ? 'No messages match.' : 'No messages yet. They’ll show here as soon as someone uses the contact page.' }}
+                    {{ $search || $show !== 'all' || $form ? 'No messages match.' : 'No messages yet. They’ll show here as soon as someone fills in one of your forms.' }}
                 </li>
             @endforelse
         </ul>

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Mail\ContactAutoReplyMail;
 use App\Mail\ContactMessageMail;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -10,12 +11,9 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Throwable;
 
-/** A message sent from the contact page. Kept whether or not the email went out. */
+/** A message sent through one of the forms. Kept whether or not the email went out. */
 class ContactMessage extends Model
 {
-    /** Setting key: who gets the emails, comma separated. */
-    public const RECIPIENTS = 'contact_recipients';
-
     protected $guarded = ['id', 'created_at', 'updated_at'];
 
     protected function casts(): array
@@ -28,17 +26,21 @@ class ContactMessage extends Model
         return $this->belongsTo(User::class);
     }
 
+    /** Null once the form is deleted; the message stays. */
+    public function form(): BelongsTo
+    {
+        return $this->belongsTo(ContactForm::class, 'contact_form_id');
+    }
+
     public function scopeUnread(Builder $query): void
     {
         $query->whereNull('read_at');
     }
 
-    /** @return list<string> the saved addresses, or the site's From address when none are set */
-    public static function recipients(): array
+    /** @return list<string> who the form emails, or the site's From address */
+    public function recipients(): array
     {
-        $saved = Str::of((string) Setting::find(self::RECIPIENTS)?->value)->explode(',')->map(fn ($email) => trim($email))->filter()->values()->all();
-
-        return $saved ?: array_filter([config('mail.from.address')]);
+        return $this->form?->recipientList() ?? array_filter([config('mail.from.address')]);
     }
 
     /** "Topic: General question" for the subject and lists; falls back to the start of the first answer. */
@@ -58,9 +60,9 @@ class ContactMessage extends Model
      */
     public function deliver(): bool
     {
-        $to = static::recipients();
+        $to = $this->recipients();
         if (! $to) {
-            $this->update(['mail_error' => 'No one is set to receive contact emails. Add an address in Contact > Form and email.']);
+            $this->update(['mail_error' => 'No one is set to receive this form’s emails. Add an address in Contact > Forms, on the form’s Emails tab.']);
 
             return false;
         }
@@ -73,6 +75,27 @@ class ContactMessage extends Model
         } catch (Throwable $e) {
             report($e);
             $this->update(['mail_error' => Str::limit($e->getMessage(), 1000)]);
+
+            return false;
+        }
+    }
+
+    /**
+     * The automatic reply to whoever sent it, when the form has one switched on. A failure
+     * here is only logged: the message itself is saved and has gone to the team.
+     */
+    public function sendAutoReply(): bool
+    {
+        if (! $this->form?->autoreply || ! $this->email) {
+            return false;
+        }
+
+        try {
+            Mail::to($this->email)->send(new ContactAutoReplyMail($this));
+
+            return true;
+        } catch (Throwable $e) {
+            report($e);
 
             return false;
         }

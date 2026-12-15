@@ -11,7 +11,7 @@
         $category?->isOn() ? [$category->name, $category->url()] : null,
         [$article->title, $url],
     ]));
-    $description = $article->meta_description ?: $article->key_answer ?: $article->excerpt ?: str(strip_tags((string) $article->body))->squish()->limit(155);
+    $description = $article->meta_description ?: $article->key_answer ?: $article->excerpt ?: str(\App\Support\Articles\Shortcodes::plainText((string) $article->body))->limit(155);
     $faq = collect($article->faq ?? [])->filter(fn ($item) => filled($item['question'] ?? null) && filled($item['answer'] ?? null))->values();
     $sources = collect($article->sources ?? [])->filter(fn ($item) => filled($item['title'] ?? null))->values();
     $schema = array_filter([

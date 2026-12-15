@@ -109,7 +109,7 @@ class PageText extends Model
                     'clubs_title' => ['Bottom box: heading', 'Run a club? Put your sessions on the calendar.'],
                     'clubs_text' => ['Bottom box: text', 'Find your club, choose “Claim this listing” and add your session times. They show here, on your club page and on the home page.', 'textarea'],
                 ]],
-                'contact' => ['name' => 'Contact us', 'path' => 'contact', 'note' => 'The form’s fields are in Contact > Form and email.', 'fields' => [
+                'contact' => ['name' => 'Contact us', 'path' => 'contact', 'note' => 'The form’s fields and emails are in Contact > Forms, under “Contact us”.', 'fields' => [
                     'title' => ['Heading', 'Contact us'],
                     'intro' => ['Intro', 'Questions, ideas or something we got wrong? Send us a message and a real person will read it.', 'textarea'],
                     'form_title' => ['Form heading (read out by screen readers)', 'Send us a message'],

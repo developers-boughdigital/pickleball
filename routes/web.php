@@ -1,28 +1,50 @@
 <?php
 
+use App\Http\Controllers\AccountController;
 use App\Http\Controllers\Admin\ActivityLogController;
+use App\Http\Controllers\Admin\ArticleController;
+use App\Http\Controllers\Admin\ArticleImageController;
+use App\Http\Controllers\Admin\ArticleImportController;
+use App\Http\Controllers\Admin\ArticleTaxonomyController;
+use App\Http\Controllers\Admin\ClaimController as AdminClaimController;
+use App\Http\Controllers\Admin\ClubController;
+use App\Http\Controllers\Admin\ClubSessionController;
+use App\Http\Controllers\Admin\CoachController;
+use App\Http\Controllers\Admin\ContactController as AdminContactController;
+use App\Http\Controllers\Admin\ContactFormController;
 use App\Http\Controllers\Admin\DatabaseController;
+use App\Http\Controllers\Admin\EditorialCalendarController;
+use App\Http\Controllers\Admin\FaqController;
+use App\Http\Controllers\Admin\GearBrandController;
+use App\Http\Controllers\Admin\GearInboxController;
+use App\Http\Controllers\Admin\ImportController;
+use App\Http\Controllers\Admin\ListingReportController as AdminListingReportController;
+use App\Http\Controllers\Admin\LocationController as AdminLocationController;
+use App\Http\Controllers\Admin\MenuController;
+use App\Http\Controllers\Admin\PaddleController as AdminPaddleController;
+use App\Http\Controllers\Admin\PaddleGuideController;
+use App\Http\Controllers\Admin\PageBuilderController;
+use App\Http\Controllers\Admin\PageController;
 use App\Http\Controllers\Admin\PermissionController;
 use App\Http\Controllers\Admin\RoleController;
+use App\Http\Controllers\Admin\SeoController;
+use App\Http\Controllers\Admin\SessionController;
 use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Admin\UserController;
-use App\Http\Controllers\Admin\ClubController;
-use App\Http\Controllers\Admin\CoachController;
-use App\Http\Controllers\Admin\ClubSessionController;
-use App\Http\Controllers\Admin\SessionController;
-use App\Http\Controllers\Admin\ImportController;
 use App\Http\Controllers\Admin\VenueController;
 use App\Http\Controllers\Auth\GoogleController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\LogoutController;
 use App\Http\Controllers\Auth\RegisterController;
-use App\Http\Controllers\DashboardController;
-use App\Http\Controllers\Admin\LocationController as AdminLocationController;
-use App\Http\Controllers\Admin\ListingReportController as AdminListingReportController;
+use App\Http\Controllers\BuiltPageController;
 use App\Http\Controllers\CalendarController;
-use App\Http\Controllers\ContactController;
-use App\Http\Controllers\Admin\ContactController as AdminContactController;
+use App\Http\Controllers\ClaimController;
+use App\Http\Controllers\CoachBookingController;
+use App\Http\Controllers\CoachDashboardController;
+use App\Http\Controllers\CoachSignupController;
 use App\Http\Controllers\ComingSoonController;
+use App\Http\Controllers\ContactController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExploreController;
 use App\Http\Controllers\ForClubsController;
 use App\Http\Controllers\GearController;
@@ -30,31 +52,10 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LearnController;
 use App\Http\Controllers\ListingReportController;
 use App\Http\Controllers\LocationController;
-use App\Http\Controllers\PaddleController;
-use App\Http\Controllers\SitemapController;
-use App\Http\Controllers\Admin\FaqController;
-use App\Http\Controllers\Admin\GearBrandController;
-use App\Http\Controllers\Admin\GearInboxController;
-use App\Http\Controllers\Admin\PaddleController as AdminPaddleController;
-use App\Http\Controllers\Admin\PaddleGuideController;
-use App\Http\Controllers\Admin\MenuController;
-use App\Http\Controllers\Admin\PageBuilderController;
-use App\Http\Controllers\Admin\PageController;
-use App\Http\Controllers\BuiltPageController;
-use App\Http\Controllers\Admin\SeoController;
-use App\Http\Controllers\Admin\ClaimController as AdminClaimController;
-use App\Http\Controllers\AccountController;
-use App\Http\Controllers\ClaimController;
-use App\Http\Controllers\CoachBookingController;
-use App\Http\Controllers\CoachDashboardController;
-use App\Http\Controllers\CoachSignupController;
 use App\Http\Controllers\ManageListingController;
+use App\Http\Controllers\PaddleController;
 use App\Http\Controllers\SessionBookingController;
-use App\Http\Controllers\Admin\ArticleController;
-use App\Http\Controllers\Admin\ArticleImageController;
-use App\Http\Controllers\Admin\ArticleImportController;
-use App\Http\Controllers\Admin\ArticleTaxonomyController;
-use App\Http\Controllers\Admin\EditorialCalendarController;
+use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\UniversityController;
 use App\Http\Controllers\VideoController;
 use App\Models\Role;
@@ -88,9 +89,10 @@ Route::controller(CoachBookingController::class)->middleware('auth')->group(func
     Route::delete('lessons/{booking}', 'cancel')->middleware('throttle:20,10')->name('lessons.cancel');
 });
 
-// Contact us. The form's fields are set in the dashboard (Contact > Form and email).
+// Contact us, and every form from Contact > Forms, wherever its shortcode puts it.
 Route::get('contact', [ContactController::class, 'show'])->name('contact');
-Route::post('contact', [ContactController::class, 'send'])->middleware('throttle:5,60')->name('contact.send');
+Route::post('contact', [ContactController::class, 'sendMain'])->middleware('throttle:5,60')->name('contact.send');
+Route::post('forms/{form:key}', [ContactController::class, 'send'])->middleware('throttle:5,60')->name('forms.send');
 
 // Gear: the Paddle Finder, paddle reviews, brands and shops, and "best paddles" guides.
 Route::prefix('gear')->name('gear')->group(function () {
@@ -360,24 +362,34 @@ Route::middleware('auth')->group(function () {
             });
         });
 
-        // Contact: messages, the form's fields, who gets the emails and the mail server.
+        // Contact: messages from every form, and the email provider the site sends with.
         Route::controller(AdminContactController::class)->prefix('contact')->name('contact')->group(function () {
             Route::get('/', 'index')->middleware('permission:contact.view');
-            Route::get('form', 'form')->middleware('permission:contact.view')->name('.form');
             Route::get('messages/{message}', 'show')->middleware('permission:contact.view')->name('.show');
             Route::post('messages/{message}/unread', 'unread')->middleware('permission:contact.view')->name('.unread');
-            Route::middleware('permission:contact.update')->group(function () {
-                Route::post('fields', 'storeField')->name('.fields.store');
-                Route::put('fields/{field}', 'updateField')->name('.fields.update');
-                Route::post('fields/{field}/move', 'moveField')->name('.fields.move');
-                Route::put('recipients', 'recipients')->name('.recipients');
-                Route::post('messages/{message}/resend', 'resend')->name('.resend');
-            });
-            Route::delete('fields/{field}', 'destroyField')->middleware('permission:contact.delete')->name('.fields.destroy');
+            Route::post('messages/{message}/resend', 'resend')->middleware('permission:contact.update')->name('.resend');
             Route::delete('messages/{message}', 'destroy')->middleware('permission:contact.delete')->name('.destroy');
+            Route::get('email', 'email')->middleware('permission:contact.view')->name('.email');
             // The mail server is a site-wide setting, so it needs settings rights.
             Route::put('mail', 'mail')->middleware('permission:settings.update')->name('.mail');
             Route::post('mail/test', 'testMail')->middleware(['permission:settings.update', 'throttle:10,1'])->name('.mail.test');
+        });
+        // Contact > Forms: each form's fields, emails and shortcode.
+        Route::controller(ContactFormController::class)->prefix('contact')->name('contact')->group(function () {
+            // The old one-form page.
+            Route::redirect('form', '/admin/contact/forms')->name('.form');
+            Route::get('forms', 'index')->middleware('permission:contact.view')->name('.forms');
+            Route::get('forms/{form}', 'edit')->middleware('permission:contact.view')->name('.forms.edit');
+            Route::middleware('permission:contact.update')->group(function () {
+                Route::post('forms', 'store')->name('.forms.store');
+                Route::put('forms/{form}', 'update')->name('.forms.update');
+                Route::put('forms/{form}/emails', 'emails')->name('.forms.emails');
+                Route::post('forms/{form}/fields', 'storeField')->name('.fields.store');
+                Route::put('fields/{field}', 'updateField')->name('.fields.update');
+                Route::post('fields/{field}/move', 'moveField')->name('.fields.move');
+            });
+            Route::delete('forms/{form}', 'destroy')->middleware('permission:contact.delete')->name('.forms.destroy');
+            Route::delete('fields/{field}', 'destroyField')->middleware('permission:contact.delete')->name('.fields.destroy');
         });
 
         Route::get('settings', [SettingController::class, 'edit'])->middleware('permission:settings.view')->name('settings');

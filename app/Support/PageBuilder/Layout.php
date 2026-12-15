@@ -3,6 +3,7 @@
 namespace App\Support\PageBuilder;
 
 use App\Models\PageLayout;
+use App\Support\Articles\Shortcodes;
 
 /**
  * Puts a page together from its builder layout.
@@ -33,7 +34,9 @@ class Layout
         }
 
         $blocks = static::blocks($content);
-        $html = preg_replace_callback(self::PLACEHOLDER, fn (array $match) => $blocks[$match[1]]['html'] ?? '', $layout['html']);
+        // Shortcodes typed into the layout ([contact-form id="..."] and the rest) become the real thing.
+        // Only the editor's own HTML is read for them, never the live blocks filled in below.
+        $html = preg_replace_callback(self::PLACEHOLDER, fn (array $match) => $blocks[$match[1]]['html'] ?? '', Shortcodes::render($layout['html']));
 
         return ($draft ? view('page-builder.draft-banner', ['key' => $key])->render() : '')
             .($layout['css'] !== '' ? '<style>'.$layout['css'].'</style>' : '')

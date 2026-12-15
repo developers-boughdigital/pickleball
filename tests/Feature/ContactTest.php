@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Mail\ContactMessageMail;
 use App\Models\ContactField;
+use App\Models\ContactForm;
 use App\Models\ContactMessage;
 use App\Models\PageText;
 use App\Models\Role;
@@ -60,9 +61,9 @@ class ContactTest extends TestCase
     public function test_a_message_is_saved_and_emailed_with_a_reply_to(): void
     {
         Mail::fake();
-        Setting::put([ContactMessage::RECIPIENTS => 'team@example.com, owner@example.com']);
+        ContactForm::main()->update(['recipients' => 'team@example.com, owner@example.com']);
 
-        $this->send($this->valid())->assertRedirect('/contact')->assertSessionHas('contact_sent');
+        $this->send($this->valid())->assertRedirect(route('contact').'#form-contact')->assertSessionHas('form_sent', 'contact');
         $this->get('/contact')->assertSee('Thanks, your message is on its way');
 
         $message = ContactMessage::sole();
@@ -72,11 +73,12 @@ class ContactTest extends TestCase
         $this->assertSame('Do you list clubs in Tasmania?', collect($message->fields)->firstWhere('key', 'message')['value']);
 
         Mail::assertSent(ContactMessageMail::class, function (ContactMessageMail $mail) {
-            $mail->assertSeeInText('What’s it about?')->assertSeeInText('Do you list clubs in Tasmania?')->assertSeeInText('Reply to this email to answer Megan Clarke.');
+            $mail->assertSeeInText('What’s it about?')->assertSeeInText('Do you list clubs in Tasmania?')->assertSeeInText('Reply to this email to answer Megan Clarke.')
+                ->assertSeeInHtml('Do you list clubs in Tasmania?');
 
             return $mail->hasTo('team@example.com') && $mail->hasTo('owner@example.com')
                 && $mail->hasReplyTo('megan@example.com')
-                && $mail->envelope()->subject === 'Contact form: Megan Clarke – General question';
+                && $mail->envelope()->subject === 'Contact us: message from Megan Clarke';
         });
     }
 
@@ -84,7 +86,7 @@ class ContactTest extends TestCase
     {
         Mail::shouldReceive('to')->andThrow(new RuntimeException('Connection refused'));
 
-        $this->send($this->valid())->assertRedirect('/contact')->assertSessionHas('contact_sent');
+        $this->send($this->valid())->assertSessionHas('form_sent', 'contact');
 
         $this->assertSame('Connection refused', ContactMessage::sole()->mail_error);
     }
@@ -94,10 +96,10 @@ class ContactTest extends TestCase
         Mail::fake();
 
         $this->send(['name' => '', 'email' => 'not-an-email', 'topic' => 'Made up', 'message' => ''])
-            ->assertSessionHasErrors(['fields.name', 'fields.email', 'fields.topic', 'fields.message']);
+            ->assertSessionHasErrors(['fields.name', 'fields.email', 'fields.topic', 'fields.message'], errorBag: 'contact');
 
         // The hidden trap field: looks sent, but nothing is saved or emailed.
-        $this->send($this->valid(), ['website' => 'http://spam.example'])->assertSessionHas('contact_sent');
+        $this->send($this->valid(), ['website' => 'http://spam.example'])->assertSessionHas('form_sent', 'contact');
         $this->assertSame(0, ContactMessage::count());
         Mail::assertNothingSent();
     }
@@ -108,9 +110,11 @@ class ContactTest extends TestCase
         $this->seed(RolesAndPermissionsSeeder::class);
         $this->actingAs(User::factory()->create()->assignRole(Role::SUPER_ADMIN));
 
-        $this->get('/admin/contact/form')->assertOk()->assertSee('How the site sends email');
-        $this->post('/admin/contact/fields', ['label' => 'Phone number', 'type' => 'phone', 'required' => '1', 'active' => '1'])->assertRedirect();
-        $this->post('/admin/contact/fields', ['label' => 'Your state', 'type' => 'select', 'options_text' => "VIC\nNSW", 'active' => '1'])->assertRedirect();
+        $form = ContactForm::main();
+        $this->get('/admin/contact/form')->assertRedirect('/admin/contact/forms');
+        $this->get("/admin/contact/forms/{$form->id}")->assertOk()->assertSee('[contact-form id=&quot;contact&quot;]', false)->assertSee('Automatic reply to the sender');
+        $this->post("/admin/contact/forms/{$form->id}/fields", ['label' => 'Phone number', 'type' => 'phone', 'required' => '1', 'active' => '1'])->assertRedirect();
+        $this->post("/admin/contact/forms/{$form->id}/fields", ['label' => 'Your state', 'type' => 'select', 'options_text' => "VIC\nNSW", 'active' => '1'])->assertRedirect();
         $topic = ContactField::where('key', 'topic')->first();
         $this->put("/admin/contact/fields/{$topic->id}", ['label' => 'Topic', 'type' => 'select', 'options_text' => 'General question', 'active' => '0'])->assertRedirect();
         auth()->logout();
@@ -118,9 +122,9 @@ class ContactTest extends TestCase
         $this->get('/contact')->assertSee('Phone number')->assertSee('Your state')->assertDontSee('What’s it about?');
 
         $this->send(['name' => 'Sam', 'email' => 'sam@example.com', 'message' => 'Hello there', 'your_state' => 'VIC'])
-            ->assertSessionHasErrors('fields.phone_number');
+            ->assertSessionHasErrors('fields.phone_number', errorBag: 'contact');
         $this->send(['name' => 'Sam', 'email' => 'sam@example.com', 'message' => 'Hello there', 'phone_number' => '0400 000 000', 'your_state' => 'VIC'])
-            ->assertSessionHas('contact_sent');
+            ->assertSessionHas('form_sent', 'contact');
 
         // Removing a field later doesn't change messages already sent.
         ContactField::where('key', 'phone_number')->delete();
@@ -156,7 +160,7 @@ class ContactTest extends TestCase
         $this->assertNotSame('super-secret-pass', Setting::find('mail_password')->value); // encrypted
         Setting::applyToConfig();
         $this->assertSame('super-secret-pass', config('mail.mailers.smtp.password'));
-        $this->get('/admin/contact/form')->assertOk()->assertDontSee('super-secret-pass')->assertSee('Saved. Leave blank to keep it');
+        $this->get('/admin/contact/email')->assertOk()->assertDontSee('super-secret-pass')->assertSee('Saved. Leave blank to keep it');
 
         // Blank goes back to the .env value; a blank password keeps the saved one.
         $this->put('/admin/contact/mail', ['mail_mailer' => 'smtp', 'mail_host' => 'smtp.example.com', 'mail_port' => '587'])->assertRedirect();

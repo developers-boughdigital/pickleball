@@ -4,9 +4,10 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
-use App\Models\ContactField;
+use App\Models\ContactForm;
 use App\Models\ContactMessage;
 use App\Models\Setting;
+use App\Support\MailProviders;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
@@ -15,7 +16,10 @@ use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Throwable;
 
-/** Contact: the messages people send, the form's fields, who gets the emails and how they're sent. */
+/**
+ * Contact: the messages people send through the forms, and the email provider the site sends
+ * with. The forms themselves (fields, emails, shortcodes) are in ContactFormController.
+ */
 class ContactController extends Controller
 {
     /** Mail settings shown on the form page. Blank means "use the .env value". */
@@ -25,9 +29,12 @@ class ContactController extends Controller
     {
         $show = in_array($request->query('show'), ['unread', 'failed'], true) ? $request->query('show') : 'all';
         $search = $request->string('search')->trim()->value() ?: null;
+        $forms = ContactForm::ordered()->get(['id', 'key', 'name']);
+        $form = $forms->firstWhere('key', $request->query('form'));
 
         return view('admin.contact.index', [
-            'messages' => ContactMessage::query()
+            'messages' => ContactMessage::query()->with('form:id,name')
+                ->when($form, fn ($query) => $query->where('contact_form_id', $form->id))
                 ->when($show === 'unread', fn ($query) => $query->unread())
                 ->when($show === 'failed', fn ($query) => $query->whereNotNull('mail_error'))
                 ->when($search, fn ($query) => $query->where(fn ($query) => $query->whereLike('name', "%{$search}%")
@@ -35,6 +42,8 @@ class ContactController extends Controller
                 ->latest()->paginate(25)->withQueryString(),
             'show' => $show,
             'search' => $search,
+            'forms' => $forms,
+            'form' => $form,
             'stats' => [
                 'total' => ContactMessage::count(),
                 'unread' => ContactMessage::unread()->count(),
@@ -50,7 +59,7 @@ class ContactController extends Controller
             $message->update(['read_at' => now()]);
         }
 
-        return view('admin.contact.show', ['message' => $message->load('user')]);
+        return view('admin.contact.show', ['message' => $message->load('user', 'form')]);
     }
 
     public function unread(ContactMessage $message): RedirectResponse
@@ -65,7 +74,7 @@ class ContactController extends Controller
         $sent = $message->deliver();
 
         return back()->with($sent ? 'status' : 'error', $sent
-            ? 'Email sent to '.implode(', ', ContactMessage::recipients()).'.'
+            ? 'Email sent to '.implode(', ', $message->recipients()).'.'
             : 'The email still didn’t send: '.$message->mail_error);
     }
 
@@ -77,76 +86,37 @@ class ContactController extends Controller
         return redirect()->route('admin.contact')->with('status', 'Message deleted.');
     }
 
-    public function form(): View
+    /** Contact > Email provider: how every email from the site goes out. */
+    public function email(): View
     {
-        $saved = Setting::whereIn('key', [...self::MAIL, 'mail_password'])->pluck('value', 'key');
+        $saved = Setting::whereIn('key', [...self::MAIL, 'mail_password', MailProviders::SETTING])->pluck('value', 'key');
+        $mail = collect(self::MAIL)->mapWithKeys(fn (string $key) => [$key => config(Setting::CONFIG[$key])])->all();
 
-        return view('admin.contact.form', [
-            'fields' => ContactField::orderBy('position')->orderBy('id')->get(),
-            'recipients' => (string) Setting::find(ContactMessage::RECIPIENTS)?->value,
-            'fallback' => config('mail.from.address'),
+        return view('admin.contact.email', [
             // What's in use now, and which of those came from the dashboard rather than .env.
-            'mail' => collect(self::MAIL)->mapWithKeys(fn (string $key) => [$key => config(Setting::CONFIG[$key])])->all(),
+            'mail' => $mail,
             'savedMail' => $saved->keys()->all(),
             'hasPassword' => filled(config('mail.mailers.smtp.password')),
+            'provider' => MailProviders::current($saved[MailProviders::SETTING] ?? null, $mail['mail_mailer'], $mail['mail_host']),
+            'providers' => MailProviders::ALL,
         ]);
-    }
-
-    public function storeField(Request $request): RedirectResponse
-    {
-        $field = ContactField::create($this->fieldData($request, 'newField'));
-        ActivityLog::record('contact.field.created', "Added “{$field->label}” to the contact form");
-
-        return redirect()->to(route('admin.contact.form').'#fields')->with('status', "Added “{$field->label}”.");
-    }
-
-    public function updateField(Request $request, ContactField $field): RedirectResponse
-    {
-        $field->update($this->fieldData($request, "field{$field->id}"));
-        ActivityLog::record('contact.field.updated', "Changed “{$field->label}” on the contact form");
-
-        return redirect()->to(route('admin.contact.form').'#field-'.$field->id)->with('status', "Saved “{$field->label}”.");
-    }
-
-    /** Swaps the field with the one above or below it, then renumbers them all. */
-    public function moveField(Request $request, ContactField $field): RedirectResponse
-    {
-        $fields = ContactField::orderBy('position')->orderBy('id')->get()->values();
-        $from = $fields->search(fn (ContactField $other) => $other->is($field));
-        $to = $from + ($request->input('direction') === 'up' ? -1 : 1);
-
-        if (isset($fields[$to])) {
-            [$fields[$from], $fields[$to]] = [$fields[$to], $fields[$from]];
-            $fields->each(fn (ContactField $other, int $i) => $other->update(['position' => $i + 1]));
-        }
-
-        return redirect()->to(route('admin.contact.form').'#fields');
-    }
-
-    public function destroyField(ContactField $field): RedirectResponse
-    {
-        // Old messages keep their copy of this field's answers.
-        $field->delete();
-        ActivityLog::record('contact.field.deleted', "Removed “{$field->label}” from the contact form");
-
-        return redirect()->to(route('admin.contact.form').'#fields')->with('status', "Removed “{$field->label}”. Messages already sent still show it.");
-    }
-
-    public function recipients(Request $request): RedirectResponse
-    {
-        $request->merge(['recipients' => Str::of((string) $request->input('recipients'))->replace([';', "\n", ' '], ',')->explode(',')->map(fn ($email) => trim($email))->filter()->unique()->values()->all()]);
-        $data = $request->validate(['recipients' => ['array', 'max:10'], 'recipients.*' => ['email', 'max:255']], ['recipients.*.email' => '“:input” isn’t an email address.']);
-
-        Setting::put([ContactMessage::RECIPIENTS => implode(', ', $data['recipients']) ?: null]);
-        ActivityLog::record('contact.recipients', 'Changed who gets contact form emails', changes: ['recipients' => ['from' => null, 'to' => implode(', ', $data['recipients'])]]);
-
-        return redirect()->to(route('admin.contact.form').'#recipients')->with('status', 'Saved. New messages go to '.implode(', ', ContactMessage::recipients() ?: ['nobody yet']).'.');
     }
 
     /** Blank fields go back to the .env value; a blank password keeps the saved one. */
     public function mail(Request $request): RedirectResponse
     {
+        // Picking a provider decides the sending: "log" writes to the log file, the rest send by SMTP.
+        $provider = $request->input('mail_provider');
+        if ($request->has('mail_provider')) {
+            $request->merge(['mail_mailer' => match (true) {
+                blank($provider) => null,
+                $provider === 'log' => 'log',
+                default => 'smtp',
+            }]);
+        }
+
         $data = $request->validate([
+            'mail_provider' => ['nullable', Rule::in(['log', ...array_keys(MailProviders::ALL)])],
             'mail_mailer' => ['nullable', Rule::in(['smtp', 'log'])],
             'mail_host' => ['nullable', 'string', 'max:255', 'required_if:mail_mailer,smtp'],
             'mail_port' => ['nullable', 'integer', 'between:1,65535', 'required_if:mail_mailer,smtp'],
@@ -169,12 +139,18 @@ class ContactController extends Controller
             $put['mail_password'] = $data['mail_password'];
         }
 
+        if (filled($data['mail_provider'] ?? null)) {
+            $put[MailProviders::SETTING] = $data['mail_provider'];
+        } elseif ($request->has('mail_provider')) {
+            $forget[] = MailProviders::SETTING;
+        }
+
         Setting::put($put);
         Setting::whereIn('key', $forget)->delete();
         ActivityLog::record('settings.mail', 'Changed how the site sends email', changes: collect($put)->except('mail_password')
             ->map(fn ($value) => ['from' => null, 'to' => $value])->all() ?: null);
 
-        return redirect()->to(route('admin.contact.form').'#mail')->with('status', 'Email settings saved. Send a check email to make sure they work.');
+        return redirect()->to(route('admin.contact.email'))->with('status', 'Email settings saved. Send a check email to make sure they work.');
     }
 
     /** Sends a short email to whoever pressed the button, with the settings in use now. */
@@ -184,40 +160,15 @@ class ContactController extends Controller
         Mail::forgetMailers();
 
         try {
-            Mail::raw("This is a test from {$request->getHost()}. If you can read it, the site can send email.", function ($mail) use ($request) {
+            Mail::raw("This is a check email from {$request->getHost()}. If you can read it, the site can send email.", function ($mail) use ($request) {
                 $mail->to($request->user()->email)->subject('Email settings check from '.config('app.name'));
             });
         } catch (Throwable $e) {
-            return redirect()->to(route('admin.contact.form').'#mail')->with('error', 'The check email didn’t send: '.Str::limit($e->getMessage(), 300));
+            return redirect()->to(route('admin.contact.email'))->with('error', 'The check email didn’t send: '.Str::limit($e->getMessage(), 300));
         }
 
-        return redirect()->to(route('admin.contact.form').'#mail')->with('status', config('mail.default') === 'log'
-            ? 'Test written to the log file only. Choose “Send real email (SMTP)” to send it for real.'
+        return redirect()->to(route('admin.contact.email'))->with('status', config('mail.default') === 'log'
+            ? 'Written to the log file only, because sending is set to “Don’t send yet”. Pick your email provider to send for real.'
             : "Check email sent to {$request->user()->email}. Check your inbox (and spam).");
-    }
-
-    private function fieldData(Request $request, string $bag): array
-    {
-        $request->merge(['options' => array_values(array_filter(array_map('trim', preg_split('/\R/', (string) $request->input('options_text')))))]);
-
-        $data = $request->validateWithBag($bag, [
-            'label' => ['required', 'string', 'max:120'],
-            'type' => ['required', Rule::in(array_keys(ContactField::TYPES))],
-            'options' => ['array', 'max:30', Rule::requiredIf($request->input('type') === 'select')],
-            'options.*' => ['string', 'max:120'],
-            'placeholder' => ['nullable', 'string', 'max:200'],
-            'help' => ['nullable', 'string', 'max:300'],
-            'required' => ['nullable', 'boolean'],
-            'half' => ['nullable', 'boolean'],
-            'active' => ['nullable', 'boolean'],
-        ], ['options.required' => 'A dropdown needs at least one choice, one per line.']);
-
-        return [
-            ...collect($data)->only(['label', 'type', 'placeholder', 'help'])->all(),
-            'options' => $data['type'] === 'select' ? $data['options'] : null,
-            'required' => $request->boolean('required'),
-            'half' => $request->boolean('half'),
-            'active' => $request->boolean('active'),
-        ];
     }
 }

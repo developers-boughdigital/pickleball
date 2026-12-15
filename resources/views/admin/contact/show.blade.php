@@ -12,6 +12,14 @@
                 {{ $message->created_at->format('l j F Y, g:ia') }}
                 @if ($message->user) · signed in as {{ $message->user->name }} @endif
             </p>
+            <p class="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted">
+                @if ($message->form)
+                    <a href="{{ route('admin.contact.forms.edit', $message->form) }}" class="badge-muted no-underline">{{ $message->form->name }}</a>
+                @else
+                    <span class="badge-muted">Form deleted</span>
+                @endif
+                @if ($message->page) <span>Sent from <a href="{{ $message->page }}" target="_blank" class="underline">{{ preg_replace('~^https?://[^/]+~', '', $message->page) ?: '/' }}</a></span> @endif
+            </p>
 
             <dl class="mt-4 divide-y divide-line border-t border-line">
                 @foreach ($message->fields as $field)

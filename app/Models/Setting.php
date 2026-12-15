@@ -43,7 +43,7 @@ class Setting extends Model
         'articles_section' => 'studio.public.section',
         'articles_folder' => 'studio.public.folder',
         'articles_url_history' => 'studio.public.history',
-        // Sending email (Contact > Form and email). Not saved means the .env MAIL_* values.
+        // Sending email (Contact > Email provider). Not saved means the .env MAIL_* values.
         'mail_mailer' => 'mail.default',
         'mail_host' => 'mail.mailers.smtp.host',
         'mail_port' => 'mail.mailers.smtp.port',
