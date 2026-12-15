@@ -40,7 +40,7 @@
     "src": "node_modules/leaflet/dist/leaflet.css"
   },
   "resources/css/app.css": {
-    "file": "assets/app-CUQdl_ZO.css",
+    "file": "assets/app-DC2YpHg5.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "name": "app",
@@ -66,7 +66,7 @@
     "isDynamicEntry": true
   },
   "resources/js/page-builder.js": {
-    "file": "assets/page-builder-BScQCXcs.js",
+    "file": "assets/page-builder-B-8I5S66.js",
     "name": "page-builder",
     "src": "resources/js/page-builder.js",
     "isEntry": true,

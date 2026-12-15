@@ -1,13 +1,18 @@
-// Columns that can be any width. Drag the line between two columns, or type the split in Settings
-// (30/70, 45/55...). On phones they stack, one under another, unless set to stay side by side.
+// Columns that can be any width, set separately for computers, tablets and phones.
+// Drag the line between two columns, or choose the split in Settings (30/70, 45/55...). Whichever
+// screen size the builder shows (Desktop, Tablet, Phone in the top bar) is the one being set.
 //
-// Saved as <div class="pb-cols"><div class="pb-col">...</div>...</div>. The widths are one value on
-// the row, --pb-cols: minmax(0,30fr) minmax(0,70fr), which the .pb-cols rule in resources/css/app.css
-// uses as its grid. One value means one change: a single Undo puts a whole drag back.
+// Saved as <div class="pb-cols"><div class="pb-col">...</div>...</div>, with the widths as values
+// on the row, which the .pb-cols rules in resources/css/app.css use as the grid:
+//   --pb-cols         on a computer, e.g. minmax(0,30fr) minmax(0,70fr)
+//   --pb-cols-tablet  on a tablet; without it, the computer's widths
+//   --pb-cols-phone   on a phone, as columns per row; without it, one under another
+// They all sit in one rule, so a change is one change: a single Undo puts a whole drag back.
 import { icons } from './icons';
 
 const MIN = 10; // no column narrower than 10%
-const VAR = '--pb-cols';
+const VARS = { computer: '--pb-cols', tablet: '--pb-cols-tablet', phone: '--pb-cols-phone' };
+const ON = { computer: 'a computer', tablet: 'a tablet', phone: 'a phone' };
 
 // Splits offered in Settings, by number of columns.
 const SPLITS = {
@@ -28,10 +33,11 @@ function toHundred(widths) {
 const template = (widths) => toHundred(widths).map((width) => `minmax(0,${width}fr)`).join(' ');
 const parseTemplate = (value) => [...String(value ?? '').matchAll(/([\d.]+)fr/g)].map((match) => parseFloat(match[1]));
 const splitName = (widths) => toHundred(widths).map((width) => Math.round(width)).join('/');
+const even = (count) => Array(count).fill(100 / count);
 
 const columnContent = (text) => ({ type: 'column', components: `<p class="text-lg leading-7">${text}</p>` });
 
-/** The column blocks: [id, label, icon, widths]. */
+/** The column blocks: [id, label, icon, widths on a computer]. */
 export const columnBlocks = [
     ['columns-2', '2 columns', 'column2', [50, 50]],
     ['columns-30-70', '2 columns, wide right', 'column37', [30, 70]],
@@ -57,20 +63,64 @@ export const columnBlocks = [
 export function columnsType(editor) {
     const css = editor.Css;
     const base = { state: '', mediaText: '' };
-    // The widths go in the rule for every screen size: on phones the columns stack anyway.
-    const rowRule = (row) => css.getIdRule(row.getId(), base) ?? css.setIdRule(row.getId(), {}, base);
     const columnsOf = (row) => row.components().filter((part) => part.get('type') === 'column');
 
-    /** The row's widths, one per column, adding up to 100. */
-    function widthsOf(row) {
-        const columns = columnsOf(row);
-        const saved = parseTemplate(css.getIdRule(row.getId(), base)?.getStyle()[VAR]);
-        if (saved.length === columns.length) return toHundred(saved);
-        // Columns added or removed since: each keeps its own width, a new one gets an even share.
-        const known = columns.map((column) => column.get('colWidth'));
-        const even = 100 / columns.length;
+    /** The screen size the builder shows. */
+    const screen = () => ({ Tablet: 'tablet', 'Mobile portrait': 'phone' })[editor.Devices.getSelected()?.id] ?? 'computer';
 
-        return toHundred(known.map((width) => width || even));
+    // Every screen size's widths go in the row's rule for all sizes; the stylesheet picks one.
+    const ruleOf = (row) => css.getIdRule(row.getId(), base);
+    const saved = (row, size) => parseTemplate(ruleOf(row)?.getStyle()[VARS[size]]);
+
+    function save(row, size, widths) {
+        const rule = ruleOf(row) ?? css.setIdRule(row.getId(), {}, base);
+        const style = { ...rule.getStyle() };
+        if (widths) style[VARS[size]] = template(widths);
+        else delete style[VARS[size]];
+        rule.setStyle(style);
+    }
+
+    /** How the columns sit on this screen size: all side by side, two per row, or one under another. */
+    function arrangement(row, size = screen()) {
+        const count = columnsOf(row).length;
+        const own = saved(row, size);
+        if (size === 'phone') {
+            if (own.length === count && count > 1) return 'side';
+            return own.length === 2 ? 'pairs' : 'stack';
+        }
+        if (size === 'tablet' && !own.length) return 'same';
+
+        return 'side';
+    }
+
+    /** The widths, one per column and adding up to 100, on this screen size. */
+    function widthsOf(row, size = screen()) {
+        const columns = columnsOf(row);
+        const own = saved(row, size);
+        if (own.length === columns.length) return toHundred(own);
+        if (size === 'tablet' && !own.length) return widthsOf(row, 'computer');
+        if (size === 'computer' && columns.some((column) => column.get('colWidth'))) {
+            // Columns copied or deleted since: each keeps its own width, a new one gets an even share.
+            return toHundred(columns.map((column) => column.get('colWidth') || 100 / columns.length));
+        }
+
+        return toHundred(even(columns.length));
+    }
+
+    /** Saves widths for this screen size and shows them in Settings. */
+    function setWidths(row, widths, size = screen()) {
+        const columns = columnsOf(row);
+        if (!columns.length) return;
+        const exact = toHundred(widths.slice(0, columns.length));
+        save(row, size, exact);
+        if (size === screen()) showInSettings(row);
+    }
+
+    function showInSettings(row) {
+        const widths = widthsOf(row);
+        const lined = arrangement(row) === 'side' || arrangement(row) === 'same';
+        columnsOf(row).forEach((column, index) => column.set('colWidth', lined ? widths[index] : '', { fromRow: true }));
+        row.updateTraits();
     }
 
     editor.Components.addType('column', {
@@ -80,36 +130,28 @@ export function columnsType(editor) {
                 name: 'Column',
                 classes: ['pb-col'],
                 draggable: '.pb-cols',
-                colWidth: 0,
+                colWidth: '',
                 traits: [{ type: 'number', name: 'colWidth', label: 'Width (%)', changeProp: true, min: MIN, max: 100 - MIN, step: 1 }],
             },
             init() {
                 // Typing a width: the column next to it gives or takes the difference.
                 this.on('change:colWidth', (_, width, options) => {
                     const row = this.parent();
-                    if (options.fromRow || !row || row.get('type') !== 'columns') return;
+                    if (options.fromRow || !row || row.get('type') !== 'columns' || width === '') return;
                     const columns = columnsOf(row);
                     const index = columns.indexOf(this);
                     const other = index < columns.length - 1 ? index + 1 : index - 1;
                     if (other < 0) return;
+                    // On a phone set to one under another, a width puts them side by side.
                     const widths = widthsOf(row);
                     const pair = widths[index] + widths[other];
                     widths[index] = Math.min(Math.max(Number(width) || 0, MIN), pair - MIN);
                     widths[other] = pair - widths[index];
-                    setWidthsFromRow(row, widths);
+                    setWidths(row, widths);
                 });
             },
         },
     });
-
-    // The row tells its columns their widths without them reacting to it.
-    function setWidthsFromRow(row, widths) {
-        const columns = columnsOf(row);
-        const exact = toHundred(widths.slice(0, columns.length));
-        rowRule(row).addStyle({ [VAR]: template(exact) });
-        columns.forEach((column, index) => column.set('colWidth', exact[index], { fromRow: true }));
-        row.set('split', splitName(exact), { fromRow: true });
-    }
 
     editor.Components.addType('columns', {
         isComponent: (el) => el?.classList?.contains('pb-cols') ?? false,
@@ -119,17 +161,17 @@ export function columnsType(editor) {
                 classes: ['pb-cols'],
                 droppable: '.pb-col',
                 split: '',
-                phones: 'stack',
                 traits: [],
             },
             init() {
-                this.set('phones', this.getClasses().includes('pb-cols-side') ? 'side' : 'stack', { silent: true });
                 this.on('change:split', (_, split, options) => {
-                    if (!options.fromRow && split && split !== 'own') setWidthsFromRow(this, split.split('/').map(Number));
-                });
-                this.on('change:phones', (_, phones) => {
-                    if (phones === 'side') this.addClass('pb-cols-side');
-                    else this.removeClass('pb-cols-side');
+                    if (options.fromRow || !split || split === 'own') return;
+                    const size = screen();
+                    if (split === 'stack' || split === 'same') save(this, size, null);
+                    else if (split === 'pairs') save(this, size, [50, 50]);
+                    else if (split === 'side') save(this, size, even(columnsOf(this).length));
+                    else save(this, size, split.split('/').map(Number));
+                    showInSettings(this);
                 });
                 this.listenTo(this.components(), 'add remove reset', () => this.columnsChanged());
                 this.updateTraits();
@@ -139,30 +181,41 @@ export function columnsType(editor) {
                 clearTimeout(this.fitTimer);
                 // After a copy or delete has finished: widths for the columns there are now.
                 this.fitTimer = setTimeout(() => {
-                    setWidthsFromRow(this, widthsOf(this));
-                    this.updateTraits();
+                    const count = columnsOf(this).length;
+                    if (!count) return;
+                    save(this, 'computer', widthsOf(this, 'computer'));
+                    // A tablet or phone with every column side by side gets them evenly again.
+                    for (const size of ['tablet', 'phone']) {
+                        const own = saved(this, size);
+                        const pairs = size === 'phone' && own.length === 2 && count > 2;
+                        if (own.length > 1 && own.length !== count && !pairs) save(this, size, even(count));
+                    }
+                    showInSettings(this);
                 }, 0);
             },
             updateTraits() {
                 const count = columnsOf(this).length;
-                const current = count ? splitName(widthsOf(this)) : '';
+                const size = screen();
+                const now = arrangement(this, size);
+                const widths = count ? splitName(widthsOf(this, size)) : '';
                 const splits = SPLITS[count] ?? [];
-                this.set('split', splits.includes(current) ? current : 'own', { fromRow: true });
+                const options = [];
+
+                if (size === 'phone') {
+                    options.push({ id: 'stack', label: 'One under another' });
+                    if (count > 2) options.push({ id: 'pairs', label: 'Two per row' });
+                    if (count > 1) options.push({ id: 'side', label: 'Side by side' });
+                }
+                if (size === 'tablet') options.push({ id: 'same', label: 'Same as on a computer' });
+                const sideBySide = size === 'phone' ? now === 'side' : now !== 'same';
+                options.push(...splits.map((split) => ({ id: split, label: `${size === 'phone' ? 'Side by side, ' : ''}${split.replace(/\//g, ' / ')}` })));
+                options.push({ id: 'own', label: 'Your own (drag the lines)' });
+
+                let current = now;
+                if (sideBySide) current = splits.includes(widths) ? widths : 'own';
+                this.set('split', current, { fromRow: true });
                 this.set('traits', [
-                    ...(splits.length ? [{
-                        type: 'select',
-                        name: 'split',
-                        label: 'Widths',
-                        changeProp: true,
-                        options: [...splits.map((split) => ({ id: split, label: split.replace(/\//g, ' / ') })), { id: 'own', label: 'Your own (drag the lines)' }],
-                    }] : []),
-                    {
-                        type: 'select',
-                        name: 'phones',
-                        label: 'On phones',
-                        changeProp: true,
-                        options: [{ id: 'stack', label: 'One under another' }, { id: 'side', label: 'Side by side' }],
-                    },
+                    { type: 'select', name: 'split', label: `On ${ON[size]}`, changeProp: true, options },
                     { type: 'button', name: 'add-column', label: ' ', text: 'Add a column', full: true, command: () => addColumn(this) },
                 ]);
             },
@@ -170,10 +223,9 @@ export function columnsType(editor) {
     });
 
     function addColumn(row) {
-        const widths = widthsOf(row);
+        const widths = widthsOf(row, 'computer');
         const [added] = row.append(columnContent('Text for the new column.'));
-        setWidthsFromRow(row, [...widths, 100 / (widths.length + 1)]);
-        row.updateTraits();
+        save(row, 'computer', [...widths, 100 / (widths.length + 1)]);
         editor.select(added);
     }
 
@@ -184,25 +236,33 @@ export function columnsType(editor) {
             const start = row.get('startWidths');
             if (!start) return;
             row.unset('startWidths');
-            setWidthsFromRow(row, start);
-            row.updateTraits();
+            setWidths(row, start, 'computer');
+            showInSettings(row);
         });
     });
 
-    // The Settings tab shows the widths a row has now.
+    const rowOf = (component) => {
+        let part = component;
+        while (part && part.get('type') !== 'columns') part = part.parent();
+
+        return part;
+    };
+
+    // Settings show the widths of the screen size on show.
     editor.on('component:selected', (component) => {
         const row = component?.get('type') === 'column' ? component.parent() : component;
-        if (row?.get('type') !== 'columns') return;
-        const widths = widthsOf(row);
-        columnsOf(row).forEach((column, index) => column.set('colWidth', widths[index], { fromRow: true }));
-        row.updateTraits();
+        if (row?.get('type') === 'columns') showInSettings(row);
+    });
+    editor.on('change:device', () => {
+        const row = editor.getSelected() && rowOf(editor.getSelected());
+        if (row) showInSettings(row);
     });
 
-    editor.onReady(() => dragLines(editor, { widthsOf, setWidthsFromRow, columnsOf }));
+    editor.onReady(() => dragLines(editor, { widthsOf, setWidths, columnsOf, arrangement, screen, rowOf }));
 }
 
 /** Handles on the lines between columns, to drag them wider or narrower. */
-function dragLines(editor, { widthsOf, setWidthsFromRow, columnsOf }) {
+function dragLines(editor, { widthsOf, setWidths, columnsOf, arrangement, screen, rowOf }) {
     const canvas = editor.Canvas.getElement();
     const layer = document.createElement('div');
     layer.className = 'pb-col-lines';
@@ -216,13 +276,6 @@ function dragLines(editor, { widthsOf, setWidthsFromRow, columnsOf }) {
     let dragging = null;
     let paused = false;
 
-    const rowOf = (component) => {
-        let part = component;
-        while (part && part.get('type') !== 'columns') part = part.parent();
-
-        return part;
-    };
-
     const toCanvas = (box) => {
         const frameBox = editor.Canvas.getFrameEl().getBoundingClientRect();
         const canvasBox = canvas.getBoundingClientRect();
@@ -235,10 +288,8 @@ function dragLines(editor, { widthsOf, setWidthsFromRow, columnsOf }) {
     function draw() {
         layer.replaceChildren();
         const el = row?.getEl();
-        if (paused || !el || !el.isConnected) return;
-        const view = el.ownerDocument.defaultView;
-        // Stacked on a phone: there are no lines between columns to drag.
-        if (view.getComputedStyle(el).gridAutoFlow.startsWith('row')) return;
+        // Lines only where every column is side by side (not one under another, or two per row).
+        if (paused || !el || !el.isConnected || !['side', 'same'].includes(arrangement(row))) return;
 
         const columns = columnsOf(row).map((column) => column.getEl()).filter(Boolean);
         for (let index = 0; index < columns.length - 1; index += 1) {
@@ -246,7 +297,7 @@ function dragLines(editor, { widthsOf, setWidthsFromRow, columnsOf }) {
             const right = toCanvas(columns[index + 1].getBoundingClientRect());
             const handle = document.createElement('div');
             handle.className = 'pb-col-line';
-            handle.title = 'Drag to change the widths';
+            handle.title = `Drag to change the widths on ${{ computer: 'a computer', tablet: 'a tablet', phone: 'a phone' }[screen()]}`;
             handle.style.left = `${(left.right + right.left) / 2}px`;
             handle.style.top = `${left.top}px`;
             handle.style.height = `${Math.max(left.height, right.height)}px`;
@@ -267,6 +318,9 @@ function dragLines(editor, { widthsOf, setWidthsFromRow, columnsOf }) {
         handle.setPointerCapture(event.pointerId);
         const columns = columnsOf(row).map((column) => column.getEl());
         const widths = widthsOf(row);
+        const size = screen();
+        // Shown straight away with the value the stylesheet reads for this screen size.
+        const shownVar = { computer: '--pb-cols', tablet: '--pb-cols-tablet', phone: '--pb-cols-phone' }[size];
         dragging = {
             index,
             widths,
@@ -287,8 +341,7 @@ function dragLines(editor, { widthsOf, setWidthsFromRow, columnsOf }) {
             next[at] = left;
             next[at + 1] = pair - left;
             dragging.now = next;
-            // Shown straight away on the page; saved when the mouse is let go.
-            row.getEl().style.setProperty(VAR, template(next));
+            row.getEl().style.setProperty(shownVar, next.map((width) => `minmax(0,${width}fr)`).join(' '));
             handle.style.left = `${dragging.handleLeft + ((left - start[at]) / pair) * pixels}px`;
             showBubble(next, handle);
         };
@@ -296,11 +349,12 @@ function dragLines(editor, { widthsOf, setWidthsFromRow, columnsOf }) {
             handle.removeEventListener('pointermove', move);
             handle.removeEventListener('pointerup', stop);
             handle.removeEventListener('pointercancel', stop);
-            row.getEl().style.removeProperty(VAR);
+            row.getEl().style.removeProperty(shownVar);
             const done = dragging.now;
             dragging = null;
             bubble.hidden = true;
-            if (done) setWidthsFromRow(row, done);
+            // Saved when the mouse is let go, for the screen size being shown.
+            if (done) setWidths(row, done, size);
             drawSoon();
         };
         handle.addEventListener('pointermove', move);

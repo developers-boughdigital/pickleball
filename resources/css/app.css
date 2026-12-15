@@ -237,9 +237,10 @@
         @apply mx-auto w-full max-w-[1240px] px-4 sm:px-6;
     }
 
-    /* Columns made in the page builder (Content › Pages › Build). The builder sets each row's widths
-       as --pb-cols (minmax(0,30fr) minmax(0,70fr)...); without it the columns share the row evenly.
-       On phones they stack, unless the row is set to stay side by side (.pb-cols-side). */
+    /* Columns made in the page builder (Content › Pages › Build). The builder saves each row's
+       widths per screen size: --pb-cols on a computer (minmax(0,30fr) minmax(0,70fr)...),
+       --pb-cols-tablet on a tablet (otherwise the computer's), and --pb-cols-phone on a phone,
+       as columns per row (otherwise one under another). Without any, columns share a row evenly. */
     .pb-cols {
         display: grid;
         grid-auto-flow: column;
@@ -248,10 +249,16 @@
         @apply gap-6;
     }
 
+    @media (min-width: 768px) and (max-width: 1024px) {
+        .pb-cols {
+            grid-template-columns: var(--pb-cols-tablet, var(--pb-cols, none));
+        }
+    }
+
     @media (max-width: 767px) {
-        .pb-cols:not(.pb-cols-side) {
+        .pb-cols {
             grid-auto-flow: row;
-            grid-template-columns: minmax(0, 1fr);
+            grid-template-columns: var(--pb-cols-phone, minmax(0, 1fr));
         }
     }
 
