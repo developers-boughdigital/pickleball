@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\ActivityLog;
+use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
 use Database\Seeders\RolesAndPermissionsSeeder;
@@ -49,9 +50,11 @@ class AdminPagesTest extends TestCase
 
     public function test_dashboard_works_with_an_empty_database(): void
     {
-        // Staff with a permission but no role yet, on a database with nothing else in it.
+        // Staff with permissions but no role yet, on a database with nothing else in it.
         $staff = User::factory()->create();
-        $staff->givePermissionTo(\App\Models\Permission::create(['name' => 'dashboard.view', 'guard_name' => 'web', 'module' => 'Dashboard']));
+        foreach (['dashboard.view' => 'Dashboard', 'activity.view' => 'Activity Log', 'roles.view' => 'Roles'] as $name => $module) {
+            $staff->givePermissionTo(Permission::create(['name' => $name, 'guard_name' => 'web', 'module' => $module]));
+        }
 
         $this->actingAs($staff)
             ->get('/dashboard')
@@ -62,7 +65,8 @@ class AdminPagesTest extends TestCase
 
     public function test_activity_log_lists_filters_and_shows_details(): void
     {
-        $me = User::factory()->create(['name' => 'Megan Clarke']);
+        $this->seed(RolesAndPermissionsSeeder::class);
+        $me = User::factory()->create(['name' => 'Megan Clarke'])->assignRole('Viewer');
         $this->actingAs($me);
 
         ActivityLog::record('role.updated', 'Updated role Viewer', null, 'Viewer', ['name' => ['from' => 'Staff', 'to' => 'Viewer']]);
@@ -86,7 +90,8 @@ class AdminPagesTest extends TestCase
 
     public function test_activity_log_date_range(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->seed(RolesAndPermissionsSeeder::class);
+        $this->actingAs(User::factory()->create()->assignRole('Viewer'));
 
         ActivityLog::record('role.updated', 'Old change')->forceFill(['created_at' => now()->subDays(40)])->save();
         ActivityLog::record('role.updated', 'Recent change');

@@ -27,10 +27,12 @@
         </div>
 
         <div class="flex items-center gap-2">
-            <a href="{{ route('admin.users.edit', $user) }}" class="btn-gold">
-                <x-icon name="pencil" class="size-4" /> Edit
-            </a>
-            @unless ($isMe)
+            @can('users.update')
+                <a href="{{ route('admin.users.edit', $user) }}" class="btn-gold">
+                    <x-icon name="pencil" class="size-4" /> Edit
+                </a>
+            @endcan
+            @if (! $isMe && auth()->user()->can('users.delete'))
                 <form method="POST" action="{{ route('admin.users.destroy', $user) }}" @submit="confirm(@js("Delete {$user->name} ({$user->email})? They won’t be able to sign in.")) || $event.preventDefault()">
                     @csrf
                     @method('DELETE')
@@ -38,7 +40,7 @@
                         <x-icon name="trash" class="size-4" /> Delete
                     </button>
                 </form>
-            @endunless
+            @endif
         </div>
     </div>
 
@@ -76,12 +78,18 @@
         <section class="card p-3 sm:p-4 lg:col-span-2">
             <div class="flex items-center justify-between gap-3">
                 <h2 class="font-display text-lg leading-6 font-bold">Roles</h2>
-                <a href="{{ route('admin.users.edit', $user) }}" class="text-sm font-medium text-brand-600 hover:underline">Change roles</a>
+                @can('users.update')
+                    <a href="{{ route('admin.users.edit', $user) }}" class="text-sm font-medium text-brand-600 hover:underline">Change roles</a>
+                @endcan
             </div>
 
             <div class="mt-3 flex flex-wrap gap-1.5">
                 @forelse ($user->roles as $role)
-                    <a href="{{ route('admin.roles.edit', $role) }}" class="{{ $role->isProtected() ? 'badge-gold' : 'badge-muted' }} hover:brightness-95">{{ $role->name }}</a>
+                    @can('roles.view')
+                        <a href="{{ route('admin.roles.edit', $role) }}" class="{{ $role->isProtected() ? 'badge-gold' : 'badge-muted' }} hover:brightness-95">{{ $role->name }}</a>
+                    @else
+                        <span class="{{ $role->isProtected() ? 'badge-gold' : 'badge-muted' }}">{{ $role->name }}</span>
+                    @endcan
                 @empty
                     <span class="text-sm text-muted">No role yet, so they can’t do anything in the admin.</span>
                 @endforelse

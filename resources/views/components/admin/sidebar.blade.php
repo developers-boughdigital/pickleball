@@ -34,10 +34,10 @@
 
     $nav = collect(Studio::here() ? $studioNav : [
         ['label' => 'Overview', 'short' => 'Overview', 'icon' => 'layout-grid', 'rail' => 'layout-grid', 'route' => 'dashboard', 'active' => ['dashboard']],
-        ['label' => 'User & Security', 'short' => 'Security', 'icon' => 'shield-check', 'rail' => 'users', 'route' => 'admin.users.index', 'active' => ['admin.users.*', 'admin.roles.*', 'admin.permissions.*', 'admin.activity'], 'children' => [
-            ['label' => 'Users', 'route' => 'admin.users.index', 'active' => ['admin.users.*']],
-            ['label' => 'Roles & Permissions', 'route' => 'admin.roles.index', 'active' => ['admin.roles.*', 'admin.permissions.*']],
-            ['label' => 'Activity Log', 'route' => 'admin.activity'],
+        ['label' => 'User & Security', 'short' => 'Security', 'icon' => 'shield-check', 'rail' => 'users', 'route' => 'admin.users.index', 'active' => ['admin.users.*', 'admin.roles.*', 'admin.permissions.*', 'admin.activity'], 'can' => ['users.view', 'roles.view', 'activity.view'], 'children' => [
+            ['label' => 'Users', 'route' => 'admin.users.index', 'active' => ['admin.users.*'], 'can' => 'users.view'],
+            ['label' => 'Roles & Permissions', 'route' => 'admin.roles.index', 'active' => ['admin.roles.*', 'admin.permissions.*'], 'can' => 'roles.view'],
+            ['label' => 'Activity Log', 'route' => 'admin.activity', 'can' => 'activity.view'],
         ]],
         ['label' => 'Venues', 'short' => 'Venues', 'icon' => 'map-pin', 'rail' => 'map-pin', 'route' => 'admin.venues.index', 'active' => ['admin.venues.*'], 'can' => 'venues.view'],
         ['label' => 'Clubs', 'short' => 'Clubs', 'icon' => 'users', 'rail' => 'users', 'route' => 'admin.clubs.index', 'active' => ['admin.clubs.*'], 'can' => 'clubs.view'],

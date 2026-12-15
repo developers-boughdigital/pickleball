@@ -19,7 +19,7 @@ class RolePermissionTest extends TestCase
         parent::setUp();
 
         $this->seed(RolesAndPermissionsSeeder::class);
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(User::factory()->create()->assignRole(Role::SUPER_ADMIN));
     }
 
     private function catalogSize(): int

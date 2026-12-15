@@ -10,10 +10,24 @@ use App\Models\Role;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\View\View;
 
-class RoleController extends Controller
+class RoleController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:roles.view', only: ['index']),
+            new Middleware('permission:roles.create', only: ['create', 'store']),
+            // A role has no page of its own, so viewers see the edit page read-only.
+            new Middleware('permission:roles.view|roles.update', only: ['edit']),
+            new Middleware('permission:roles.update', only: ['update']),
+            new Middleware('permission:roles.delete', only: ['destroy']),
+        ];
+    }
+
     public function index(Request $request): View
     {
         $search = $request->string('search')->trim()->value();

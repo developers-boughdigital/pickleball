@@ -1,9 +1,11 @@
 <x-admin.layout title="Users" :breadcrumb="['User & Security', 'Users']">
     <x-admin.page-header title="Users" subtitle="Everyone who can sign in, and the roles they hold.">
-        <a href="{{ route('admin.users.create') }}" class="btn-gold">
-            <x-icon name="user-plus" />
-            Add user
-        </a>
+        @can('users.create')
+            <a href="{{ route('admin.users.create') }}" class="btn-gold">
+                <x-icon name="user-plus" />
+                Add user
+            </a>
+        @endcan
     </x-admin.page-header>
 
     <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -60,25 +62,29 @@
                                         <x-icon name="eye" class="size-4" />
                                         <span class="sr-only">View {{ $user->name }}</span>
                                     </a>
-                                    <a href="{{ route('admin.users.edit', $user) }}" class="icon-btn-edit" title="Edit {{ $user->name }}">
-                                        <x-icon name="pencil" class="size-4" />
-                                        <span class="sr-only">Edit {{ $user->name }}</span>
-                                    </a>
-                                    @if ($isMe)
-                                        <span class="icon-btn-locked" title="You can’t delete your own account">
-                                            <x-icon name="trash" class="size-4" />
-                                            <span class="sr-only">You can’t delete your own account</span>
-                                        </span>
-                                    @else
-                                        <form method="POST" action="{{ route('admin.users.destroy', $user) }}" @submit="confirm(@js("Delete {$user->name} ({$user->email})? They won’t be able to sign in.")) || $event.preventDefault()">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button class="icon-btn-delete" title="Delete {{ $user->name }}">
+                                    @can('users.update')
+                                        <a href="{{ route('admin.users.edit', $user) }}" class="icon-btn-edit" title="Edit {{ $user->name }}">
+                                            <x-icon name="pencil" class="size-4" />
+                                            <span class="sr-only">Edit {{ $user->name }}</span>
+                                        </a>
+                                    @endcan
+                                    @can('users.delete')
+                                        @if ($isMe)
+                                            <span class="icon-btn-locked" title="You can’t delete your own account">
                                                 <x-icon name="trash" class="size-4" />
-                                                <span class="sr-only">Delete {{ $user->name }}</span>
-                                            </button>
-                                        </form>
-                                    @endif
+                                                <span class="sr-only">You can’t delete your own account</span>
+                                            </span>
+                                        @else
+                                            <form method="POST" action="{{ route('admin.users.destroy', $user) }}" @submit="confirm(@js("Delete {$user->name} ({$user->email})? They won’t be able to sign in.")) || $event.preventDefault()">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button class="icon-btn-delete" title="Delete {{ $user->name }}">
+                                                    <x-icon name="trash" class="size-4" />
+                                                    <span class="sr-only">Delete {{ $user->name }}</span>
+                                                </button>
+                                            </form>
+                                        @endif
+                                    @endcan
                                 </div>
                             </td>
                         </tr>
@@ -88,7 +94,7 @@
                                 @if (array_filter($filters))
                                     No users match your filters.
                                 @else
-                                    No users yet. <a href="{{ route('admin.users.create') }}" class="font-medium text-brand-600 hover:underline">Add the first one</a>.
+                                    No users yet.@can('users.create') <a href="{{ route('admin.users.create') }}" class="font-medium text-brand-600 hover:underline">Add the first one</a>.@endcan
                                 @endif
                             </td>
                         </tr>
