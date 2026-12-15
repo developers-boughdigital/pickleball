@@ -8,6 +8,7 @@ use App\Models\ArticleCategory;
 use App\Models\ArticleTag;
 use App\Models\Club;
 use App\Models\Venue;
+use App\Support\Articles\Studio;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -157,7 +158,7 @@ class ArticleTaxonomyController extends Controller
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:80', Rule::unique('article_categories', 'name')->ignore($category)],
-            'slug' => ['nullable', 'string', 'max:100', 'regex:/^[a-z0-9]+(-[a-z0-9]+)*$/', Rule::notIn([\App\Support\Articles\Studio::folder(), \App\Support\Articles\Studio::AUTHORS, ...array_column(\App\Support\Articles\Studio::history(), 'folder')])],
+            'slug' => ['nullable', 'string', 'max:100', 'regex:/^[a-z0-9]+(-[a-z0-9]+)*$/', Rule::notIn([Studio::folder(), Studio::AUTHORS, ...Studio::PAGES, ...array_column(Studio::history(), 'folder')])],
             // One level of nesting only.
             'parent_id' => ['nullable', Rule::exists('article_categories', 'id')->whereNull('parent_id'), Rule::notIn([$category?->id])],
             'description' => ['nullable', 'string', 'max:255'],

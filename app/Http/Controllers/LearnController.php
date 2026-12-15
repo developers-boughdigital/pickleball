@@ -12,7 +12,7 @@ use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
 /**
- * The Resource hub at /learn: the way in to the guides (the articles section) and the Video hub.
+ * The Resource hub at /{section} (System Settings, "Public article pages"): the way in to the guides (the articles section) and the Video hub.
  * A search here looks through both.
  */
 class LearnController extends Controller

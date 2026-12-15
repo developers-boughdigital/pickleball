@@ -11,8 +11,8 @@
 
 <x-admin.layout :title="$videos ? 'Videos' : 'Articles'" :breadcrumb="['Articles', $videos ? 'Videos' : 'Library']">
     <x-admin.page-header :title="$videos ? 'Videos' : 'Articles'" :subtitle="$videos
-        ? 'Video articles for the Video hub at /learn/videos: from YouTube, a link, or uploaded here. Click a title to edit it.'
-        : 'Every article and video. Articles are on '.rtrim(\App\Support\Articles\Studio::articlePrefix(), '/').', videos on /learn/videos. Click a title to edit it.'">
+        ? 'Video articles for the Video hub at '.rtrim(\App\Support\Articles\Studio::videoPrefix(), '/').': from YouTube, a link, or uploaded here. Click a title to edit it.'
+        : 'Every article and video. Articles are on '.rtrim(\App\Support\Articles\Studio::articlePrefix(), '/').', videos on '.rtrim(\App\Support\Articles\Studio::videoPrefix(), '/').'. Click a title to edit it.'">
         @if ($videos)
             <a href="{{ route('videos') }}" target="_blank" class="btn-outline"><x-icon name="eye" class="size-4" /> Video hub</a>
             @can('articles.create')

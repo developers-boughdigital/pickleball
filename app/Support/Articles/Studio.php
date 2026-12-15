@@ -2,6 +2,7 @@
 
 namespace App\Support\Articles;
 
+use App\Http\Controllers\ComingSoonController;
 use App\Models\Role;
 use App\Models\Setting;
 use App\Models\User;
@@ -13,7 +14,7 @@ class Studio
 {
     /** URL prefixes the site already uses. */
     public const RESERVED = [
-        'admin', 'account', 'api', 'auth', 'build', 'calendar', 'claim', 'claims', 'contact', 'dashboard', 'explore', 'gear', 'install', 'learn', 'login',
+        'admin', 'account', 'api', 'auth', 'build', 'calendar', 'claim', 'claims', 'contact', 'dashboard', 'explore', 'gear', 'install', 'login',
         'logout', 'manage', 'play', 'register', 'reports', 'sitemaps', 'storage', 'up', 'uploads', 'vendor',
     ];
 
@@ -25,6 +26,12 @@ class Studio
 
     /** Author pages live at /{section}/authors/{slug}. */
     public const AUTHORS = 'authors';
+
+    /** The Learn hub's own pages, /{section}/videos and /{section}/faqs. No category or folder can take these. */
+    public const PAGES = ['videos', 'faqs'];
+
+    /** Where the Learn hub started, before its address could be changed. Links to it still work. */
+    public const FIRST_SECTION = 'learn';
 
     public static function section(): string
     {
@@ -58,6 +65,43 @@ class Studio
         return '/'.static::section().'/'.static::folder().'/';
     }
 
+    public static function videoPrefix(): string
+    {
+        return '/'.static::section().'/videos/';
+    }
+
+    /**
+     * Section addresses the Learn hub had before. They forward to the current one.
+     *
+     * @return array<int, string>
+     */
+    public static function oldSections(): array
+    {
+        return collect([...array_column(static::history(), 'section'), self::FIRST_SECTION, self::DEFAULT_SECTION])
+            ->reject(fn (string $section) => $section === static::section())
+            ->unique()->values()->all();
+    }
+
+    /**
+     * An address saved before the Learn hub moved, as it is now. With the section at "university",
+     * /learn/videos is /university/videos; an old article folder becomes the current one.
+     * Anything outside the Learn hub comes back as it was. Works with or without the leading slash.
+     */
+    public static function current(string $path): string
+    {
+        if (! preg_match('~^(/?)([a-z0-9-]+)(/[^?#]*)?([?#].*)?$~i', $path, $parts) || ! in_array(strtolower($parts[2]), static::oldSections(), true)) {
+            return $path;
+        }
+
+        $rest = array_values(array_filter(explode('/', $parts[3] ?? ''), 'strlen'));
+        $oldFolders = [...array_column(static::history(), 'folder'), self::DEFAULT_FOLDER];
+        if ($rest && $rest[0] !== static::folder() && in_array($rest[0], $oldFolders, true)) {
+            $rest[0] = static::folder();
+        }
+
+        return $parts[1].implode('/', [static::section(), ...$rest]).($parts[4] ?? '');
+    }
+
     /** Regex fragment matching current and past article prefixes, for finding links between articles. */
     public static function articleLinkPattern(): string
     {
@@ -84,9 +128,9 @@ class Studio
     {
         return [
             ...self::RESERVED,
-            ...array_keys(\App\Http\Controllers\ComingSoonController::PAGES),
+            ...array_keys(ComingSoonController::PAGES),
             static::section(),
-            ...array_column(static::history(), 'section'),
+            ...static::oldSections(),
         ];
     }
 

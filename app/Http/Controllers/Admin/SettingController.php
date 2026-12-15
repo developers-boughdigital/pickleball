@@ -56,19 +56,19 @@ class SettingController extends Controller
         $data = $request->validate([
             'studio_mode' => ['required', Rule::in(['inside', 'separate'])],
             'studio_path' => ['required_if:studio_mode,separate', 'nullable', ...$address, Rule::notIn($taken), 'different:articles_section',
-                // Old public section addresses still redirect, so they're taken too.
-                Rule::notIn(array_column(Studio::history(), 'section'))],
+                // Old addresses of the Learn hub still redirect, so they're taken too.
+                Rule::notIn(Studio::oldSections())],
             'studio_roles' => ['array'],
             'studio_roles.*' => [Rule::exists('roles', 'name')],
             'articles_section' => ['required', ...$address, Rule::notIn($taken)],
-            // A category slug here would shadow /university/{category}.
-            'articles_folder' => ['required', ...$address, Rule::notIn([Studio::AUTHORS]),
+            // A category slug here would shadow /university/{category}; videos and faqs are the hub's own pages.
+            'articles_folder' => ['required', ...$address, Rule::notIn([Studio::AUTHORS, ...Studio::PAGES]),
                 Rule::notIn(ArticleCategory::whereNull('parent_id')->pluck('slug')->all())],
         ], [
             '*.regex' => 'Use lower-case letters, numbers and hyphens only.',
             '*.not_in' => 'The site already uses that address. Pick another.',
             'studio_path.different' => 'The studio and the public articles need different addresses.',
-            'articles_folder.not_in' => 'That name is taken by author pages or by a category. Pick another.',
+            'articles_folder.not_in' => 'That name is taken by author pages, the videos or FAQs page, or a category. Pick another.',
         ], ['studio_path' => 'studio address', 'articles_section' => 'section address', 'articles_folder' => 'article folder']);
 
         $before = [

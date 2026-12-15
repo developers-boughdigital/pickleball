@@ -253,7 +253,7 @@ class Article extends Model
     /** The path other articles use to link here. */
     public function path(): string
     {
-        return $this->isVideo() ? '/learn/videos/'.$this->slug : Studio::articlePrefix().$this->slug;
+        return $this->isVideo() ? Studio::videoPrefix().$this->slug : Studio::articlePrefix().$this->slug;
     }
 
     /** "Read the full guide" under a video. */

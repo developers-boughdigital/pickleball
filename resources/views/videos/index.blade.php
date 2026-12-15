@@ -1,4 +1,4 @@
-{{-- The Video hub (/learn/videos), laid out like the guides' home: heading, topics, a featured video,
+{{-- The Video hub (/{section}/videos), laid out like the guides' home: heading, topics, a featured video,
      then a row per topic. A topic, the replays or a search shows one list instead. --}}
 @php
     $heading = match (true) {

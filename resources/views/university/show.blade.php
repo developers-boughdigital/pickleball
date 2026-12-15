@@ -6,7 +6,7 @@
     $crumbs = array_values(array_filter([
         ['Home', route('home')],
         ['Learn', route('learn')],
-        ['University', route('university')],
+        ['Guides', route('university')],
         $category?->parent && $category->isOn() ? [$category->parent->name, $category->parent->url()] : null,
         $category?->isOn() ? [$category->name, $category->url()] : null,
         [$article->title, $url],

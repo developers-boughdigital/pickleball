@@ -15,10 +15,9 @@ use App\Support\Articles\Ai;
 use App\Support\Articles\AiStream;
 use App\Support\Articles\ClaudeStream;
 use App\Support\Articles\DraftFailed;
-use App\Support\Articles\OpenAiStream;
-use Illuminate\Support\Facades\Http;
 use App\Support\Articles\DraftWriter;
 use App\Support\Articles\Html;
+use App\Support\Articles\OpenAiStream;
 use App\Support\Articles\Shortcodes;
 use App\Support\Articles\SourceReader;
 use App\Support\Articles\Studio;
@@ -26,8 +25,10 @@ use Database\Seeders\ArticleCategoriesSeeder;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Generator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 /** The article studio, from drafting to publishing, plus tags, categories and the University pages. */
@@ -327,17 +328,18 @@ class ArticleTest extends TestCase
         $this->get('/university/articles/how-to-serve')->assertOk()->assertSee('Preview:');
         auth()->logout();
         $this->get('/university/articles/how-to-serve')->assertNotFound();
-        $this->get('/university')->assertOk()->assertDontSee('How to serve');
+        $this->get('/university/articles')->assertOk()->assertDontSee('How to serve');
 
         $this->actingAs($this->admin)->put("/admin/articles/{$article->id}", $this->form($article, ['intent' => 'publish']))->assertSessionHas('status', 'Published. It’s live on the site.');
         auth()->logout();
-        $this->get('/university')->assertOk()->assertSee('How to serve');
+        $this->get('/university/articles')->assertOk()->assertSee('How to serve');
         $this->get('/university/articles/how-to-serve')->assertOk()->assertSee('How to serve')->assertSee('"@type":"Article"', false)->assertDontSee('Preview:');
         $this->get('/sitemaps/articles.xml')->assertOk()->assertSee('/university/articles/how-to-serve');
 
-        // The old /learn/{slug} addresses keep working; /learn itself is now the Resource hub.
-        $this->get('/learn')->assertOk()->assertSee('How to serve');
-        $this->get('/learn/how-to-serve')->assertRedirect('/university/articles/how-to-serve');
+        // The Learn hub is at the section address. /learn, where it started, and the first /learn/{slug} links still land.
+        $this->get('/university')->assertOk()->assertSee('How to serve');
+        $this->get('/learn')->assertStatus(301)->assertRedirect('/university');
+        $this->get('/learn/how-to-serve')->assertStatus(301)->assertRedirect('/university/articles/how-to-serve');
     }
 
     public function test_youtube_embed_code_becomes_a_video_however_it_arrives(): void
@@ -618,7 +620,7 @@ class ArticleTest extends TestCase
         // A parent tag shows everything under it on the University.
         $article = $this->live();
         $article->tags()->attach($briar);
-        $this->get('/university?tag=victoria')->assertOk()->assertSee('How to serve');
+        $this->get('/university/articles?tag=victoria')->assertOk()->assertSee('How to serve');
 
         // Deleting the middle tag moves its child up rather than deleting it.
         $this->delete("/admin/articles/tags/{$banyule->id}")->assertSessionHas('status');
@@ -934,7 +936,7 @@ class ArticleTest extends TestCase
         $this->postJson('/admin/settings/ai-test', ['provider' => 'gemini', 'key' => 'bad'])->assertJson(['ok' => false, 'message' => 'The service said: Please pass a valid API key.']);
 
         // A server whose PHP can't check certificates is told what to fix, not "check the key".
-        Http::fake(['api.deepseek.com/*' => fn () => throw new \Illuminate\Http\Client\ConnectionException('cURL error 60: SSL certificate problem: unable to get local issuer certificate')]);
+        Http::fake(['api.deepseek.com/*' => fn () => throw new ConnectionException('cURL error 60: SSL certificate problem: unable to get local issuer certificate')]);
         $this->postJson('/admin/settings/ai-test', ['provider' => 'deepseek', 'key' => 'x'])->assertJson(['ok' => false, 'message' => Ai::CERTIFICATE_HELP]);
 
         $this->actingAs(User::factory()->create()->assignRole('Viewer'))->postJson('/admin/settings/ai-test', ['provider' => 'groq', 'key' => 'x'])->assertForbidden();
@@ -960,20 +962,20 @@ class ArticleTest extends TestCase
         }
 
         // The newest is featured with its first headings, and isn't repeated in the grid.
-        $page = $this->get('/university')->assertOk()
+        $page = $this->get('/university/articles')->assertOk()
             ->assertSee('Newest guide')->assertSee('01')->assertSee('Grip')->assertSee('/university/articles/newest-guide#stance', false)
             ->assertSee('Showing 13 of 14 articles');
         $this->assertSame(1, substr_count($page->getContent(), '>Newest guide<'));
 
         // Page 2 holds the one left over, without the featured block.
-        $this->get('/university?page=2')->assertOk()
+        $this->get('/university/articles?page=2')->assertOk()
             ->assertSee('Older guide 13')->assertDontSee('Older guide 01')->assertDontSee('Newest guide')
             ->assertSee('Showing 14 of 14 articles');
 
         // Sorting changes the grid, not which article is featured.
-        $this->get('/university?sort=oldest')->assertOk()->assertSeeInOrder(['Newest guide', 'Older guide 13', 'Older guide 12']);
+        $this->get('/university/articles?sort=oldest')->assertOk()->assertSeeInOrder(['Newest guide', 'Older guide 13', 'Older guide 12']);
 
         // A search is a plain list of matches.
-        $this->get('/university?q=newest')->assertOk()->assertDontSee('Featured')->assertSee('Newest guide');
+        $this->get('/university/articles?q=newest')->assertOk()->assertDontSee('Featured')->assertSee('Newest guide');
     }
 }

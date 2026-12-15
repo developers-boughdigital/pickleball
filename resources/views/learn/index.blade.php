@@ -1,5 +1,5 @@
-{{-- The Resource hub (/learn): the way in to the guides and the Video hub. Every heading and line is in
-     Content > Pages > "Learn: Resource hub"; the topics are the article categories; the questions card opens the FAQs page (/learn/faqs). --}}
+{{-- The Resource hub (/learn, or wherever System Settings puts it): the way in to the guides and the Video hub. Every heading and line is in
+     Content > Pages > "Learn: Resource hub"; the topics are the article categories; the questions card opens the FAQs page. --}}
 @php
     $crumbs = [['Home', route('home')], ['Learn', route('learn')]];
     $title = page_text('learn.title');

@@ -129,14 +129,14 @@ class PageText extends Model
                     'org_place' => ['Side box: where we are', 'Melbourne, Victoria'],
                     'org_email' => ['Side box: email address (leave empty to hide it)', ''],
                 ]],
-                'learn' => ['name' => 'Learn: Resource hub', 'path' => 'learn', 'note' => 'Topics come from Articles > Categories (with their descriptions). The questions card opens the FAQs page.', 'fields' => [
+                'learn' => ['name' => 'Learn: Resource hub', 'path' => Studio::section(), 'note' => 'Topics come from Articles > Categories (with their descriptions). The questions card opens the FAQs page.', 'fields' => [
                     'title' => ['Heading', 'Learn pickleball, the Australian way'],
                     'intro' => ['Intro', 'Guides, videos and rules for every level band, from your first come and try session to Open.', 'textarea'],
                     'search' => ['Search box hint', 'Search guides and videos'],
                     'start_title' => ['Beginner panel heading', 'Never played? Start here.'],
                     'start_text' => ['Beginner panel text', 'Short guides that take you from the rules to your first club session.', 'textarea'],
                     'start_button' => ['Beginner panel button', 'Start the beginner guides'],
-                    'start_link' => ['Beginner panel link', '/'.Studio::section().'?level=new'],
+                    'start_link' => ['Beginner panel link', '/'.Studio::section().'/'.Studio::folder().'?level=new'],
                     'topics_title' => ['Topics heading', 'Browse by topic'],
                     'topics_more' => ['Topics: button to show the rest ({count} is how many more)', 'See {count} more topics'],
                     'topics_less' => ['Topics: button to show fewer', 'Show fewer topics'],
@@ -149,7 +149,7 @@ class PageText extends Model
                     'faq_text' => ['Questions card text', 'The kitchen, scoring, level bands and how to list your club.', 'textarea'],
                     'faq_link' => ['Questions card link text', 'See all the questions'],
                 ]],
-                'faqs' => ['name' => 'Learn: FAQs', 'path' => 'learn/faqs', 'note' => 'Edited in Content > FAQs, beside the questions.', 'fields' => [
+                'faqs' => ['name' => 'Learn: FAQs', 'path' => Studio::section().'/faqs', 'note' => 'Edited in Content > FAQs, beside the questions.', 'fields' => [
                     'title' => ['Heading', 'Frequently asked questions'],
                     'intro' => ['Intro', 'Short answers first. Each one links to the full guide.', 'textarea'],
                     'search' => ['Search box hint', 'Search the FAQs'],
@@ -161,7 +161,7 @@ class PageText extends Model
                     // The topics' keys are fixed (they're in each FAQ and the page's #links); their names aren't.
                     ...collect(Faq::TOPICS)->mapWithKeys(fn (string $name, string $topic) => ["topic_{$topic}" => ["Topic name: {$name}", $name]])->all(),
                 ]],
-                'videos' => ['name' => 'Learn: Video hub', 'path' => 'learn/videos', 'note' => 'The videos themselves are in Videos.', 'fields' => [
+                'videos' => ['name' => 'Learn: Video hub', 'path' => Studio::section().'/videos', 'note' => 'The videos themselves are in Videos.', 'fields' => [
                     'title' => ['Heading', 'Videos'],
                     'intro' => ['Intro', 'Short videos on the rules, technique and drills, and replays from Australian tournaments.', 'textarea'],
                     'empty' => ['Shown before any video is published', 'Our first videos are on their way. Check back soon.', 'textarea'],
@@ -169,7 +169,7 @@ class PageText extends Model
                     'coach_text' => ['Coach box text', 'Find a coach near you who teaches your level.', 'textarea'],
                     'coach_button' => ['Coach box button', 'Find a coach'],
                 ]],
-                'university' => ['name' => 'Articles home', 'path' => Studio::section(), 'fields' => [
+                'university' => ['name' => 'Articles home', 'path' => Studio::section().'/'.Studio::folder(), 'fields' => [
                     'title' => ['Heading', 'The Dink Circle University'],
                     'intro' => ['Intro', 'Guides to the rules, courts, technique and gear, written for players in Australia.', 'textarea'],
                 ]],

@@ -1,6 +1,6 @@
 {{--
     Content > FAQs, in two tabs:
-    - FAQs page: /learn/faqs as it reads, section by section, with the page's own text beside it.
+    - FAQs page: /{section}/faqs as it reads, section by section, with the page's own text beside it.
     - Other pages: the questions at the bottom of other pages, one group per set of pages.
     The tab follows the address's #, so saving brings you back to the same place.
 --}}
@@ -69,7 +69,7 @@
         <div data-tab="faq-page" x-show="tab === 'faq-page'" class="grid grid-cols-1 items-start gap-3 xl:grid-cols-[minmax(0,1fr)_22rem]">
             <div class="min-w-0 space-y-3">
                 <p class="text-sm text-muted">
-                    This is <a href="{{ route('learn.faqs') }}" target="_blank" class="font-bold text-court hover:underline">/learn/faqs</a>, section by section, in the order it shows.
+                    This is <a href="{{ route('learn.faqs') }}" target="_blank" class="font-bold text-court hover:underline">/{{ \App\Support\Articles\Studio::section() }}/faqs</a>, section by section, in the order it shows.
                     A section with no questions doesn’t show on the site.
                 </p>
 

@@ -21,12 +21,12 @@ class LearnDemoSeederTest extends TestCase
         $this->assertSame(4, Article::live()->text()->count());
         $this->assertSame(1, Article::videos()->where('video_featured', true)->count());
 
-        $this->get('/learn')->assertOk()->assertSee('Browse by topic')->assertSee('Pickleball scoring, explained')->assertSee('Watch and learn');
+        $this->get('/university')->assertOk()->assertSee('Browse by topic')->assertSee('Pickleball scoring, explained')->assertSee('Watch and learn');
 
-        $this->get('/learn/videos')->assertOk()
+        $this->get('/university/videos')->assertOk()
             ->assertSee('How to dink, the right way')->assertSee('Drills and Practice')->assertSee('Tournament replays');
 
-        $this->get('/learn/videos/how-to-dink-the-right-way')->assertOk()
+        $this->get('/university/videos/how-to-dink-the-right-way')->assertOk()
             ->assertSee('PlayPickleball.com')->assertSee('Read the full guide')->assertSee('How to dink: a beginner’s guide')->assertSee('Up next');
 
         $this->get('/university/articles/your-first-serve-the-rules-and-how-to-hit-it')->assertOk()->assertSee('What makes a serve legal');

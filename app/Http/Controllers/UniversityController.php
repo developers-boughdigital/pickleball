@@ -5,11 +5,13 @@ namespace App\Http\Controllers;
 use App\Models\Article;
 use App\Models\ArticleCategory;
 use App\Models\ArticleTag;
+use App\Support\Articles\Studio;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
-/** Public article pages under /university. */
+/** The guides: the full list, topic pages and articles, under the Learn hub's address (System Settings). */
 class UniversityController extends Controller
 {
     public const SORTS = ['newest' => 'Newest', 'oldest' => 'Oldest', 'title' => 'A to Z'];
@@ -22,10 +24,15 @@ class UniversityController extends Controller
         return view('university.index', $this->listing($request, null, $tag, $search));
     }
 
-    public function category(Request $request, string $category, ?string $child = null): View
+    public function category(Request $request, string $category, ?string $child = null): View|RedirectResponse
     {
         // A category that's switched off (or sits under one that is) has no page.
-        $parent = ArticleCategory::whereNull('parent_id')->where('slug', $category)->where('active', true)->firstOrFail();
+        $parent = ArticleCategory::whereNull('parent_id')->where('slug', $category)->where('active', true)->first();
+        // The first articles were at /learn/{slug}; with the hub back at /learn, those links land here.
+        if (! $parent && ! $child && ($article = Article::where('slug', $category)->first())) {
+            return redirect()->to($article->url(), 301);
+        }
+        abort_unless($parent, 404);
         $current = $child ? $parent->children()->where('slug', $child)->where('active', true)->firstOrFail() : $parent;
 
         return view('university.index', $this->listing($request, $current));
@@ -56,10 +63,23 @@ class UniversityController extends Controller
         return view('university.show', compact('article', 'preview', 'body', 'contents', 'related'));
     }
 
-    /** The first articles were at /learn/{slug}; keep those links working. /learn itself is now the Resource hub. */
-    public function learn(string $slug): RedirectResponse
+    /**
+     * An address from before the Learn hub moved (see Studio::current()). The first articles were at
+     * /learn/{slug}, so a lone slug that's an article, not a topic, goes straight to that article.
+     */
+    public function moved(Request $request): RedirectResponse
     {
-        return redirect()->route('university.article', $slug, 301);
+        // Read by name: Laravel hands route values to the method in order, and {rest} may be missing.
+        $old = (string) $request->route('old');
+        $parts = array_values(array_filter(explode('/', (string) $request->route('rest')), 'strlen'));
+        $article = count($parts) === 1 && ! in_array($parts[0], Studio::PAGES, true)
+            && ! ArticleCategory::whereNull('parent_id')->where('slug', $parts[0])->exists()
+            ? Article::where('slug', $parts[0])->first() : null;
+
+        $to = $article ? $article->url() : url(Studio::current('/'.$old.'/'.implode('/', $parts)));
+        $query = $request->getQueryString();
+
+        return redirect()->to($to.($query && ! $article ? '?'.$query : ''), 301);
     }
 
     private function listing(Request $request, ?ArticleCategory $category = null, ?ArticleTag $tag = null, ?string $search = null): array
@@ -117,7 +137,7 @@ class UniversityController extends Controller
      *
      * @param  array<int, int|string>  $categoryIds
      * @param  array<int, int|string|null>  $shown
-     * @return array{articles: \Illuminate\Support\Collection<int, Article>, beginners: bool}
+     * @return array{articles: Collection<int, Article>, beginners: bool}
      */
     private function keepReading(array $categoryIds, ?ArticleTag $tag, ?string $level, ?string $search, array $shown): array
     {

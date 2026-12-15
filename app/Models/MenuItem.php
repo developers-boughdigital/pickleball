@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Articles\Studio;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -26,7 +27,7 @@ class MenuItem extends Model
             ['Clubs', '/explore/clubs'],
             ['Coaches', '/explore/coaches'],
             ['Calendar', '/calendar'],
-            ['Learn', '/learn', 'university'],
+            ['Learn', '/learn'],
             ['Gear', '/gear'],
         ],
         'header_link' => [
@@ -36,7 +37,7 @@ class MenuItem extends Model
         'footer' => [
             ['Play', null, null, [['Courts', '/explore/venues'], ['Sessions', '/sessions'], ['Calendar', '/calendar'], ['Find my level', '/find-my-level']]],
             ['Clubs and coaches', null, null, [['Clubs', '/explore/clubs'], ['Coaches', '/explore/coaches'], ['For clubs', '/for-clubs'], ['For coaches', '/for-coaches']]],
-            ['Learn and gear', null, null, [['Learn', '/learn'], ['Guides', '/university'], ['Videos', '/learn/videos'], ['FAQs', '/learn/faqs'], ['Rules', '/rules'], ['Gear', '/gear']]],
+            ['Learn and gear', null, null, [['Learn', '/learn'], ['Guides', '/learn/articles'], ['Videos', '/learn/videos'], ['FAQs', '/learn/faqs'], ['Rules', '/rules'], ['Gear', '/gear']]],
             ['Help', null, null, [['Contact', '/contact'], ['Report a mistake', '/play#tell-us'], ['Privacy', '/privacy'], ['Terms', '/terms']]],
         ],
     ];
@@ -88,14 +89,17 @@ class MenuItem extends Model
         return $menus === null ? static::defaultTree($menu) : ($menus[$menu] ?? []);
     }
 
-    /** "/play" and "/#for-clubs" become full addresses; outside links and "#..." stay as written. */
+    /**
+     * "/play" and "/#for-clubs" become full addresses; outside links and "#..." stay as written.
+     * A link into the Learn hub follows it when System Settings moves it (/learn becomes /university).
+     */
     public static function href(?string $url): ?string
     {
         if (blank($url) || preg_match('~^(https?:|mailto:|tel:|#)~i', $url)) {
             return $url ?: null;
         }
 
-        return url($url);
+        return url(Studio::current($url));
     }
 
     /** Is this link the page being viewed? Its own address or one of its "also highlighted on" ones. */
@@ -108,7 +112,7 @@ class MenuItem extends Model
         $path = PageMeta::normalise($path);
 
         foreach ([$link['url'], ...$link['active_on']] as $address) {
-            $address = PageMeta::normalise($address);
+            $address = PageMeta::normalise(Studio::current($address));
             if ($address === '/' ? $path === '/' : ($path === $address || str_starts_with($path, $address.'/'))) {
                 return true;
             }

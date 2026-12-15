@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Articles\Studio;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Collection;
@@ -67,7 +68,10 @@ class Faq extends Model
         return isset(self::TOPICS[$topic]) ? page_text("faqs.topic_{$topic}") : page_text('faqs.more_title');
     }
 
-    /** The FAQs page's own address, for questions that only belong there. */
+    /**
+     * Marks questions that only belong on the FAQs page. It's where that page started; Faq::matches()
+     * reads it as wherever the page is now (System Settings can move the Learn hub).
+     */
     public const FAQ_PAGE = 'learn/faqs';
 
     /**
@@ -170,10 +174,11 @@ class Faq extends Model
      */
     public static function matches(array $patterns, string $path): bool
     {
-        $path = PageMeta::normalise($path);
+        // Addresses saved before the Learn hub moved still mean the same pages.
+        $path = PageMeta::normalise(Studio::current($path));
 
         foreach ($patterns as $pattern) {
-            $pattern = trim($pattern);
+            $pattern = Studio::current(trim($pattern));
 
             if ($pattern === '*' || $pattern === '/*') {
                 return true;

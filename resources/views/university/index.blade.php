@@ -1,4 +1,4 @@
-{{-- The University home (/university) and each category page (/university/{category}). --}}
+{{-- Every guide (/university/articles) and each category page (/university/{category}). The section is set in System Settings. --}}
 @php
     use App\Http\Controllers\UniversityController;
     use App\Models\Article;
@@ -14,7 +14,7 @@
     $crumbs = array_values(array_filter([
         ['Home', route('home')],
         ['Learn', route('learn')],
-        ['University', route('university')],
+        ['Guides', route('university')],
         $category?->parent && $category->isOn() ? [$category->parent->name, $category->parent->url()] : null,
         $category?->isOn() ? [$category->name, $category->url()] : null,
     ]));

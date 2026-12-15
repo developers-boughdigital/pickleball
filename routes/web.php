@@ -126,38 +126,41 @@ Route::get('robots.txt', [SitemapController::class, 'robots'])->name('robots');
 
 Route::post('reports', [ListingReportController::class, 'store'])->middleware('throttle:5,60')->name('reports.store');
 
-// The Resource hub: the way in to the guides (below) and the Video hub. These come before the
-// old /learn/{slug} article links so "videos" isn't taken for an article.
-Route::get('learn', [LearnController::class, 'index'])->name('learn');
-Route::get('learn/faqs', [LearnController::class, 'faqs'])->name('learn.faqs');
-Route::controller(VideoController::class)->prefix('learn/videos')->name('videos')->group(function () {
-    Route::get('/', 'index');
-    Route::get('{slug}', 'show')->where('slug', '[a-z0-9-]+')->name('.show');
-});
-
-// The public articles section's address is configurable; route names stay university.* so links follow a change.
-Route::controller(UniversityController::class)->group(function () {
+// The Learn hub and everything in it sit under one address, set in System Settings > Article studio
+// ("Public article pages"). Route names don't change, so links follow a change of address.
+Route::group([], function () {
     $section = Studio::section();
     $folder = Studio::folder();
-    // Category slugs can't clash with the article folder, "authors", or any old folder name.
-    $notCategory = collect([$folder, Studio::AUTHORS, ...array_column(Studio::history(), 'folder')])->unique()->map(fn ($word) => preg_quote($word))->implode('$|');
+    // Category slugs can't clash with the article folder, author pages, the hub's own pages, or an old folder name.
+    $notCategory = collect([$folder, Studio::AUTHORS, ...Studio::PAGES, ...array_column(Studio::history(), 'folder')])
+        ->unique()->map(fn ($word) => preg_quote($word))->implode('$|');
 
-    // Old addresses 301 to the new ones.
-    foreach (Studio::history() as ['section' => $oldSection, 'folder' => $oldFolder]) {
-        Route::get("{$oldSection}/{$oldFolder}/{slug}", fn (string $slug) => redirect()->route('university.article', $slug, 301))->where('slug', '[a-z0-9-]+');
-        if ($oldSection !== $section) {
-            Route::get($oldSection, fn () => redirect()->route('university', [], 301));
-            Route::get("{$oldSection}/{category}/{child?}", fn (string $category, ?string $child = null) => redirect()->route('university.category', array_filter([$category, $child]), 301))
-                ->where(['category' => "(?!{$notCategory}$)[a-z0-9-]+", 'child' => '[a-z0-9-]+']);
+    // The hub: the way in to the guides and the videos. A search here looks through both.
+    Route::get($section, [LearnController::class, 'index'])->name('learn');
+    Route::get("{$section}/faqs", [LearnController::class, 'faqs'])->name('learn.faqs');
+    Route::controller(VideoController::class)->prefix("{$section}/videos")->name('videos')->group(function () {
+        Route::get('/', 'index');
+        Route::get('{slug}', 'show')->where('slug', '[a-z0-9-]+')->name('.show');
+    });
+
+    Route::controller(UniversityController::class)->group(function () use ($section, $folder, $notCategory) {
+        // An article folder this section used before forwards to the current one.
+        foreach (Studio::history() as ['section' => $oldSection, 'folder' => $oldFolder]) {
+            if ($oldSection === $section && $oldFolder !== $folder) {
+                Route::get("{$section}/{$oldFolder}/{slug}", fn (string $slug) => redirect()->route('university.article', $slug, 301))->where('slug', '[a-z0-9-]+');
+            }
         }
-    }
 
-    Route::get($section, 'index')->name('university');
-    Route::get("{$section}/{$folder}/{slug}", 'article')->where('slug', '[a-z0-9-]+')->name('university.article');
-    Route::get("{$section}/{category}/{child?}", 'category')
-        ->where(['category' => "(?!{$notCategory}$)[a-z0-9-]+", 'child' => '[a-z0-9-]+'])->name('university.category');
-    // The first articles were at /learn; keep those links working.
-    Route::get('learn/{slug}', 'learn')->where('slug', '[a-z0-9-]+');
+        Route::get("{$section}/{$folder}", 'index')->name('university');
+        Route::get("{$section}/{$folder}/{slug}", 'article')->where('slug', '[a-z0-9-]+')->name('university.article');
+        Route::get("{$section}/{category}/{child?}", 'category')
+            ->where(['category' => "(?!{$notCategory}$)[a-z0-9-]+", 'child' => '[a-z0-9-]+'])->name('university.category');
+
+        // The hub's old addresses (/learn, where it started, and any section used since) forward for good.
+        foreach (Studio::oldSections() as $oldSection) {
+            Route::get("{$oldSection}/{rest?}", 'moved')->where('rest', '.*')->defaults('old', $oldSection);
+        }
+    });
 });
 
 Route::controller(ExploreController::class)->prefix('explore')->name('explore')->group(function () {

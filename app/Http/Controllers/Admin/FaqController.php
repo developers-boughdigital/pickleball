@@ -19,7 +19,7 @@ use Illuminate\View\View;
 class FaqController extends Controller
 {
     /**
-     * Two tabs, the way people think about FAQs: the FAQs page (/learn/faqs) laid out in its
+     * Two tabs, the way people think about FAQs: the FAQs page (/{section}/faqs) laid out in its
      * sections, and the questions at the bottom of other pages, grouped by page. A search lists
      * every match in one place.
      */
@@ -164,7 +164,7 @@ class FaqController extends Controller
             'pages' => ['nullable', 'string', 'max:2000'],
             'published' => ['nullable', 'boolean'],
             'topic' => ['nullable', Rule::in([...array_keys(Faq::TOPICS), 'more'])],
-            // A page on this site (/learn/…) or a full web address.
+            // A page on this site (/play/…) or a full web address.
             'link_url' => ['nullable', 'string', 'max:500', 'regex:~^(/|https?://)~i'],
             'link_label' => ['nullable', 'string', 'max:120'],
         ], [
@@ -243,9 +243,10 @@ class FaqController extends Controller
             'gear' => 'Paddle Finder',
             'for-clubs' => 'For clubs',
             'for-coaches' => 'For coaches',
-            'learn/videos' => 'Video hub',
-            'learn/videos/*' => 'Every video',
-            $section => PageText::pages()['university']['name'],
+            $section => 'Learn hub',
+            $section.'/videos' => 'Video hub',
+            $section.'/videos/*' => 'Every video',
+            $section.'/'.Studio::folder() => PageText::pages()['university']['name'],
             $section.'/'.Studio::folder().'/*' => 'Every article',
             '*' => 'Every page',
         ];

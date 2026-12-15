@@ -3,6 +3,7 @@
 namespace App\Support\Email;
 
 use App\Models\EmailTemplate;
+use App\Support\Articles\Studio;
 use TijsVerkoyen\CssToInlineStyles\CssToInlineStyles;
 
 /**
@@ -137,7 +138,7 @@ class EmailDesign
     {
         $root = rtrim(url('/'), '/');
 
-        return preg_replace_callback('~\b(href|src)="(/(?!/)[^"]*)"~i', fn (array $match) => $match[1].'="'.$root.$match[2].'"', $html);
+        return preg_replace_callback('~\b(href|src)="(/(?!/)[^"]*)"~i', fn (array $match) => $match[1].'="'.$root.Studio::current($match[2]).'"', $html);
     }
 
     /**

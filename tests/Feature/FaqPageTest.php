@@ -9,7 +9,7 @@ use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** The FAQs page (/learn/faqs): questions from Content > FAQs, grouped by topic, with a search. */
+/** The FAQs page (/university/faqs): questions from Content > FAQs, grouped by topic, with a search. */
 class FaqPageTest extends TestCase
 {
     use RefreshDatabase;
@@ -32,7 +32,7 @@ class FaqPageTest extends TestCase
         $this->assertSame('more', $groups->keys()->last());
         $this->assertTrue($groups['rules']->pluck('question')->contains('How long is a game to 11?'));
 
-        $this->get('/learn/faqs')->assertOk()
+        $this->get('/university/faqs')->assertOk()
             ->assertSee('Frequently asked questions')
             ->assertSee('id="topic-rules"', false)->assertSee('id="topic-gear"', false)->assertSee('id="topic-more"', false)
             ->assertSee('How long is a game to 11?')->assertSee('<p>Longer at higher levels.</p>', false)
@@ -48,19 +48,19 @@ class FaqPageTest extends TestCase
         $this->faq(['question' => 'Can I volley in the kitchen?', 'topic' => 'rules', 'answer' => 'No, never.']);
         $this->faq(['question' => 'What do I wear?', 'topic' => 'playing', 'answer' => 'Court shoes.']);
 
-        $this->get('/learn/faqs?q=kitchen+volley')->assertOk()
+        $this->get('/university/faqs?q=kitchen+volley')->assertOk()
             ->assertSee('Can I volley in the kitchen?')->assertDontSee('What do I wear?')
             ->assertSee('Show all questions')
             ->assertSee('<meta name="robots" content="noindex', false);
 
-        $this->get('/learn/faqs?q=zzzz+nothing')->assertOk()->assertSee('0 answers for');
+        $this->get('/university/faqs?q=zzzz+nothing')->assertOk()->assertSee('0 answers for');
     }
 
     public function test_the_learn_hub_links_to_the_faqs_page_instead_of_listing_them(): void
     {
         $this->faq(['question' => 'Can I volley in the kitchen?', 'topic' => 'rules']);
 
-        $this->get('/learn')->assertOk()
+        $this->get('/university')->assertOk()
             ->assertSee('Quick answers')->assertSee('href="'.route('learn.faqs').'"', false)
             ->assertDontSee('Can I volley in the kitchen?');
     }
@@ -79,7 +79,7 @@ class FaqPageTest extends TestCase
         $faq = Faq::firstWhere('question', 'Is there a ladder?');
         $this->assertSame(['clubs', '/for-clubs'], [$faq->topic, $faq->link_url]);
 
-        $this->get('/learn/faqs')->assertSee('Is there a ladder?')->assertSee('See how listing works');
+        $this->get('/university/faqs')->assertSee('Is there a ladder?')->assertSee('See how listing works');
     }
 
     private function admin(): User
@@ -108,9 +108,9 @@ class FaqPageTest extends TestCase
         $this->get('/admin/pages/faqs')->assertRedirect('/admin/faqs');
 
         // Staff get a way in from the page itself; visitors don't.
-        $this->get('/learn/faqs')->assertSee('Edit this page');
+        $this->get('/university/faqs')->assertSee('Edit this page');
         auth()->logout();
-        $this->get('/learn/faqs')->assertDontSee('Edit this page');
+        $this->get('/university/faqs')->assertDontSee('Edit this page');
     }
 
     public function test_a_question_added_to_a_section_needs_no_other_page(): void
@@ -120,7 +120,7 @@ class FaqPageTest extends TestCase
 
         $faq = Faq::firstWhere('question', 'Is there a ladder?');
         $this->assertSame(['clubs', []], [$faq->topic, $faq->pages]);
-        $this->get('/learn/faqs')->assertSee('Is there a ladder?');
+        $this->get('/university/faqs')->assertSee('Is there a ladder?');
         $this->get('/explore/clubs')->assertDontSee('Is there a ladder?');
 
         // Somewhere to show is still needed, and auto-fills stay on Find play pages.
@@ -148,7 +148,7 @@ class FaqPageTest extends TestCase
         $this->from('/admin/faqs')->put('/admin/pages/faqs', ['texts' => ['topic_rules' => 'Rules of the game']])->assertRedirect('/admin/faqs');
         $this->faq(['question' => 'Can I volley in the kitchen?', 'topic' => 'rules']);
 
-        $this->get('/learn/faqs')->assertSee('Your questions, answered')->assertSee('Rules of the game');
+        $this->get('/university/faqs')->assertSee('Your questions, answered')->assertSee('Rules of the game');
         $this->get('/admin/faqs')->assertSee('Add a question to Rules of the game');
     }
 }

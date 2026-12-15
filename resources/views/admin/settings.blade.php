@@ -366,7 +366,8 @@
                 <div class="mt-4 border-t border-line pt-4" x-data="{ section: @js(old('articles_section', $studio['section'])), folder: @js(old('articles_folder', $studio['folder'])) }">
                     <h3 class="font-display text-lg leading-6 font-bold">Public article pages</h3>
                     <p class="mt-0.5 text-xs text-muted">
-                        Where visitors read the articles. The brief’s address is <span class="font-mono">/university/articles/{slug}</span>.
+                        The address of the whole Learn hub: the hub itself, the guides, videos and FAQs, and the “Learn” link in the menu.
+                        The brief’s address is <span class="font-mono">/university/articles/{slug}</span>; <span class="font-mono">learn</span> works too.
                         Change it and every old address forwards to the new one for good (301), so links and Google keep working.
                     </p>
                     <div class="mt-3 flex flex-wrap items-end gap-2">
@@ -390,10 +391,13 @@
                     @error('articles_section') <p class="mt-1 text-xs font-medium text-red-600">{{ $message }}</p> @enderror
                     @error('articles_folder') <p class="mt-1 text-xs font-medium text-red-600">{{ $message }}</p> @enderror
                     <dl class="mt-3 grid gap-x-6 gap-y-1 text-xs sm:grid-cols-[auto_1fr]">
-                        <dt class="text-muted">Section home</dt><dd class="font-mono" x-text="@js(url('/')) + '/' + (section || 'university')"></dd>
+                        <dt class="text-muted">Learn hub</dt><dd class="font-mono" x-text="@js(url('/')) + '/' + (section || 'university')"></dd>
+                        <dt class="text-muted">All guides</dt><dd class="font-mono" x-text="@js(url('/')) + '/' + (section || 'university') + '/' + (folder || 'articles')"></dd>
                         <dt class="text-muted">A category</dt><dd class="font-mono" x-text="@js(url('/')) + '/' + (section || 'university') + '/rules-and-scoring'"></dd>
                         <dt class="text-muted">An article</dt><dd class="font-mono" x-text="@js(url('/')) + '/' + (section || 'university') + '/' + (folder || 'articles') + '/pickleball-court-dimensions'"></dd>
                         <dt class="text-muted">An author</dt><dd class="font-mono" x-text="@js(url('/')) + '/' + (section || 'university') + '/authors/…'"></dd>
+                        <dt class="text-muted">Videos</dt><dd class="font-mono" x-text="@js(url('/')) + '/' + (section || 'university') + '/videos'"></dd>
+                        <dt class="text-muted">FAQs</dt><dd class="font-mono" x-text="@js(url('/')) + '/' + (section || 'university') + '/faqs'"></dd>
                     </dl>
                     @if ($studio['history'])
                         <p class="mt-2 text-xs text-muted">

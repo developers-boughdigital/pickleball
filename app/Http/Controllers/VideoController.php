@@ -7,7 +7,7 @@ use App\Models\ArticleCategory;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
-/** The Video hub (/learn/videos) and each video's page. Videos are articles whose type is "video". */
+/** The Video hub (/{section}/videos) and each video's page. Videos are articles whose type is "video". */
 class VideoController extends Controller
 {
     public function index(Request $request): View

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Articles\Studio;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
 
@@ -39,7 +40,9 @@ class PageMeta extends Model
             ->mapWithKeys(fn (self $page) => [$page->path => $page->only(['path', 'title', 'description', 'noindex'])])
             ->all()), [], report: false);
 
-        $row = $all[static::normalise($path)] ?? null;
+        $path = static::normalise($path);
+        // A page in the Learn hub keeps its settings when System Settings moves the hub.
+        $row = $all[$path] ?? collect($all)->first(fn (array $row, string $key) => static::normalise(Studio::current($key)) === $path);
 
         return $row ? (new static)->forceFill($row) : null;
     }

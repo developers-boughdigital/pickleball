@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Once;
 use Tests\TestCase;
 
-/** The Resource hub (/learn), the Video hub (/learn/videos), each video's page, and making videos in the article editor. */
+/** The Resource hub (/university), the Video hub (/university/videos), each video's page, and making videos in the article editor. */
 class ResourceHubTest extends TestCase
 {
     use RefreshDatabase;
@@ -56,7 +56,7 @@ class ResourceHubTest extends TestCase
         $this->video();
         Faq::create(['question' => 'What is the kitchen?', 'answer' => 'The non-volley zone.', 'pages' => ['learn/faqs'], 'topic' => 'rules', 'published' => true, 'position' => 1]);
 
-        $this->get('/learn')->assertOk()
+        $this->get('/university')->assertOk()
             ->assertSee('Learn pickleball, the Australian way')
             ->assertSee('Browse by topic')->assertSee('Dinks, drives, third shots')
             ->assertSee('The kitchen rule, explained')
@@ -67,7 +67,7 @@ class ResourceHubTest extends TestCase
         PageText::create(['page' => 'learn', 'key' => 'title', 'value' => 'Get better at pickleball']);
         Cache::forget('page_texts');
         Once::flush();
-        $this->get('/learn')->assertSee('Get better at pickleball')->assertDontSee('the Australian way');
+        $this->get('/university')->assertSee('Get better at pickleball')->assertDontSee('the Australian way');
 
         // Old /learn/{slug} article links still redirect.
         $this->get('/learn/the-kitchen-rule-explained')->assertRedirect('/university/articles/the-kitchen-rule-explained');
@@ -78,9 +78,9 @@ class ResourceHubTest extends TestCase
         $this->guide();
         $this->video(['title' => 'Third shot drop: when and how', 'excerpt' => 'The soft shot after the return.']);
 
-        $this->get('/learn?q=kitchen')->assertOk()->assertSee('The kitchen rule, explained')->assertDontSee('Third shot drop')->assertSee('noindex', false);
-        $this->get('/learn?q=soft shot')->assertOk()->assertSee('Third shot drop')->assertDontSee('The kitchen rule, explained');
-        $this->get('/learn?q=zzz')->assertOk()->assertSee('Nothing matches');
+        $this->get('/university?q=kitchen')->assertOk()->assertSee('The kitchen rule, explained')->assertDontSee('Third shot drop')->assertSee('noindex', false);
+        $this->get('/university?q=soft shot')->assertOk()->assertSee('Third shot drop')->assertDontSee('The kitchen rule, explained');
+        $this->get('/university?q=zzz')->assertOk()->assertSee('Nothing matches');
     }
 
     public function test_the_video_hub_has_a_featured_video_rows_by_topic_and_replays(): void
@@ -90,15 +90,15 @@ class ResourceHubTest extends TestCase
         $this->video(['title' => 'State titles mixed doubles final', 'video_replay' => true, 'video_presenter' => 'NSW']);
         $this->video(['title' => 'Draft drill', 'status' => 'draft', 'published_at' => null]);
 
-        $hub = $this->get('/learn/videos')->assertOk()->assertSee('Featured')->assertSee('Watch the video')
+        $hub = $this->get('/university/videos')->assertOk()->assertSee('Featured')->assertSee('Watch the video')
             ->assertSee('Your first serve')->assertSee('Tournament replays')->assertSee('State titles mixed doubles final')
             ->assertDontSee('Draft drill');
         // The featured one leads, even though it's older.
         $this->assertLessThan(strpos($hub->getContent(), 'Your first serve'), strpos($hub->getContent(), 'Scoring explained'));
 
-        $this->get('/learn/videos?topic=technique')->assertOk()->assertSee('Technique videos')->assertSee('Your first serve')->assertDontSee('State titles mixed');
-        $this->get('/learn/videos?kind=replay')->assertOk()->assertSee('State titles mixed doubles final')->assertDontSee('Your first serve');
-        $this->get('/learn/videos?q=scoring')->assertOk()->assertSee('Scoring explained')->assertDontSee('Your first serve');
+        $this->get('/university/videos?topic=technique')->assertOk()->assertSee('Technique videos')->assertSee('Your first serve')->assertDontSee('State titles mixed');
+        $this->get('/university/videos?kind=replay')->assertOk()->assertSee('State titles mixed doubles final')->assertDontSee('Your first serve');
+        $this->get('/university/videos?q=scoring')->assertOk()->assertSee('Scoring explained')->assertDontSee('Your first serve');
     }
 
     public function test_a_video_page_plays_on_click_and_links_its_guide(): void
@@ -112,7 +112,7 @@ class ResourceHubTest extends TestCase
         ]);
         $this->video(['title' => 'Your first serve']);
 
-        $this->get('/learn/videos/how-to-dink-at-the-kitchen-line')->assertOk()
+        $this->get('/university/videos/how-to-dink-at-the-kitchen-line')->assertOk()
             ->assertSee('Technique · Sam Coach · Published')
             ->assertSee('Three steps to a steady dink.')
             ->assertSee('In this video')->assertSee('Soft hands and the lift')->assertSee('@click.prevent="play(65)"', false)
@@ -161,12 +161,12 @@ class ResourceHubTest extends TestCase
         $this->assertSame('abcdefghijk', $video->youtubeId());
         $this->assertTrue($video->video_featured);
         $this->assertSame([['time' => '0:00', 'seconds' => 0, 'title' => 'Grip'], ['time' => '1:02:03', 'seconds' => 3723, 'title' => 'The long bit']], $video->video_chapters);
-        $this->assertSame('/learn/videos/how-to-dink', $video->path());
+        $this->assertSame('/university/videos/how-to-dink', $video->path());
 
         // Only in the video hub, never in the guides.
-        $this->get('/learn/videos')->assertSee('How to dink');
-        $this->get('/university')->assertDontSee('How to dink');
-        $this->get('/university/articles/how-to-dink')->assertRedirect('/learn/videos/how-to-dink')->assertStatus(301);
+        $this->get('/university/videos')->assertSee('How to dink');
+        $this->get('/university/articles')->assertDontSee('How to dink');
+        $this->get('/university/articles/how-to-dink')->assertRedirect('/university/videos/how-to-dink')->assertStatus(301);
         $this->get('/admin/articles?type=video')->assertSee('How to dink');
         $this->get('/admin/articles?type=text')->assertDontSee('How to dink');
     }
@@ -242,8 +242,8 @@ class ResourceHubTest extends TestCase
     {
         $this->video();
 
-        $this->get('/learn')->assertSee('href="'.url('/learn').'"', false);
+        $this->get('/university')->assertSee('href="'.url('/university').'"', false);
         $this->get('/sitemaps/pages.xml')->assertSee(route('learn'));
-        $this->get('/sitemaps/articles.xml')->assertSee(route('videos'))->assertSee(url('/learn/videos/how-to-dink-at-the-kitchen-line'));
+        $this->get('/sitemaps/articles.xml')->assertSee(route('videos'))->assertSee(url('/university/videos/how-to-dink-at-the-kitchen-line'));
     }
 }

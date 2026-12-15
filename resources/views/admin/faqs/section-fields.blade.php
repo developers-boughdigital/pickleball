@@ -12,7 +12,7 @@
     </div>
     <div>
         <label for="{{ $prefix }}link_url" class="mb-1 block text-sm font-bold">“Read more” link <span class="font-normal text-muted">(optional)</span></label>
-        <input id="{{ $prefix }}link_url" name="link_url" value="{{ $value('link_url', $faq?->link_url) }}" maxlength="500" placeholder="/learn/…" @class(['field w-full', 'border-[#b42318]' => $bag->has('link_url')])>
+        <input id="{{ $prefix }}link_url" name="link_url" value="{{ $value('link_url', $faq?->link_url) }}" maxlength="500" placeholder="/{{ \App\Support\Articles\Studio::section() }}/…" @class(['field w-full', 'border-[#b42318]' => $bag->has('link_url')])>
         {!! $problem('link_url') !!}
     </div>
     <div>

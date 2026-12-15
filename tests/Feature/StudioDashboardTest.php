@@ -3,6 +3,9 @@
 namespace Tests\Feature;
 
 use App\Models\Article;
+use App\Models\ArticleCategory;
+use App\Models\Faq;
+use App\Models\MenuItem;
 use App\Models\Role;
 use App\Models\Setting;
 use App\Models\User;
@@ -74,7 +77,8 @@ class StudioDashboardTest extends TestCase
 
     public function test_the_public_pages_start_at_the_briefs_address(): void
     {
-        $this->assertSame(url('university'), route('university'));
+        $this->assertSame(url('university'), route('learn'));
+        $this->assertSame(url('university/articles'), route('university'));
         $this->assertSame(url('university/articles/court-sizes'), route('university.article', 'court-sizes'));
         $this->assertSame('/university/articles/court-sizes', (new Article(['slug' => 'court-sizes']))->path());
     }
@@ -113,13 +117,56 @@ class StudioDashboardTest extends TestCase
         $this->get('/resources/guides/court-sizes')->assertStatus(301)->assertRedirect(url('university/articles/court-sizes'));
     }
 
+    public function test_the_whole_learn_hub_moves_with_the_address(): void
+    {
+        $live = ['status' => 'published', 'published_at' => now()->subDay(), 'author_id' => $this->admin->id];
+        Article::create(['title' => 'Court sizes', 'slug' => 'court-sizes', ...$live]);
+        Article::create(['title' => 'How to dink', 'slug' => 'how-to-dink', 'type' => 'video', 'video_url' => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', ...$live]);
+        Faq::create(['question' => 'What is the kitchen?', 'answer' => 'The non-volley zone.', 'pages' => ['learn/videos'], 'published' => true]);
+        MenuItem::restoreDefaults('main');
+        MenuItem::restoreDefaults('footer');
+
+        // "learn" is allowed, and takes the hub, its videos and FAQs, and every guide with it.
+        $this->actingAs($this->admin)->put('/admin/settings/studio', ['studio_mode' => 'inside', 'articles_section' => 'learn', 'articles_folder' => 'articles'])
+            ->assertSessionHasNoErrors();
+        $this->reloadRoutes();
+        auth()->logout();
+
+        $this->assertSame(url('learn'), route('learn'));
+        $this->assertSame(url('learn/articles'), route('university'));
+        $this->assertSame(url('learn/faqs'), route('learn.faqs'));
+        $this->assertSame('/learn/videos/how-to-dink', Article::firstWhere('slug', 'how-to-dink')->path());
+        $this->get('/learn')->assertOk()->assertSee('href="'.url('/learn').'"', false)->assertSee('href="'.url('/learn/articles').'"', false);
+        $this->get('/learn/articles')->assertOk()->assertSee('Court sizes');
+        $this->get('/learn/articles/court-sizes')->assertOk();
+        $this->get('/learn/videos')->assertOk()->assertSee('What is the kitchen?');
+        $this->get('/learn/faqs')->assertOk();
+        // The first article links (/learn/{slug}) still find their article.
+        $this->get('/learn/court-sizes')->assertStatus(301)->assertRedirect(url('learn/articles/court-sizes'));
+        // /university forwards here now.
+        $this->get('/university')->assertStatus(301)->assertRedirect(url('learn'));
+        $this->get('/university/videos/how-to-dink?t=10')->assertStatus(301)->assertRedirect(url('learn/videos/how-to-dink?t=10'));
+
+        // And back again: menu links and FAQ placements saved under /learn follow.
+        $this->actingAs($this->admin)->put('/admin/settings/studio', ['studio_mode' => 'inside', 'articles_section' => 'university', 'articles_folder' => 'articles'])
+            ->assertSessionHasNoErrors();
+        $this->reloadRoutes();
+        auth()->logout();
+
+        $this->get('/university')->assertOk()->assertSee('href="'.url('/university').'"', false)->assertDontSee('href="'.url('/learn').'"', false);
+        $this->get('/university/videos')->assertOk()->assertSee('What is the kitchen?');
+        $this->get('/learn/faqs')->assertStatus(301)->assertRedirect(url('university/faqs'));
+    }
+
     public function test_the_public_address_cant_clash_with_the_site_or_the_studio(): void
     {
-        \App\Models\ArticleCategory::create(['name' => 'Gear', 'slug' => 'gear-guides']);
+        ArticleCategory::create(['name' => 'Gear', 'slug' => 'gear-guides']);
         $this->actingAs($this->admin);
 
         $this->put('/admin/settings/studio', ['studio_mode' => 'inside', 'articles_section' => 'explore', 'articles_folder' => 'articles'])->assertSessionHasErrors('articles_section');
         $this->put('/admin/settings/studio', ['studio_mode' => 'inside', 'articles_section' => 'university', 'articles_folder' => 'authors'])->assertSessionHasErrors('articles_folder');
+        $this->put('/admin/settings/studio', ['studio_mode' => 'inside', 'articles_section' => 'university', 'articles_folder' => 'videos'])->assertSessionHasErrors('articles_folder');
+        $this->put('/admin/settings/studio', ['studio_mode' => 'separate', 'studio_path' => 'learn', 'articles_section' => 'university', 'articles_folder' => 'articles'])->assertSessionHasErrors('studio_path');
         $this->put('/admin/settings/studio', ['studio_mode' => 'inside', 'articles_section' => 'university', 'articles_folder' => 'gear-guides'])->assertSessionHasErrors('articles_folder');
         $this->put('/admin/settings/studio', ['studio_mode' => 'separate', 'studio_path' => 'resources', 'articles_section' => 'resources', 'articles_folder' => 'articles'])->assertSessionHasErrors('studio_path');
         $this->assertNull(Setting::find('articles_section'));

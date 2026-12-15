@@ -33,9 +33,11 @@ class PageController extends Controller
     {
         $details = PageText::pages()[$page] ?? abort(404);
         $path = $details['path'];
+        // Its address moves with the Learn hub, so it's known by its key.
+        $faqPage = $page === 'faqs';
 
         // The FAQs page is all questions, so its text is edited beside them.
-        if ($path === Faq::FAQ_PAGE && auth()->user()->can('faqs.view')) {
+        if ($faqPage && auth()->user()->can('faqs.view')) {
             return redirect()->route('admin.faqs');
         }
 
@@ -43,7 +45,7 @@ class PageController extends Controller
             'key' => $page,
             'page' => $details,
             'saved' => PageText::where('page', $page)->with('editor:id,name')->get()->keyBy('key'),
-            'faqs' => $path === Faq::FAQ_PAGE ? Faq::forFaqPage()->flatten() : ($path ? Faq::orderBy('position')->orderBy('id')->get()->filter(fn (Faq $faq) => Faq::matches($faq->pages, $path)) : collect()),
+            'faqs' => $faqPage ? Faq::forFaqPage()->flatten() : ($path ? Faq::orderBy('position')->orderBy('id')->get()->filter(fn (Faq $faq) => Faq::matches($faq->pages, $path)) : collect()),
             'seo' => $path ? PageMeta::where('path', PageMeta::normalise($path))->first() : null,
         ]);
     }

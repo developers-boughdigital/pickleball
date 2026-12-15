@@ -21,7 +21,7 @@
     $type = old('type', $article->type ?? 'text');
     $videoSource = old('video_source', $article->video_source ?? 'youtube');
     $videoFile = $article->video_path ? asset($article->video_path) : null;
-    $videoPrefix = '/learn/videos/';
+    $videoPrefix = \App\Support\Articles\Studio::videoPrefix();
     $statusLine = match (true) {
         $adding => 'Not saved yet',
         $live => 'Live since '.$article->published_at->format('D j M'),

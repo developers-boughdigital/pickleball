@@ -1,4 +1,4 @@
-{{-- The FAQs page (/learn/faqs), from the "Resources section page templates" design, board 3. The questions are
+{{-- The FAQs page (/{section}/faqs), from the "Resources section page templates" design, board 3. The questions are
      in Content > FAQs, on its "FAQs page" tab, section by section, with this page's own text beside them. --}}
 @php
     use App\Models\Club;
