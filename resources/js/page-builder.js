@@ -6,7 +6,12 @@
 // <div data-live-block="name"></div>; see app/Support/PageBuilder/Layout.php.
 import grapesjs from 'grapesjs';
 import 'grapesjs/dist/css/grapes.min.css';
+import '../css/page-builder.css';
 import basicBlocks from 'grapesjs-blocks-basic';
+import { addBlocks, basicPluginBlocks, categories, featureType, tidyPluginBlocks } from './page-builder/blocks';
+import { addSections } from './page-builder/add-section';
+import { columnsType } from './page-builder/columns';
+import { friendlierTraits, messages, palette, setUpPanel, styleSectors } from './page-builder/panel';
 
 const config = JSON.parse(document.getElementById('builder-config').textContent);
 const csrf = document.querySelector('meta[name="csrf-token"]').content;
@@ -51,19 +56,8 @@ async function readLiveBlocks() {
     }
 }
 
-// Ready-made pieces in the site's own style. The classes come from resources/css/app.css.
-const siteBlocks = {
-    section: ['Section', `<section class="site-wrap py-12"><h2 class="site-h2">Section heading</h2><p class="mt-3 text-lg">Write something here. Double-click any text to change it.</p></section>`],
-    heading: ['Big heading', `<h1 class="site-wrap pt-10 font-display text-5xl leading-[52px] font-bold text-court">Page heading</h1>`],
-    subheading: ['Heading', `<h2 class="site-h2">Heading</h2>`],
-    paragraph: ['Paragraph', `<p class="text-lg">A paragraph of text.</p>`],
-    button: ['Blue button', `<a href="/play" class="site-btn-primary min-h-14 px-6 text-lg">Find play near you</a>`],
-    'ball-button': ['Yellow button', `<a href="/play" class="site-btn-ball min-h-14 px-6 text-lg">Find a game near you</a>`],
-    card: ['Card', `<div class="site-card p-6"><h3 class="site-h3 text-court">Card title</h3><p class="mt-2 text-muted">A line or two about it.</p></div>`],
-    band: ['Dark band', `<section class="site-wrap py-10"><div class="rounded-[20px] bg-navy p-8 text-white"><p class="font-display text-3xl leading-9 font-bold">A message that stands out</p><p class="mt-2 text-lg">Say a bit more here.</p></div></section>`],
-    divider: ['Divider', `<hr class="site-wrap my-8 border-line">`],
-    spacer: ['Space', `<div style="height:48px"></div>`],
-};
+// A new page starts with one plain section to write in.
+const firstSection = `<section class="site-wrap py-12"><h2 class="site-h2">Section heading</h2><p class="mt-3 text-lg leading-7">Write something here. Double-click any text to change it, or use “Add a section” for more.</p></section>`;
 
 const canvasCss = `
     body { background: #f5f8fc; color: #0f1b2d; font-family: 'Atkinson Hyperlegible', ui-sans-serif, system-ui, sans-serif; }
@@ -71,6 +65,11 @@ const canvasCss = `
     [data-gjs-type="live-block"] > * { pointer-events: none; }
     .pb-live-badge { position: absolute; z-index: 30; top: 8px; left: 8px; padding: 6px 8px; border-radius: 6px; background: #1f4fa3; color: #fff; font: 700 12px/1 sans-serif; }
     .pb-live-empty { padding: 32px 16px 16px; color: #4a5872; }
+    [data-gjs-type="feature"] { position: relative; min-height: 56px; outline: 2px dashed #5dc293; outline-offset: -2px; }
+    [data-gjs-type="feature"] .pb-live-badge { background: #1e6b49; }
+    [data-gjs-type="feature"] .pb-feature-body { padding-top: 28px; }
+    [data-gjs-type="feature"] .pb-feature-body * { pointer-events: none; }
+    .pb-col { min-height: 72px; outline: 1px dashed #b9c8e0; outline-offset: 4px; }
 `;
 
 // What the page's own code needs and the saved layout won't keep: Alpine attributes
@@ -175,15 +174,6 @@ function liveBlockType(editor, live) {
     }));
 }
 
-function addBlocks(editor, live) {
-    for (const [id, [label, content]] of Object.entries(siteBlocks)) {
-        editor.Blocks.add(`site-${id}`, { label, category: 'Site', content });
-    }
-    for (const [name, block] of Object.entries(live)) {
-        editor.Blocks.add(`live-${name}`, { label: escapeHtml(block.label), category: 'Live blocks', content: { type: 'live-block', block: name } });
-    }
-}
-
 async function upload(event) {
     const files = event.dataTransfer ? event.dataTransfer.files : event.target.files;
 
@@ -208,7 +198,7 @@ async function start() {
 
     // A first visit starts from the page as it is today: its live blocks in page order.
     const firstLayout = config.isNewPage
-        ? siteBlocks.section[1]
+        ? firstSection
         : liveNames.map((name) => ({ type: 'live-block', block: name }));
 
     const editor = grapesjs.init({
@@ -217,11 +207,25 @@ async function start() {
         storageManager: false,
         undoManager: { trackSelection: false },
         ...(config.project ? { projectData: config.project } : { components: firstLayout }),
-        // Our own blocks go first so the Site and Live categories head the list.
-        plugins: [(editor) => liveBlockType(editor, live), (editor) => addBlocks(editor, live), basicBlocks],
+        // Clicking a block adds it, as well as dragging (page-builder/add-section.js).
+        blockManager: { appendOnClick: (block) => sections?.insert(block) },
+        plugins: [
+            (editor) => liveBlockType(editor, live),
+            columnsType,
+            (editor) => featureType(editor, config.features ?? [], config.previewUrl),
+            friendlierTraits,
+            (editor) => addBlocks(editor, live, config.features ?? []),
+            basicBlocks,
+        ],
         // The header bar has its own Desktop / Tablet / Phone buttons.
         showDevices: false,
-        pluginsOpts: { [basicBlocks]: { flexGrid: true, category: 'Layout' } },
+        // Only the columns, video and map: our own Basic blocks cover text, links and pictures.
+        pluginsOpts: { [basicBlocks]: { flexGrid: true, blocks: basicPluginBlocks, category: categories.columns } },
+        // Design changes go on what was clicked, not on every element sharing its class.
+        selectorManager: { componentFirst: true },
+        styleManager: { sectors: styleSectors },
+        colorPicker: { showPalette: true, palette: [palette], preferredFormat: 'hex', showInput: true },
+        i18n: { messagesAdd: { en: messages } },
         canvas: { styles: config.canvasStyles },
         canvasCss,
         // GrapesJS adds "* { box-sizing } body { margin: 0 }" to its output by default; the site has its own.
@@ -237,9 +241,14 @@ async function start() {
     });
     window.pageBuilder = editor;
 
+    let sections;
     let dirty = false;
     editor.on('load', () => {
+        tidyPluginBlocks(editor);
+        editor.Blocks.render();
         editor.Panels.getButton('views', 'open-blocks')?.set('active', true);
+        setUpPanel(editor);
+        sections = addSections(editor, { canEdit: config.canEdit, say });
         editor.on('update', () => (dirty = true));
     });
     window.addEventListener('beforeunload', (event) => {

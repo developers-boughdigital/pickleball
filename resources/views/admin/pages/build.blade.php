@@ -13,6 +13,8 @@
     $config = [
         'saveUrl' => route('admin.pages.save', $key),
         'uploadUrl' => route('admin.pages.images'),
+        'previewUrl' => route('admin.pages.preview'),
+        'features' => $features,
         'blocksUrl' => $blocksUrl,
         'project' => $project,
         'canEdit' => $canEdit,
@@ -59,6 +61,9 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
+            @if ($canEdit)
+                <button type="button" class="btn-outline" data-add-section title="Choose a ready-made section to put after the part you’ve selected"><x-icon name="plus" class="size-4" /> Add a section</button>
+            @endif
             <button type="button" class="btn-quiet" data-command="core:undo" title="Undo (Ctrl+Z)">Undo</button>
             <button type="button" class="btn-quiet" data-command="core:redo" title="Redo (Ctrl+Shift+Z)">Redo</button>
             @if ($previewUrl)

@@ -175,4 +175,23 @@ class PageBuilderTest extends TestCase
         $this->post('/admin/pages', ['title' => 'Nope', 'path' => 'nope'])->assertForbidden();
         $this->get('/admin/pages/nowhere/build')->assertNotFound();
     }
+
+    public function test_site_features_are_blocks_with_settings_and_show_for_real(): void
+    {
+        // The builder is told which features it can offer, with their settings.
+        $features = $this->actingAs($this->admin)->get('/admin/pages/home/build')->assertOk()->viewData('features');
+        $contact = collect($features)->firstWhere('name', 'contact-form');
+        $this->assertSame(['contact' => 'Contact us'], $contact['settings'][0]['options']);
+
+        // Its canvas shows the real thing.
+        $this->get('/admin/pages/preview?code='.urlencode('[contact-form id="contact"]'))->assertOk()->assertSee('id="form-contact"', false);
+        $this->get('/admin/pages/preview?code=not-a-code')->assertSessionHasErrors('code');
+
+        // Saved as a marked shortcode; visitors get the form.
+        $this->saveLayout('home', '<section><h2>Talk to us</h2><div data-feature="contact-form">[contact-form id="contact"]</div></section>', publish: true)->assertOk();
+        $this->assertStringContainsString('<div data-feature="contact-form">[contact-form id="contact"]</div>', PageLayout::firstWhere('key', 'home')->html);
+        auth()->logout();
+        $this->get('/')->assertOk()->assertSee('Talk to us')->assertSee('id="form-contact"', false)->assertDontSee('[contact-form');
+        $this->get('/admin/pages/preview?code='.urlencode('[contact-form]'))->assertRedirect('/login');
+    }
 }

@@ -237,6 +237,24 @@
         @apply mx-auto w-full max-w-[1240px] px-4 sm:px-6;
     }
 
+    /* Columns made in the page builder (Content › Pages › Build). The builder sets each row's widths
+       as --pb-cols (minmax(0,30fr) minmax(0,70fr)...); without it the columns share the row evenly.
+       On phones they stack, unless the row is set to stay side by side (.pb-cols-side). */
+    .pb-cols {
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(0, 1fr);
+        grid-template-columns: var(--pb-cols, none);
+        @apply gap-6;
+    }
+
+    @media (max-width: 767px) {
+        .pb-cols:not(.pb-cols-side) {
+            grid-auto-flow: row;
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+
     .site-card {
         @apply rounded-xl bg-white shadow-[0_4px_12px_rgb(15_27_45/0.10)];
     }

@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\PageLayout;
 use App\Support\Articles\Images;
+use App\Support\Articles\Shortcodes;
+use App\Support\PageBuilder\Features;
 use App\Support\PageBuilder\Sanitizer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -38,7 +40,16 @@ class PageBuilderController extends Controller
             // The builder reads the real page to show each live block with real content.
             'blocksUrl' => $builtIn && $address ? $address.(str_contains($address, '?') ? '&' : '?').'builder=blocks' : null,
             'project' => $layout?->draft_project ? json_decode($layout->draft_project, true) : null,
+            'features' => Features::forBuilder(),
         ]);
+    }
+
+    /** How a site feature block really looks, for the builder's canvas: [contact-form id="contact"] becomes the form. */
+    public function preview(Request $request): string
+    {
+        $code = (string) $request->validate(['code' => ['required', 'string', 'max:300', 'regex:/^\[[a-z-]+[^\]]*\]$/']])['code'];
+
+        return Shortcodes::render($code);
     }
 
     /** Saves the draft, and publishes it when asked. Called by the builder, so it answers in JSON. */

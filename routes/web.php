@@ -283,6 +283,7 @@ Route::middleware('auth')->group(function () {
         // The page builder. Its paths come before {page} so "images" isn't taken for a page.
         Route::controller(PageBuilderController::class)->prefix('pages')->name('pages')->group(function () {
             Route::post('images', 'uploadImage')->middleware('permission:pages.update')->name('.images');
+            Route::get('preview', 'preview')->middleware('permission:pages.view')->name('.preview');
             Route::post('/', 'store')->middleware('permission:pages.update')->name('.store');
             Route::get('{page}/build', 'edit')->middleware('permission:pages.view')->name('.build');
             Route::put('{page}/build', 'save')->middleware('permission:pages.update')->name('.save');

@@ -1,0 +1,167 @@
+/*
+ * The page builder in the dashboard's colours: light panels, blue accents, and blocks as a
+ * compact grid of icons with their names. Loaded by resources/js/page-builder.js after GrapesJS's own CSS.
+ */
+
+/* GrapesJS colours: one = panels, two = text, three = active background, four = active text. */
+.gjs-one-bg { background-color: #ffffff; }
+.gjs-two-color { color: #0f1b2d; }
+.gjs-three-bg { background-color: #1f4fa3; color: #ffffff; }
+.gjs-four-color,
+.gjs-four-color-h:hover { color: #1f4fa3; }
+
+.gjs-editor { font-family: 'Atkinson Hyperlegible', ui-sans-serif, system-ui, sans-serif; }
+.gjs-cv-canvas { background-color: #e9eef5; }
+
+/* A wider side panel: 320px instead of 15% of the screen. */
+.gjs-pn-views-container,
+.gjs-pn-views { width: 320px; }
+.gjs-cv-canvas,
+.gjs-pn-commands { width: calc(100% - 320px); }
+.gjs-pn-options { right: 320px; }
+.gjs-pn-views-container { border-left: 1px solid #d5dde8; box-shadow: none; padding-top: 58px; }
+.gjs-pn-panel { box-shadow: none; }
+.gjs-pn-commands,
+.gjs-pn-options { border-bottom: 1px solid #d5dde8; }
+
+/* The four tabs, with their words under the icons (set in page-builder/panel.js). */
+.gjs-pn-views { display: flex; height: 58px; padding: 0; border-bottom: 1px solid #d5dde8; border-left: 1px solid #d5dde8; }
+.gjs-pn-views .gjs-pn-buttons { display: flex; width: 100%; height: 100%; }
+.gjs-pn-views .gjs-pn-btn {
+    display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    height: 100%; margin: 0; border-radius: 0; font-size: 16px; color: #4a5872;
+}
+.gjs-pn-views .gjs-pn-btn::after { content: attr(data-label); font: 700 11px/1 'Atkinson Hyperlegible', sans-serif; }
+.gjs-pn-views .gjs-pn-btn.gjs-pn-active { background: #e6eefb; color: #1f4fa3; box-shadow: inset 0 -3px 0 #1f4fa3; }
+.gjs-pn-btn { color: #4a5872; }
+.gjs-pn-btn:hover { color: #1f4fa3; }
+
+/* Search and tip above the blocks. */
+.pb-search { position: sticky; top: 0; z-index: 2; padding: 12px; background: #ffffff; border-bottom: 1px solid #d5dde8; }
+.pb-search-field {
+    display: flex; align-items: center; gap: 8px; padding: 0 10px; height: 40px;
+    border: 1px solid #6f81a0; border-radius: 10px; background: #ffffff; color: #4a5872;
+}
+.pb-search-field:focus-within { border-color: #1f4fa3; box-shadow: 0 0 0 3px #c9d8f4; }
+.pb-search-field svg { width: 18px; height: 18px; flex: none; }
+.pb-search-field input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: 15px/1 'Atkinson Hyperlegible', sans-serif; color: #0f1b2d; }
+.pb-search-tip,
+.pb-search-none { margin: 8px 2px 0; font: 12px/1.4 'Atkinson Hyperlegible', sans-serif; color: #4a5872; }
+.pb-search-none { font-weight: 700; color: #0f1b2d; }
+
+/* Block groups and the blocks: three to a row, icon over name. */
+.gjs-block-categories { background: #ffffff; }
+.gjs-block-category { border-bottom: 1px solid #e3e8f0; }
+.gjs-block-category .gjs-title {
+    padding: 12px 14px; background: #f5f8fc; border-bottom: 1px solid #e3e8f0;
+    font: 700 13px/1 'Atkinson Hyperlegible', sans-serif; letter-spacing: 0.02em; color: #0f1b2d;
+}
+.gjs-blocks-c { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 10px; }
+.gjs-block {
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 6px;
+    width: auto; min-height: 84px; margin: 0; padding: 12px 4px 8px;
+    border: 1px solid #d5dde8; border-radius: 10px; background: #ffffff; box-shadow: none;
+    color: #0f1b2d; cursor: grab; transition: border-color 0.15s, background-color 0.15s, transform 0.15s;
+}
+.gjs-block:hover { border-color: #1f4fa3; background: #f0f5fd; color: #1f4fa3; box-shadow: 0 4px 12px rgb(15 27 45 / 0.10); transform: translateY(-1px); }
+.gjs-block__media { margin: 0; color: #1f4fa3; }
+.gjs-block__media svg { width: 28px; height: 28px; }
+.gjs-block-label { font: 600 12px/1.25 'Atkinson Hyperlegible', sans-serif; text-align: center; }
+.gjs-block svg { fill: none; }
+
+/* Design and Settings tabs: plainer, lighter. */
+.gjs-sm-sector .gjs-sm-sector-title,
+.gjs-trt-header,
+.gjs-layer-title,
+.gjs-sm-sector-title { background: #f5f8fc; color: #0f1b2d; font-weight: 700; border-bottom: 1px solid #e3e8f0; }
+.gjs-sm-label,
+.gjs-trt-trait .gjs-label { color: #4a5872; font-weight: 600; }
+.gjs-field { background: #ffffff; border: 1px solid #d5dde8; color: #0f1b2d; border-radius: 6px; }
+.gjs-field input,
+.gjs-field select,
+.gjs-field textarea { color: #0f1b2d; }
+.gjs-sm-properties { background: #ffffff; }
+.gjs-trt-traits { padding: 10px 6px; }
+.gjs-trt-trait { padding: 6px 8px; }
+.gjs-layer { background: #ffffff; color: #0f1b2d; }
+.gjs-layer.gjs-selected .gjs-layer-item { background: #e6eefb; }
+.gjs-layer-item { border-bottom: 1px solid #eef2f7; }
+
+/* Class names are for developers; styles go on whatever was clicked (componentFirst). */
+.gjs-clm-tags { display: none; }
+
+/* Selected element and its toolbar in the site's blue. */
+.gjs-toolbar { background-color: #1f4fa3; border-radius: 6px; }
+.gjs-badge { background-color: #1f4fa3; border-radius: 4px; }
+.gjs-selected { outline-color: #1f4fa3 !important; }
+.gjs-placeholder-int { background-color: #ffc93c; }
+
+/* An empty Design tab says why. */
+.gjs-sm-sectors:empty::before,
+.gjs-trt-traits:empty::before {
+    display: block; padding: 16px; content: 'Click something on the page to change it here.';
+    font: 13px/1.4 'Atkinson Hyperlegible', sans-serif; color: #4a5872;
+}
+
+/* "This box has a pattern or picture from the site's design" (page-builder/real-values.js). */
+.pb-bg-note { margin: 8px 6px 4px; padding: 10px 12px; border-radius: 8px; background: #fff4d1; border: 1px solid #ffc93c; font: 12.5px/1.45 'Atkinson Hyperlegible', sans-serif; color: #0f1b2d; }
+.pb-bg-note button { margin-top: 8px; padding: 6px 10px; border: 1px solid #6f81a0; border-radius: 8px; background: #ffffff; color: #1f4fa3; font: 700 12px/1 'Atkinson Hyperlegible', sans-serif; cursor: pointer; }
+.pb-bg-note button:hover { background: #e6eefb; }
+/* Values shown greyed are the page's real ones, not settings made here. */
+.gjs-sm-property .gjs-field input::placeholder { color: #6f81a0; }
+
+/* "+ Add a section" on the page, under the part the mouse is over (page-builder/add-section.js). */
+.pb-add-here {
+    position: absolute; z-index: 20; transform: translate(-50%, -50%);
+    display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px 7px 10px;
+    border: 2px solid #ffffff; border-radius: 999px; background: #1f4fa3; color: #ffffff;
+    box-shadow: 0 4px 14px rgb(15 27 45 / 0.25); cursor: pointer;
+    font: 700 13px/1 'Atkinson Hyperlegible', sans-serif;
+}
+.pb-add-here[hidden] { display: none; }
+.pb-add-here:hover { background: #163b7a; }
+.pb-add-here:focus-visible { outline: 3px solid #ffc93c; outline-offset: 2px; }
+.pb-add-here svg { width: 18px; height: 18px; }
+
+/* The "Add a section" picker. */
+.pb-picker-modal .gjs-mdl-dialog { max-width: 860px; border-radius: 16px; background: #ffffff; color: #0f1b2d; }
+.pb-picker-modal .gjs-mdl-header { padding: 18px 22px; border-bottom: 1px solid #e3e8f0; }
+.pb-picker-modal .gjs-mdl-title { font: 700 20px/1.2 'Atkinson Hyperlegible', sans-serif; }
+.pb-picker-modal .gjs-mdl-content { max-height: 72vh; overflow-y: auto; padding: 8px 22px 22px; border: 0; }
+.pb-picker-tip { margin: 8px 0 4px; font: 14px/1.45 'Atkinson Hyperlegible', sans-serif; color: #4a5872; }
+.pb-picker-group { margin: 18px 0 10px; font: 700 14px/1 'Atkinson Hyperlegible', sans-serif; color: #0f1b2d; }
+.pb-picker-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+.pb-picker-item {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 104px; padding: 14px 8px;
+    border: 1px solid #d5dde8; border-radius: 12px; background: #ffffff; color: #0f1b2d; cursor: pointer;
+    font: 600 13px/1.3 'Atkinson Hyperlegible', sans-serif; text-align: center;
+}
+.pb-picker-item svg { width: 32px; height: 32px; color: #1f4fa3; }
+.pb-picker-item:hover:not(:disabled) { border-color: #1f4fa3; background: #f0f5fd; box-shadow: 0 4px 12px rgb(15 27 45 / 0.10); }
+.pb-picker-item:focus-visible { outline: 3px solid #ffc93c; outline-offset: 2px; }
+.pb-picker-item:disabled { cursor: default; opacity: 0.55; }
+.pb-picker-item small { font-weight: 400; color: #4a5872; }
+
+/* The lines between columns, to drag them wider or narrower (page-builder/columns.js). */
+.pb-col-lines { position: absolute; inset: 0; z-index: 15; pointer-events: none; }
+.pb-col-line {
+    position: absolute; width: 16px; transform: translateX(-50%); cursor: col-resize; pointer-events: auto; touch-action: none;
+}
+.pb-col-line::before { content: ''; position: absolute; top: 0; bottom: 0; left: 6px; width: 4px; border-radius: 2px; background: #1f4fa3; opacity: 0.35; }
+.pb-col-line::after {
+    content: ''; position: absolute; top: 50%; left: 50%; width: 14px; height: 36px; transform: translate(-50%, -50%);
+    border: 2px solid #ffffff; border-radius: 7px; background: #1f4fa3; box-shadow: 0 2px 8px rgb(15 27 45 / 0.3);
+}
+.pb-col-line:hover::before,
+.pb-col-line.is-dragging::before { opacity: 1; }
+.pb-col-bubble {
+    position: absolute; z-index: 16; transform: translateX(-50%); padding: 6px 10px; border-radius: 8px;
+    background: #0f1b2d; color: #ffffff; font: 700 13px/1 'Atkinson Hyperlegible', sans-serif; white-space: pre; pointer-events: none;
+}
+.pb-col-bubble[hidden] { display: none; }
+/* Buttons in Settings ("Add a column"). */
+.gjs-trt-trait .gjs-btn-prim {
+    width: 100%; padding: 9px 12px; border: 1px solid #1f4fa3; border-radius: 8px; background: #ffffff; color: #1f4fa3;
+    font: 700 13px/1 'Atkinson Hyperlegible', sans-serif; cursor: pointer;
+}
+.gjs-trt-trait .gjs-btn-prim:hover { background: #e6eefb; }
