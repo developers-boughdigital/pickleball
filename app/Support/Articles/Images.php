@@ -32,6 +32,48 @@ class Images
         return static::keep($image, $prefix, $withShareCrop);
     }
 
+    /**
+     * A picture for an email: Outlook can't show WebP, so it's saved as JPEG, or PNG when it has
+     * see-through parts (a logo). Emails are at most 600px wide; 1200 keeps it sharp on phones.
+     */
+    public static function storeForEmail(UploadedFile $file): string
+    {
+        $image = static::fit(static::open($file), 1200);
+        $clear = static::hasClearParts($image);
+        $name = 'uploads/email/'.Str::lower(Str::random(12)).($clear ? '.png' : '.jpg');
+        File::ensureDirectoryExists(public_path('uploads/email'));
+
+        imagepalettetotruecolor($image);
+        if ($clear) {
+            imagesavealpha($image, true);
+            imagepng($image, public_path($name), 7);
+        } else {
+            imagejpeg($image, public_path($name), 85);
+        }
+        imagedestroy($image);
+
+        return $name;
+    }
+
+    /** Looks at a grid of points rather than every pixel: enough to spot a transparent background. */
+    private static function hasClearParts(\GdImage $image): bool
+    {
+        if (! imageistruecolor($image)) {
+            return imagecolortransparent($image) >= 0;
+        }
+
+        [$w, $h] = [imagesx($image), imagesy($image)];
+        for ($x = 0; $x < $w; $x += max(1, intdiv($w, 24))) {
+            for ($y = 0; $y < $h; $y += max(1, intdiv($h, 24))) {
+                if ((imagecolorat($image, $x, $y) >> 24) > 0) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
     /** True for a featured image this class saved, so a path sent back by the editor can be trusted. */
     public static function isOurs(?string $path, string $prefix): bool
     {

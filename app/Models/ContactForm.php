@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use App\Support\Email\EmailDesign;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
@@ -54,6 +56,18 @@ class ContactForm extends Model
     public function fields(): HasMany
     {
         return $this->hasMany(ContactField::class)->orderBy('position')->orderBy('id');
+    }
+
+    /** The design of the email to the team; none means a plain email. */
+    public function notifyTemplate(): BelongsTo
+    {
+        return $this->belongsTo(EmailTemplate::class, 'notify_template_id');
+    }
+
+    /** The design of the automatic reply; none means a plain email. */
+    public function autoreplyTemplate(): BelongsTo
+    {
+        return $this->belongsTo(EmailTemplate::class, 'autoreply_template_id');
     }
 
     public function messages(): HasMany
@@ -112,8 +126,24 @@ class ContactForm extends Model
      */
     public function render(?string $template, ContactMessage $message): string
     {
+        $values = $this->tagValues($message);
+
+        $text = preg_replace_callback('~\[([a-z0-9_-]+)\]~i', fn (array $tag) => $values[strtolower($tag[1])] ?? $tag[0], (string) $template);
+
+        // An empty tag can leave "from  (" or a dangling dash behind.
+        return trim(preg_replace(['~[ \t]{2,}~', '~[ \t]+([,.:)])~', '~\(\s*\)~'], [' ', '$1', ''], $text));
+    }
+
+    /**
+     * What each tag stands for in an email about this message, as plain text.
+     *
+     * @return array<string, string>
+     */
+    public function tagValues(ContactMessage $message): array
+    {
         $answers = collect($message->fields);
-        $values = [
+
+        return [
             'all-fields' => $answers->map(fn (array $field) => $field['label'].":\n".($field['value'] !== '' ? $field['value'] : '(left blank)'))->implode("\n\n"),
             'form-name' => $this->name,
             'site-name' => config('app.name'),
@@ -122,11 +152,29 @@ class ContactForm extends Model
             ...$this->fields->mapWithKeys(fn (ContactField $field) => [$field->key => ''])->all(),
             ...$answers->mapWithKeys(fn (array $field) => [$field['key'] => (string) $field['value']])->all(),
         ];
+    }
 
-        $text = preg_replace_callback('~\[([a-z0-9_-]+)\]~i', fn (array $tag) => $values[strtolower($tag[1])] ?? $tag[0], (string) $template);
+    /**
+     * The email to the team ("notify") or the automatic reply ("autoreply") about a message, in the
+     * template chosen for it, or null when that email is plain.
+     *
+     * @param  list<string>  $footnote
+     * @return array{html: string, text: string}|null
+     */
+    public function designedEmail(string $which, ContactMessage $message, array $footnote = [], ?EmailTemplate $template = null): ?array
+    {
+        $template ??= $which === 'notify' ? $this->notifyTemplate : $this->autoreplyTemplate;
+        if (! $template) {
+            return null;
+        }
 
-        // An empty tag can leave "from  (" or a dangling dash behind.
-        return trim(preg_replace(['~[ \t]{2,}~', '~[ \t]+([,.:)])~', '~\(\s*\)~'], [' ', '$1', ''], $text));
+        return EmailDesign::render(
+            $template,
+            $this->tagValues($message),
+            collect($message->fields)->map(fn (array $field) => ['label' => $field['label'], 'value' => (string) $field['value']])->all(),
+            $this->render($which === 'notify' ? $this->notify_body : $this->autoreply_body, $message),
+            $footnote,
+        );
     }
 
     /**

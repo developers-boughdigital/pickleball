@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\ComingSoonController;
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\ArticleCategory;
@@ -10,16 +11,17 @@ use App\Models\Setting;
 use App\Support\Articles\Ai;
 use App\Support\Articles\Shortcodes;
 use App\Support\Articles\Studio;
-use Illuminate\Support\Facades\Artisan;
-use Illuminate\Http\JsonResponse;
-use Illuminate\Validation\Rule;
 use DateTimeZone;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use RuntimeException;
 
 class SettingController extends Controller
 {
@@ -48,7 +50,7 @@ class SettingController extends Controller
         $request->mergeIfMissing(['articles_section' => Studio::section(), 'articles_folder' => Studio::folder()]);
         $request->merge(collect($request->only(['studio_path', 'articles_section', 'articles_folder']))->map(fn ($value) => Str::lower(trim((string) $value, '/ ')))->all());
         // Reserved paths and "Coming soon" pages are off limits.
-        $taken = [...Studio::RESERVED, ...array_keys(\App\Http\Controllers\ComingSoonController::PAGES)];
+        $taken = [...Studio::RESERVED, ...array_keys(ComingSoonController::PAGES)];
         $address = ['string', 'max:30', 'regex:'.Studio::PATH_PATTERN];
 
         $data = $request->validate([
@@ -140,10 +142,20 @@ class SettingController extends Controller
             // No SVG: it can carry scripts and is served from our own domain.
             'logo' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:1024'],
             'remove_logo' => ['boolean'],
+            'logo_text' => ['nullable', 'string', 'max:60'],
+            // A .ico is kept as it is; a picture is made into a 256px square PNG.
+            'favicon' => ['nullable', 'file', 'mimes:png,jpg,jpeg,webp,ico', 'max:1024'],
+            'remove_favicon' => ['boolean'],
+        ], [
+            'favicon.mimes' => 'The icon must be a PNG, JPG, WebP or ICO file.',
         ]);
 
         $before = $this->current();
-        $values = collect($data)->except('logo', 'remove_logo', 'remove_keys')->all();
+        $values = collect($data)->except('logo', 'remove_logo', 'remove_keys', 'favicon', 'remove_favicon')->all();
+        // Only the brand form sends the words (empty means none); other saves leave them alone.
+        if ($request->has('logo_text')) {
+            $values['logo_text'] = filled($data['logo_text'] ?? null) ? trim($data['logo_text']) : null;
+        }
 
         // Leave AI settings alone when the form didn't include that section.
         if (! $request->has('ai_provider')) {
@@ -174,6 +186,17 @@ class SettingController extends Controller
         } elseif ($request->boolean('remove_logo')) {
             $this->deleteLogo($before['logo']);
             $values['logo'] = null;
+        }
+
+        if ($request->hasFile('favicon')) {
+            try {
+                $values['favicon'] = $this->storeFavicon($request->file('favicon'), $before['favicon']);
+            } catch (RuntimeException $error) {
+                return back()->withInput()->withErrors(['favicon' => $error->getMessage()]);
+            }
+        } elseif ($request->boolean('remove_favicon')) {
+            $this->deleteLogo($before['favicon']);
+            $values['favicon'] = null;
         }
 
         Setting::put($values);
@@ -230,10 +253,47 @@ class SettingController extends Controller
         return "uploads/{$name}";
     }
 
+    /**
+     * Browsers show the tab icon at 16 to 32px and phones at up to 180px, so a picture becomes a
+     * 256px square PNG, centred on a clear background. A .ico already holds its own sizes.
+     */
+    private function storeFavicon(UploadedFile $file, ?string $old): string
+    {
+        $extension = strtolower($file->getClientOriginalExtension());
+        if ($extension === 'ico') {
+            $name = 'favicon-'.Str::random(10).'.ico';
+            $file->move(public_path('uploads'), $name);
+        } else {
+            $image = @imagecreatefromstring((string) file_get_contents($file->getRealPath()));
+            if (! $image) {
+                throw new RuntimeException('That file couldn’t be read as a picture.');
+            }
+            [$width, $height] = [imagesx($image), imagesy($image)];
+            $scale = 256 / max($width, $height);
+            [$w, $h] = [max(1, (int) round($width * $scale)), max(1, (int) round($height * $scale))];
+
+            $icon = imagecreatetruecolor(256, 256);
+            imagealphablending($icon, false);
+            imagesavealpha($icon, true);
+            imagefill($icon, 0, 0, imagecolorallocatealpha($icon, 0, 0, 0, 127));
+            imagealphablending($icon, true);
+            imagecopyresampled($icon, $image, intdiv(256 - $w, 2), intdiv(256 - $h, 2), 0, 0, $w, $h, $width, $height);
+
+            $name = 'favicon-'.Str::random(10).'.png';
+            File::ensureDirectoryExists(public_path('uploads'));
+            imagepng($icon, public_path('uploads/'.$name), 9);
+            imagedestroy($image);
+            imagedestroy($icon);
+        }
+        $this->deleteLogo($old);
+
+        return "uploads/{$name}";
+    }
+
     private function deleteLogo(?string $path): void
     {
-        // Only ever delete our own uploads.
-        if ($path && Str::startsWith($path, 'uploads/logo-')) {
+        // Only ever delete our own uploads: logos and tab icons.
+        if ($path && (Str::startsWith($path, 'uploads/logo-') || Str::startsWith($path, 'uploads/favicon-'))) {
             File::delete(public_path($path));
         }
     }

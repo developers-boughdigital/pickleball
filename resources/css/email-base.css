@@ -1,0 +1,58 @@
+/*
+ * The base look of every designed email (Contact > Email templates).
+ * The email builder shows it in its canvas, and App\Support\Email\EmailDesign puts it into
+ * each email it sends: the plain rules are copied onto the elements as style="" (email apps
+ * drop most stylesheets), and the @media rules stay in a <style> tag for phones.
+ *
+ * Keep to what email apps understand: no flex, grid, shadows or custom properties.
+ * Classes, not ids, in @media rules: Gmail ignores ids there.
+ */
+.em-page { background-color: #e6eefb; padding: 24px 12px; font-family: Arial, Helvetica, sans-serif; color: #0f1b2d; }
+.em-sheet { max-width: 600px; margin: 0 auto; background-color: #ffffff; border-radius: 12px; overflow: hidden; }
+
+.em-section { width: 100%; border-collapse: collapse; border-spacing: 0; }
+.em-col { vertical-align: top; padding: 16px 32px; font-family: Arial, Helvetica, sans-serif; font-size: 16px; line-height: 24px; color: #0f1b2d; }
+/* Two or more columns: a smaller gap between them, the same 32px from the edges. */
+.em-split { border-collapse: separate; padding: 0 20px; }
+.em-col-split { padding: 16px 12px; }
+
+.em-title { margin: 0 0 12px; font-family: Arial, Helvetica, sans-serif; font-size: 28px; line-height: 34px; font-weight: 700; color: #0f1b2d; }
+.em-subtitle { margin: 0 0 8px; font-family: Arial, Helvetica, sans-serif; font-size: 20px; line-height: 26px; font-weight: 700; color: #0f1b2d; }
+.em-text { margin: 0 0 16px; font-family: Arial, Helvetica, sans-serif; font-size: 16px; line-height: 24px; color: #0f1b2d; }
+.em-small { margin: 0 0 8px; font-family: Arial, Helvetica, sans-serif; font-size: 13px; line-height: 20px; color: #5b6675; }
+.em-text a, .em-small a { color: #1f4fa3; }
+
+.em-actions { margin: 8px 0 16px; text-align: left; }
+.em-button { display: inline-block; padding: 12px 24px; border-radius: 8px; background-color: #1f4fa3; color: #ffffff; font-family: Arial, Helvetica, sans-serif; font-size: 16px; line-height: 20px; font-weight: 700; text-decoration: none; }
+
+/* A bright call to action: ball yellow on navy text, the site's main button. */
+.em-button-gold { background-color: #ffc93c; color: #0f1b2d; }
+.em-button-light { background-color: #ffffff; color: #1f4fa3; }
+
+/* The site's logo (swapped for the one in Settings when there is one), and a small coloured label. */
+.em-logo { display: block; width: 64px; max-width: 100%; height: auto; border: 0; }
+.em-label { display: inline-block; padding: 5px 12px; border-radius: 999px; background-color: #5dc293; color: #0f1b2d; font-family: Arial, Helvetica, sans-serif; font-size: 12px; line-height: 14px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
+
+/* A numbered circle for steps, and a tinted box that stands out from the page. */
+.em-step { width: 36px; height: 36px; margin: 0 0 10px; border-radius: 18px; background-color: #1f4fa3; color: #ffffff; font-family: Arial, Helvetica, sans-serif; font-size: 18px; line-height: 36px; font-weight: 700; text-align: center; }
+.em-card { margin: 0 0 16px; padding: 16px 20px; border-radius: 10px; background-color: #f5f8fc; border-left: 4px solid #5dc293; }
+
+.em-img { display: block; width: 100%; max-width: 100%; height: auto; border: 0; }
+.em-divider { height: 1px; margin: 16px 0; border-top: 1px solid #e3e7ec; font-size: 1px; line-height: 1px; }
+.em-space { height: 24px; font-size: 1px; line-height: 1px; }
+
+.em-answers { margin: 0 0 16px; }
+.em-answers-table { width: 100%; border-collapse: collapse; }
+.em-answer-q { padding: 12px 0 2px; font-family: Arial, Helvetica, sans-serif; font-size: 13px; line-height: 18px; font-weight: 700; color: #5b6675; }
+.em-answer-a { padding: 0 0 12px; border-bottom: 1px solid #e3e7ec; font-family: Arial, Helvetica, sans-serif; font-size: 16px; line-height: 24px; color: #0f1b2d; }
+
+.em-footnote { max-width: 600px; margin: 0 auto; padding: 16px 12px 0; font-family: Arial, Helvetica, sans-serif; font-size: 12px; line-height: 18px; color: #5b6675; text-align: center; }
+.em-footnote a { color: #5b6675; }
+
+/* Phones: no grey frame, and columns one under another unless set to stay side by side. */
+@media (max-width: 480px) {
+    .em-page { padding: 0 !important; }
+    .em-sheet { border-radius: 0 !important; }
+    .em-stack .em-col { display: block !important; width: 100% !important; box-sizing: border-box !important; }
+    .em-title { font-size: 24px !important; line-height: 30px !important; }
+}

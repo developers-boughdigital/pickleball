@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\ContactField;
 use App\Models\ContactForm;
+use App\Models\EmailTemplate;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -61,6 +62,7 @@ class ContactFormController extends Controller
         return view('admin.contact.form-edit', [
             'form' => $form,
             'usedOn' => $form->usedOn(),
+            'templates' => EmailTemplate::orderBy('name')->get(['id', 'name', 'html']),
         ]);
     }
 
@@ -89,6 +91,8 @@ class ContactFormController extends Controller
             'recipients.*' => ['email', 'max:255'],
             'notify_subject' => ['required', 'string', 'max:200'],
             'notify_body' => ['required', 'string', 'max:10000'],
+            'notify_template_id' => ['nullable', Rule::exists('email_templates', 'id')],
+            'autoreply_template_id' => ['nullable', Rule::exists('email_templates', 'id')],
             'autoreply' => ['nullable', 'boolean'],
             'autoreply_subject' => ['nullable', 'required_if_accepted:autoreply', 'string', 'max:200'],
             'autoreply_body' => ['nullable', 'required_if_accepted:autoreply', 'string', 'max:10000'],
@@ -100,6 +104,8 @@ class ContactFormController extends Controller
 
         $form->update([
             ...collect($data)->only(['notify_subject', 'notify_body', 'autoreply_subject', 'autoreply_body'])->all(),
+            'notify_template_id' => $data['notify_template_id'] ?? null,
+            'autoreply_template_id' => $data['autoreply_template_id'] ?? null,
             'recipients' => implode(', ', $data['recipients']) ?: null,
             'autoreply' => $request->boolean('autoreply'),
         ]);

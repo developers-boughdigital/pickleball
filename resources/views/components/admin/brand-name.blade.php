@@ -1,8 +1,8 @@
-{{-- Last part of the name in gold ("PickleBall" is Pickle + Ball). A single plain word stays white. --}}
+{{-- Last part of the name in gold ("PickleBall" is Pickle + Ball). A single plain word stays white. Uses the words after the logo from Settings. --}}
 @props(['accent' => 'text-ball'])
 
 @php
-    $name = config('app.name');
+    $name = \App\Support\Brand::text();
     preg_match('/^(.*\S)(\s+\S+|[A-Z][^A-Z\s]*)$/u', $name, $parts);
 @endphp
 

@@ -123,8 +123,8 @@ function blockSearch(editor) {
 }
 
 /** Clicking something on the page opens the tab you'd want for it, the way WordPress builders do. */
-function openTheRightTab(editor) {
-    const settingsFirst = ['link', 'image', 'feature', 'video', 'map', 'columns', 'column'];
+function openTheRightTab(editor, more = []) {
+    const settingsFirst = ['link', 'image', 'feature', 'video', 'map', 'columns', 'column', ...more];
     editor.on('component:selected', (component) => {
         // Live parts have nothing to design or set: their toolbar has "Edit this part" instead.
         if (!component || ['wrapper', 'live-block'].includes(component.get('type'))) return;
@@ -154,10 +154,11 @@ export function friendlierTraits(editor) {
     });
 }
 
-export function setUpPanel(editor) {
+/** settingsFirst: more component types that open on the Settings tab (the email builder's own). */
+export function setUpPanel(editor, { settingsFirst = [] } = {}) {
     labelButtons(editor);
     blockSearch(editor);
-    openTheRightTab(editor);
+    openTheRightTab(editor, settingsFirst);
     showRealValues(editor);
 }
 

@@ -19,6 +19,17 @@
       "__commonjsHelpers-CqkleIqs.js"
     ]
   },
+  "_panel-Aek6EiyV.css": {
+    "file": "assets/panel-Aek6EiyV.css",
+    "src": "_panel-Aek6EiyV.css"
+  },
+  "_panel-BxaoueQN.js": {
+    "file": "assets/panel-BxaoueQN.js",
+    "name": "panel",
+    "css": [
+      "assets/panel-Aek6EiyV.css"
+    ]
+  },
   "node_modules/leaflet.markercluster/dist/MarkerCluster.css": {
     "file": "assets/MarkerCluster-BKK0pH8C.css",
     "src": "node_modules/leaflet.markercluster/dist/MarkerCluster.css"
@@ -40,7 +51,7 @@
     "src": "node_modules/leaflet/dist/leaflet.css"
   },
   "resources/css/app.css": {
-    "file": "assets/app-DC2YpHg5.css",
+    "file": "assets/app-D7Dgeq7A.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "name": "app",
@@ -49,7 +60,7 @@
     ]
   },
   "resources/js/app.js": {
-    "file": "assets/app-qFDuWiuM.js",
+    "file": "assets/app-CfJGTLRF.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
@@ -65,16 +76,23 @@
     "src": "resources/js/editor.js",
     "isDynamicEntry": true
   },
+  "resources/js/email-builder.js": {
+    "file": "assets/email-builder-d_FZv63S.js",
+    "name": "email-builder",
+    "src": "resources/js/email-builder.js",
+    "isEntry": true,
+    "imports": [
+      "_panel-BxaoueQN.js"
+    ]
+  },
   "resources/js/page-builder.js": {
-    "file": "assets/page-builder-B-8I5S66.js",
+    "file": "assets/page-builder-BgCxiAzS.js",
     "name": "page-builder",
     "src": "resources/js/page-builder.js",
     "isEntry": true,
     "imports": [
+      "_panel-BxaoueQN.js",
       "__commonjsHelpers-CqkleIqs.js"
-    ],
-    "css": [
-      "assets/page-builder-sUXPo5yA.css"
     ]
   }
 }

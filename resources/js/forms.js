@@ -13,11 +13,64 @@ const slug = (value) =>
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/^-+|-+$/g, '');
 
-export const settingsForm = ({ name, logo }) => ({
+const escapeHtml = (text) => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+/** The typed words after the logo, a line each: the same rules as App\Support\Brand::lines(). */
+export function logoLines(typed) {
+    const words = typed.trim().split(/\s+/).filter(Boolean);
+    const last = words.pop() ?? '';
+    const middle = words.pop() ?? '';
+
+    return { small: words.join(' '), middle, last };
+}
+
+// The site's own mark (resources/views/components/site/logo.blade.php), for the preview.
+const mark = (line) => `<svg viewBox="0 0 64 40" style="width:52px;height:auto" aria-hidden="true"><path d="M8 34 Q 32 -2 56 34" fill="none" stroke="#5DC293" stroke-width="3" stroke-linecap="round" stroke-dasharray="0.5 6"/><circle cx="32" cy="12" r="6" fill="#FFC93C"/><line x1="4" y1="35" x2="60" y2="35" stroke="${line}" stroke-width="3.5" stroke-linecap="round"/><line x1="32" y1="24" x2="32" y2="35" stroke="${line}" stroke-width="3.5" stroke-linecap="round"/></svg>`;
+
+export const settingsForm = ({ name, logo, logoText = '', favicon = '', customFavicon = false, defaultFavicon = '' }) => ({
     dirty: false,
     name: name ?? '',
     logo, // current logo URL, or null for the built-in mark
     removeLogo: false,
+    logoText: logoText ?? '',
+    favicon,
+    customFavicon,
+    removeFavicon: false,
+
+    /** The logo and its words as the site's header (or, dark, its footer) shows them. */
+    brandHtml(dark) {
+        const only = !this.logoText.trim();
+        const picture = this.logo
+            ? `<img src="${escapeHtml(this.logo)}" alt="" class="${only ? 'h-11 w-auto max-w-[220px]' : 'size-10'} rounded-xl object-contain">`
+            : mark(dark ? '#FFFFFF' : '#0F1B2D');
+        if (only) return `<span class="flex items-center">${picture}</span>`;
+
+        const { small, middle, last } = logoLines(this.logoText);
+        const words = [
+            small && `<span class="text-[13px] leading-[13px] ${dark ? 'text-[#9fb3d1]' : 'text-muted'}">${escapeHtml(small)}</span>`,
+            middle && `<span class="${dark ? 'text-ball' : 'text-court'}">${escapeHtml(middle)}</span>`,
+            `<span class="${dark ? 'text-white' : 'text-navy'}">${escapeHtml(last)}</span>`,
+        ].filter(Boolean).join('');
+
+        return `<span class="flex items-center gap-2.5">${picture}<span class="grid font-display text-[17px] leading-[15px] font-bold">${words}</span></span>`;
+    },
+
+    pickFavicon(event) {
+        const [file] = event.target.files;
+        if (!file) return;
+
+        this.favicon = URL.createObjectURL(file);
+        this.customFavicon = true;
+        this.removeFavicon = false;
+    },
+
+    clearFavicon() {
+        this.favicon = defaultFavicon;
+        this.customFavicon = false;
+        this.removeFavicon = true;
+        this.$refs.favicon.value = '';
+        this.dirty = true;
+    },
     showSecret: false,
     copied: false,
 

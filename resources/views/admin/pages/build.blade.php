@@ -32,6 +32,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Build: {{ $name }} · {{ config('app.name') }}</title>
+    <x-favicon />
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="{{ $fonts }}" rel="stylesheet">
     @vite(['resources/css/app.css', 'resources/js/page-builder.js'])

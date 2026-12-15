@@ -169,6 +169,7 @@
                             <input id="notify_subject" name="notify_subject" value="{{ $old('emails', 'notify_subject', $form->notify_subject) }}" required maxlength="200" @focus="target = $el" class="field w-full">
                             @if ($emails->has('notify_subject')) <p class="mt-1 text-xs font-bold text-[#b42318]">{{ $emails->first('notify_subject') }}</p> @endif
                         </div>
+                        @include('admin.contact.design-picker', ['name' => 'notify_template_id', 'current' => $old('emails', 'notify_template_id', $form->notify_template_id)])
                         <div>
                             <label for="notify_body" class="mb-1 block text-sm font-bold text-navy">Email text</label>
                             <textarea id="notify_body" name="notify_body" rows="8" required x-ref="notifyBody" @focus="target = $el" class="field w-full font-mono text-sm">{{ $old('emails', 'notify_body', $form->notify_body) }}</textarea>
@@ -192,6 +193,7 @@
                                 <input id="autoreply_subject" name="autoreply_subject" value="{{ $old('emails', 'autoreply_subject', $form->autoreply_subject) }}" maxlength="200" @focus="target = $el" class="field w-full">
                                 @if ($emails->has('autoreply_subject')) <p class="mt-1 text-xs font-bold text-[#b42318]">{{ $emails->first('autoreply_subject') }}</p> @endif
                             </div>
+                            @include('admin.contact.design-picker', ['name' => 'autoreply_template_id', 'current' => $old('emails', 'autoreply_template_id', $form->autoreply_template_id)])
                             <div>
                                 <label for="autoreply_body" class="mb-1 block text-sm font-bold text-navy">Email text</label>
                                 <textarea id="autoreply_body" name="autoreply_body" rows="9" @focus="target = $el" class="field w-full font-mono text-sm">{{ $old('emails', 'autoreply_body', $form->autoreply_body) }}</textarea>

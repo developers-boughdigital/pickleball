@@ -22,6 +22,9 @@ class Setting extends Model
         'app_url' => 'app.url',
         'timezone' => 'app.timezone',
         'logo' => 'app.logo',
+        // The words after the logo (blank: the logo alone) and the browser-tab icon.
+        'logo_text' => 'app.logo_text',
+        'favicon' => 'app.favicon',
         'google_client_id' => 'services.google.client_id',
         'google_client_secret' => 'services.google.client_secret',
         'google_redirect' => 'services.google.redirect',

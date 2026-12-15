@@ -61,6 +61,7 @@
             'children' => [
                 ['label' => 'Messages', 'route' => 'admin.contact', 'active' => ['admin.contact', 'admin.contact.show']],
                 ['label' => 'Forms', 'route' => 'admin.contact.forms', 'active' => ['admin.contact.forms*']],
+                ['label' => 'Email templates', 'route' => 'admin.contact.templates', 'active' => ['admin.contact.templates*']],
                 ['label' => 'Email provider', 'route' => 'admin.contact.email', 'active' => ['admin.contact.email']],
             ]],
         ['label' => 'Gear', 'short' => 'Gear', 'icon' => 'target', 'rail' => 'target', 'route' => 'admin.gear.paddles', 'active' => ['admin.gear.*'], 'can' => 'gear.view',

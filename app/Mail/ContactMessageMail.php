@@ -12,6 +12,7 @@ use Illuminate\Mail\Mailables\Envelope;
 /**
  * A form message, to the team. The subject and text are the form's own (Contact > Forms,
  * Emails tab), with its tags filled in; the footer saying how to reply is always added.
+ * When the form has a template for it (Contact > Email templates), it's sent in that design.
  */
 class ContactMessageMail extends Mailable
 {
@@ -42,21 +43,30 @@ class ContactMessageMail extends Mailable
     {
         $contact = $this->contact;
         $form = static::formFor($contact);
-        $sent = 'Sent '.$contact->created_at->timezone(config('app.timezone'))->format('j M Y, g:ia')
-            .($contact->user ? ' by '.$contact->user->name.' (signed in)' : '')
-            .($contact->page ? " from {$contact->page}" : '').'.';
+        $footer = static::footer($contact);
+
+        if ($design = $form->designedEmail('notify', $contact, $footer)) {
+            return new Content(htmlString: $design['html'], text: 'emails.form-text', with: ['body' => $design['text'], 'footer' => []]);
+        }
 
         return new Content(
             html: 'emails.form-html',
             text: 'emails.form-text',
-            with: [
-                'body' => $form->render($form->notify_body, $contact),
-                'footer' => array_filter([
-                    $sent,
-                    $contact->email ? 'Reply to this email to answer '.($contact->name ?: $contact->email).'.' : null,
-                    'All messages: '.route('admin.contact'),
-                ]),
-            ],
+            with: ['body' => $form->render($form->notify_body, $contact), 'footer' => $footer],
         );
+    }
+
+    /** @return list<string> when and where it was sent, how to answer, and where every message is */
+    public static function footer(ContactMessage $contact): array
+    {
+        $sent = 'Sent '.$contact->created_at->timezone(config('app.timezone'))->format('j M Y, g:ia')
+            .($contact->user ? ' by '.$contact->user->name.' (signed in)' : '')
+            .($contact->page ? " from {$contact->page}" : '').'.';
+
+        return array_values(array_filter([
+            $sent,
+            $contact->email ? 'Reply to this email to answer '.($contact->name ?: $contact->email).'.' : null,
+            'All messages: '.route('admin.contact'),
+        ]));
     }
 }

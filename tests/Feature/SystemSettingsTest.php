@@ -36,7 +36,7 @@ class SystemSettingsTest extends TestCase
     protected function tearDown(): void
     {
         // Logos uploaded by these tests land in the real public folder.
-        foreach (File::glob(public_path('uploads/logo-*')) as $file) {
+        foreach ([...File::glob(public_path('uploads/logo-*')), ...File::glob(public_path('uploads/favicon-*'))] as $file) {
             if (filemtime($file) >= $this->startedAt) {
                 File::delete($file);
             }
@@ -177,6 +177,55 @@ class SystemSettingsTest extends TestCase
         $this->assertFileDoesNotExist(public_path($logo));
         $this->assertNull(config('app.logo'));
         $this->get('/dashboard')->assertDontSee(asset($logo));
+    }
+
+    public function test_the_words_after_the_logo_can_be_changed_or_left_out(): void
+    {
+        $this->signInAs(Role::SUPER_ADMIN);
+
+        // Typed words stay as typed, a line each, the last darkest and the one before it in colour.
+        $this->put('/admin/settings', [...$this->valid, 'logo_text' => 'The Dink Circle'])->assertSessionHasNoErrors();
+        $this->get('/')->assertOk()
+            ->assertSee('aria-label="The Dink Circle, home"', false)
+            ->assertSeeInOrder(['text-muted">The</span>', 'text-court">Dink</span>', 'text-navy">Circle</span>'], false);
+
+        // Left empty, the logo stands alone: no words, not even the app name.
+        $this->put('/admin/settings', [...$this->valid, 'logo_text' => '']);
+        $this->assertNull(config('app.logo_text'));
+        $this->get('/')
+            ->assertDontSee('text-navy">club</span>', false)
+            ->assertDontSee('text-navy">Circle</span>', false)
+            ->assertSee('aria-label="Riverside Club, home"', false);
+
+        // An uploaded logo on its own shows a little wider.
+        $this->put('/admin/settings', [...$this->valid, 'logo_text' => '', 'logo' => UploadedFile::fake()->image('wide.png', 400, 100)]);
+        $this->get('/')->assertSee('h-11 w-auto', false);
+
+        // A save from another part of the page leaves the words alone.
+        $this->put('/admin/settings', [...$this->valid, 'logo_text' => 'Pickle Ball']);
+        $this->put('/admin/settings', $this->valid);
+        $this->assertSame('Pickle Ball', config('app.logo_text'));
+    }
+
+    public function test_the_browser_tab_icon_can_be_uploaded_and_removed(): void
+    {
+        $this->signInAs(Role::SUPER_ADMIN);
+        $this->get('/')->assertSee('<link rel="icon" href="'.asset('images/favicon.png').'" type="image/png"', false);
+
+        // A picture becomes a 256px square PNG, whatever its shape.
+        $this->put('/admin/settings', [...$this->valid, 'favicon' => UploadedFile::fake()->image('icon.jpg', 300, 120)])->assertSessionHasNoErrors();
+        $icon = Setting::find('favicon')->value;
+        $this->assertStringEndsWith('.png', $icon);
+        $this->assertSame([256, 256], array_slice(getimagesize(public_path($icon)), 0, 2));
+        $this->get('/')->assertSee('<link rel="icon" href="'.asset($icon).'" type="image/png"', false);
+        $this->get('/admin/settings')->assertSee(asset($icon));
+
+        $this->put('/admin/settings', [...$this->valid, 'remove_favicon' => 1]);
+        $this->assertFileDoesNotExist(public_path($icon));
+        $this->get('/')->assertSee('<link rel="icon" href="'.asset('images/favicon.png').'" type="image/png"', false);
+
+        $this->put('/admin/settings', [...$this->valid, 'favicon' => UploadedFile::fake()->create('icon.svg', 4, 'image/svg+xml')])
+            ->assertSessionHasErrors(['favicon' => 'The icon must be a PNG, JPG, WebP or ICO file.']);
     }
 
     public function test_svg_and_large_logos_are_rejected(): void

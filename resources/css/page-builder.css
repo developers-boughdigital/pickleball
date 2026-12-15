@@ -165,3 +165,13 @@
     font: 700 13px/1 'Atkinson Hyperlegible', sans-serif; cursor: pointer;
 }
 .gjs-trt-trait .gjs-btn-prim:hover { background: #e6eefb; }
+
+/* Email builder: the "Insert a tag" list in the text toolbar, and the tag list under the blocks. */
+.gjs-rte-action .pb-rte-tags { max-width: 150px; height: 26px; margin: 0 4px; padding: 0 4px; border: 1px solid #c9d5e8; border-radius: 6px; background: #fff; color: #0f1b2d; font: 13px/1 sans-serif; }
+.pb-tag-list { padding: 12px; border-top: 1px solid #e3e7ec; }
+.pb-tag-list-title { margin: 0 0 4px; font: 700 13px/1.3 sans-serif; color: #0f1b2d; }
+.pb-tag-list ul { margin: 8px 0 0; padding: 0; list-style: none; }
+.pb-tag-list li { display: flex; align-items: baseline; gap: 8px; margin-bottom: 6px; font: 12px/1.3 sans-serif; color: #4a5872; }
+.pb-tag-list li span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pb-tag-list button { flex-shrink: 0; padding: 2px 6px; border: 1px solid #c9d5e8; border-radius: 6px; background: #f5f8fc; color: #0f1b2d; font: 12px/1.3 ui-monospace, monospace; cursor: pointer; }
+.pb-tag-list button:hover { background: #e6eefb; }

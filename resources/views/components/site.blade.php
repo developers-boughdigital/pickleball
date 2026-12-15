@@ -33,6 +33,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $seo->fullTitle }}</title>
+    <x-favicon />
     <meta name="description" content="{{ $seo->description }}">
     <link rel="canonical" href="{{ $seo->canonical }}">
     {{-- The whole site stays out of search until SEARCH_INDEXING is turned on (config/app.php). --}}

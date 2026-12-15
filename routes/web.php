@@ -14,6 +14,7 @@ use App\Http\Controllers\Admin\ContactController as AdminContactController;
 use App\Http\Controllers\Admin\ContactFormController;
 use App\Http\Controllers\Admin\DatabaseController;
 use App\Http\Controllers\Admin\EditorialCalendarController;
+use App\Http\Controllers\Admin\EmailTemplateController;
 use App\Http\Controllers\Admin\FaqController;
 use App\Http\Controllers\Admin\GearBrandController;
 use App\Http\Controllers\Admin\GearInboxController;
@@ -391,6 +392,20 @@ Route::middleware('auth')->group(function () {
             });
             Route::delete('forms/{form}', 'destroy')->middleware('permission:contact.delete')->name('.forms.destroy');
             Route::delete('fields/{field}', 'destroyField')->middleware('permission:contact.delete')->name('.fields.destroy');
+        });
+        // Contact > Email templates: email designs made with drag and drop.
+        Route::controller(EmailTemplateController::class)->prefix('contact/templates')->name('contact.templates')->group(function () {
+            Route::get('/', 'index')->middleware('permission:contact.view');
+            Route::get('{template}/build', 'build')->middleware('permission:contact.view')->name('.build');
+            Route::get('{template}/preview', 'preview')->middleware('permission:contact.view')->name('.preview');
+            Route::middleware('permission:contact.update')->group(function () {
+                Route::post('/', 'store')->name('.store');
+                Route::post('images', 'uploadImage')->name('.images');
+                Route::put('{template}/build', 'save')->name('.save');
+                Route::post('{template}/copy', 'copy')->name('.copy');
+                Route::post('{template}/send', 'send')->middleware('throttle:10,1')->name('.send');
+            });
+            Route::delete('{template}', 'destroy')->middleware('permission:contact.delete')->name('.destroy');
         });
 
         Route::get('settings', [SettingController::class, 'edit'])->middleware('permission:settings.view')->name('settings');

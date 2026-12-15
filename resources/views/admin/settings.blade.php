@@ -14,7 +14,14 @@
         action="{{ route('admin.settings.update') }}"
         enctype="multipart/form-data"
         data-reload
-        x-data="settingsForm(@js(['name' => old('app_name', $settings['app_name']), 'logo' => $logoUrl]))"
+        x-data="settingsForm(@js([
+            'name' => old('app_name', $settings['app_name']),
+            'logo' => $logoUrl,
+            'logoText' => old('logo_text', $settings['logo_text']),
+            'favicon' => \App\Support\Brand::favicon(),
+            'customFavicon' => (bool) $settings['favicon'],
+            'defaultFavicon' => asset('images/favicon.png'),
+        ]))"
         @input="dirty = true"
         @change="dirty = true"
         class="space-y-3"
@@ -35,33 +42,92 @@
         </x-admin.form-heading>
 
         <fieldset @disabled(! $canEdit) class="space-y-3">
+            {{-- Logo, the words after it, and the browser-tab icon, shown as visitors see them. --}}
+            <section class="card p-3 sm:p-4">
+                <h2 class="font-display text-lg leading-6 font-bold">Logo, name and icon</h2>
+                <p class="mb-4 text-sm text-muted">What sits at the top left of every page, in the footer, and on the browser tab.</p>
+
+                <div class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+                    <div class="space-y-4">
+                        {{-- Logo --}}
+                        <div class="flex flex-wrap items-center gap-3">
+                            <div class="grid size-16 shrink-0 place-items-center overflow-hidden rounded-xl bg-surface p-2 ring-1 ring-line">
+                                <img x-show="logo" :src="logo" alt="Logo" class="max-h-full max-w-full object-contain" @if (! $logoUrl) x-cloak @endif src="{{ $logoUrl }}">
+                                <x-admin.brand-mark x-show="! logo" class="size-11" :custom="false" />
+                            </div>
+                            <div class="min-w-0">
+                                <p class="text-sm font-medium">Logo</p>
+                                <p class="text-xs text-muted">PNG, JPG or WebP, up to 1 MB. Square works best; a wide one works best with no text after it.</p>
+                                <div class="mt-2 flex items-center gap-2">
+                                    <label class="btn-outline h-7 cursor-pointer px-2.5 text-xs has-disabled:cursor-not-allowed has-disabled:opacity-50">
+                                        <x-icon name="upload" class="size-3.5" />
+                                        Upload
+                                        <input type="file" name="logo" x-ref="logo" accept="image/png,image/jpeg,image/webp" class="sr-only" @change="pickLogo">
+                                    </label>
+                                    <button type="button" x-show="logo" @click="clearLogo" class="h-7 px-2 text-xs font-medium text-red-600 hover:text-red-800 disabled:hidden" @if (! $logoUrl) x-cloak @endif>
+                                        Use default
+                                    </button>
+                                </div>
+                                @error('logo') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                            </div>
+                        </div>
+
+                        {{-- Words after the logo --}}
+                        <div>
+                            <x-admin.input name="logo_text" label="Text after the logo" icon="pencil" :value="old('logo_text', $settings['logo_text'])" x-model="logoText" maxlength="60" placeholder="No text, just the logo" hint="Each word goes on its own line: the last one dark, the one before it in colour. Leave it empty to show the logo on its own." />
+                        </div>
+
+                        {{-- Favicon --}}
+                        <div class="flex flex-wrap items-center gap-3 border-t border-line pt-4">
+                            <input type="hidden" name="remove_favicon" :value="removeFavicon ? 1 : 0" value="0">
+                            <div class="grid size-16 shrink-0 place-items-center rounded-xl bg-surface ring-1 ring-line">
+                                <img :src="favicon" src="{{ \App\Support\Brand::favicon() }}" alt="Browser tab icon" class="size-8 object-contain">
+                            </div>
+                            <div class="min-w-0">
+                                <p class="text-sm font-medium">Browser tab icon (favicon)</p>
+                                <p class="text-xs text-muted">PNG, JPG, WebP or ICO, up to 1 MB. A simple square picture reads best at this size.</p>
+                                <div class="mt-2 flex items-center gap-2">
+                                    <label class="btn-outline h-7 cursor-pointer px-2.5 text-xs has-disabled:cursor-not-allowed has-disabled:opacity-50">
+                                        <x-icon name="upload" class="size-3.5" />
+                                        Upload
+                                        <input type="file" name="favicon" x-ref="favicon" accept="image/png,image/jpeg,image/webp,image/x-icon,.ico" class="sr-only" @change="pickFavicon">
+                                    </label>
+                                    <button type="button" x-show="customFavicon" @click="clearFavicon" class="h-7 px-2 text-xs font-medium text-red-600 hover:text-red-800 disabled:hidden" @if (! $settings['favicon']) x-cloak @endif>
+                                        Use default
+                                    </button>
+                                </div>
+                                @error('favicon') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                            </div>
+                        </div>
+                    </div>
+
+                    {{-- Preview: the site's header, its footer and a browser tab. --}}
+                    <div class="min-w-0 space-y-2" aria-label="Preview">
+                        <p class="text-xs font-bold tracking-wide text-muted uppercase">How it looks</p>
+                        <div class="overflow-hidden rounded-xl ring-1 ring-line">
+                            {{-- Browser tab --}}
+                            <div class="flex items-end gap-1 bg-[#dfe5ee] px-2 pt-2">
+                                <div class="flex max-w-60 min-w-0 items-center gap-2 rounded-t-lg bg-white px-3 py-1.5 text-xs">
+                                    <img :src="favicon" src="{{ \App\Support\Brand::favicon() }}" alt="" class="size-4 shrink-0 object-contain">
+                                    <span class="truncate" x-text="'Home · ' + (name || 'Your site')">Home · {{ $settings['app_name'] }}</span>
+                                </div>
+                            </div>
+                            {{-- Header --}}
+                            <div class="flex h-[72px] items-center border-b border-line bg-white px-4">
+                                <div x-html="brandHtml(false)"></div>
+                            </div>
+                            {{-- Footer --}}
+                            <div class="flex h-[84px] items-center bg-navy px-4">
+                                <div x-html="brandHtml(true)"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
             {{-- General --}}
             <section class="card p-3 sm:p-4">
                 <h2 class="mb-3 font-display text-lg leading-6 font-bold">General</h2>
-
-                <div class="mb-4 flex flex-wrap items-center gap-3">
-                    <div class="grid size-16 shrink-0 place-items-center overflow-hidden rounded-xl bg-ink-950 p-2">
-                        <img x-show="logo" :src="logo" alt="Logo" class="max-h-full max-w-full object-contain" @if (! $logoUrl) x-cloak @endif src="{{ $logoUrl }}">
-                        <x-admin.brand-mark x-show="! logo" class="size-11" :custom="false" />
-                    </div>
-
-                    <div class="min-w-0">
-                        <p class="text-sm font-medium">Logo</p>
-                        <p class="text-xs text-muted">PNG, JPG or WebP, up to 1 MB. Square works best.</p>
-
-                        <div class="mt-2 flex items-center gap-2">
-                            <label class="btn-outline h-7 cursor-pointer px-2.5 text-xs has-disabled:cursor-not-allowed has-disabled:opacity-50">
-                                <x-icon name="upload" class="size-3.5" />
-                                Upload
-                                <input type="file" name="logo" x-ref="logo" accept="image/png,image/jpeg,image/webp" class="sr-only" @change="pickLogo">
-                            </label>
-                            <button type="button" x-show="logo" @click="clearLogo" class="h-7 px-2 text-xs font-medium text-red-600 hover:text-red-800 disabled:hidden" @if (! $logoUrl) x-cloak @endif>
-                                Use default
-                            </button>
-                        </div>
-                        @error('logo') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
-                    </div>
-                </div>
 
                 <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                     <x-admin.input name="app_name" label="App name" icon="tag" :value="old('app_name', $settings['app_name'])" x-model="name" required maxlength="60" />
