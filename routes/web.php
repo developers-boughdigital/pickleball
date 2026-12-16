@@ -124,6 +124,8 @@ Route::get('sitemap.xml', [SitemapController::class, 'index'])->name('sitemap');
 Route::get('sitemaps/{type}.xml', [SitemapController::class, 'show'])->name('sitemap.type');
 Route::get('robots.txt', [SitemapController::class, 'robots'])->name('robots');
 
+// "Report a mistake" from the footer and the Contact page: a wrong detail on a venue, or a court we're missing.
+Route::get('report', [ListingReportController::class, 'create'])->name('reports.create');
 Route::post('reports', [ListingReportController::class, 'store'])->middleware('throttle:5,60')->name('reports.store');
 
 // The Learn hub and everything in it sit under one address, set in System Settings > Article studio

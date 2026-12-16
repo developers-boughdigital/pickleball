@@ -4,7 +4,7 @@
     $crumbs = [['Home', route('home')], [page_text('contact.title'), route('contact')]];
     $quick = [
         [route('clubs.home'), page_text('contact.quick_claim_title'), page_text('contact.quick_claim_text')],
-        [route('play').'#tell-us', page_text('contact.quick_mistake_title'), page_text('contact.quick_mistake_text')],
+        [route('reports.create'), page_text('contact.quick_mistake_title'), page_text('contact.quick_mistake_text')],
         [route('coaches.join'), page_text('contact.quick_coach_title'), page_text('contact.quick_coach_text')],
     ];
     $email = page_text('contact.org_email');

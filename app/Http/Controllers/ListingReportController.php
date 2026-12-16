@@ -7,10 +7,28 @@ use App\Models\Venue;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\View\View;
 
 /** "Tell us about a court" and "report incorrect details" from the public site. */
 class ListingReportController extends Controller
 {
+    /**
+     * The page of its own: pick what's wrong, then the venue or where the court is. A link from a
+     * venue can name it (?venue={slug}) and one from Find play can say a court is missing (?kind=new_court).
+     */
+    public function create(Request $request): View
+    {
+        $venues = Venue::query()->visible()->orderBy('name')->get(['name', 'slug', 'suburb', 'state'])
+            ->mapWithKeys(fn (Venue $venue) => [collect([$venue->name, trim($venue->suburb.' '.$venue->state)])->filter()->implode(', ') => $venue->slug]);
+        $picked = $venues->search((string) $request->query('venue'));
+
+        return view('report.create', [
+            'venues' => $venues,
+            'kind' => array_key_exists((string) $request->query('kind'), ListingReport::KINDS) ? $request->query('kind') : ($picked ? 'incorrect_details' : null),
+            'picked' => $picked ?: null,
+        ]);
+    }
+
     public function store(Request $request): RedirectResponse
     {
         // Bots fill every field; people never see this one.
@@ -21,6 +39,8 @@ class ListingReportController extends Controller
         $data = $request->validate([
             'kind' => ['required', Rule::in(array_keys(ListingReport::KINDS))],
             'venue' => ['nullable', 'string', 'exists:venues,slug'],
+            // Typed on the report page when the venue isn't in its list.
+            'venue_name' => ['nullable', 'string', 'max:150'],
             'state' => ['nullable', Rule::in(Venue::STATES)],
             'area' => ['nullable', 'string', 'max:150'],
             'name' => ['nullable', 'string', 'max:100'],
@@ -38,7 +58,7 @@ class ListingReportController extends Controller
             'reportable_type' => $venue ? $venue->getMorphClass() : null,
             'reportable_id' => $venue?->getKey(),
             'state' => $data['state'] ?? $venue?->state,
-            'area' => $data['area'] ?? null,
+            'area' => $data['area'] ?? ($venue ? null : ($data['venue_name'] ?? null)),
             'name' => $data['name'] ?? null,
             'email' => $data['email'] ?? null,
             'details' => $data['details'],

@@ -15,7 +15,7 @@ class Studio
     /** URL prefixes the site already uses. */
     public const RESERVED = [
         'admin', 'account', 'api', 'auth', 'build', 'calendar', 'claim', 'claims', 'contact', 'dashboard', 'explore', 'gear', 'install', 'login',
-        'logout', 'manage', 'play', 'register', 'reports', 'sitemaps', 'storage', 'up', 'uploads', 'vendor',
+        'logout', 'manage', 'play', 'register', 'report', 'reports', 'sitemaps', 'storage', 'up', 'uploads', 'vendor',
     ];
 
     public const PATH_PATTERN = '/^[a-z0-9]+(?:-[a-z0-9]+)*$/';
