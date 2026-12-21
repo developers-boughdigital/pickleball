@@ -29,6 +29,11 @@
                 <span class="font-bold text-navy" aria-current="page">{{ $club->name }}</span>
             </nav>
             <div class="mt-4 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+                <div class="flex items-start gap-4 sm:gap-5">
+                @if ($club->photoUrl())
+                    <img src="{{ $club->photoUrl() }}" alt="{{ $club->name }}" width="800" height="800"
+                         class="size-20 shrink-0 rounded-2xl border border-line object-cover sm:size-28">
+                @endif
                 <div>
                     <p class="font-bold text-gum-text">Pickleball club</p>
                     <h1 class="mt-1 font-display text-[40px] leading-[44px] font-bold sm:text-5xl sm:leading-[52px]">{{ $club->name }}</h1>
@@ -39,6 +44,7 @@
                         @if ($drafts && $club->status !== 'published') <span class="badge-muted">Draft</span> @endif
                     </p>
                     <x-site.area-trail :listing="$club" :query="$drafts ? ['drafts' => 1] : []" class="mt-2" />
+                </div>
                 </div>
                 <div class="flex flex-wrap gap-2">
                     @if ($next)

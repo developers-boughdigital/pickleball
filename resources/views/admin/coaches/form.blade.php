@@ -101,9 +101,16 @@
                 <div class="sm:col-span-2">
                     <x-admin.input name="website" label="Website" type="url" :value="$value('website')" maxlength="255" placeholder="https://" />
                 </div>
-                <div class="sm:col-span-2">
-                    <x-admin.input name="photo" label="Photo link (with permission)" :value="$value('photo')" maxlength="500" hint="Or upload one. An upload replaces the link." />
+                {{-- The link follows the picker, so saving the form keeps the picture just chosen. --}}
+                <div class="sm:col-span-2" @photo-changed.window="$el.querySelector('input').value = $event.detail.stored ?? ''">
+                    <x-admin.input name="photo" label="Photo link (with permission)" :value="$value('photo')" maxlength="500" :hint="$editing ? 'Or add one below. A new picture replaces the link.' : 'Or upload one. An upload replaces the link.'" />
                 </div>
+                @if ($editing)
+                    <div class="sm:col-span-2 xl:col-span-4">
+                        <x-photo-picker round :url="$coach->photoUrl()" :upload="route('admin.photos.update', ['coach', $coach->slug])" :remove="route('admin.photos.destroy', ['coach', $coach->slug])"
+                            label="Photo" hint="Their face, clear and friendly. You’ll crop it to a circle. Saved as soon as you choose it." />
+                    </div>
+                @else
                 <div class="sm:col-span-2">
                     <label for="photo_file" class="mb-1 block text-sm font-bold text-navy">Upload a photo</label>
                     <div class="flex items-center gap-3">
@@ -115,6 +122,7 @@
                     </div>
                     @error('photo_file') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
                 </div>
+                @endif
             </div>
         </section>
 

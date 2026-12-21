@@ -6,7 +6,6 @@ use App\Models\Coach;
 use App\Models\Role;
 use App\Models\User;
 use App\Models\Venue;
-use App\Support\Coaches\CoachPhotos;
 use App\Support\Coaches\CoachSheet;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -238,9 +237,10 @@ class CoachTest extends TestCase
         $user = User::factory()->create();
         $coach = Coach::create(['user_id' => $user->id, 'first_name' => 'Mei', 'consent' => 'yes']);
 
-        $this->actingAs($user)->post('/coach/photo', ['photo' => UploadedFile::fake()->image('me.jpg', 400, 400)])->assertSessionHas('status', 'Photo saved.');
+        $this->actingAs($user)->post('/coach/photo', ['photo' => UploadedFile::fake()->image('me.jpg', 400, 400)])->assertSessionHas('status', 'Picture saved.');
         $path = $coach->fresh()->photo;
-        $this->assertTrue(CoachPhotos::isOurs($path, CoachPhotos::PREFIX));
+        $this->assertMatchesRegularExpression('#^uploads/coaches/coach-[a-z0-9]{12}\.webp$#', $path);
+        $this->assertFileExists(public_path($path));
 
         $this->delete('/coach/photo');
         $this->assertNull($coach->fresh()->photo);

@@ -36,6 +36,14 @@
             </p>
         </x-admin.form-heading>
 
+        {{-- Saved straight away, apart from the rest of the form. --}}
+        @if ($editing)
+            <section class="card p-3 sm:p-4">
+                <x-photo-picker :url="$venue->photoUrl()" :upload="route('admin.photos.update', ['venue', $venue->slug])" :remove="route('admin.photos.destroy', ['venue', $venue->slug])"
+                    hint="Shown on the venue’s page and in lists: a photo of the courts, or the venue’s logo. You’ll crop it to a square. Saved as soon as you choose it." />
+            </section>
+        @endif
+
         <section class="card p-3 sm:p-4">
             <h2 class="mb-3 font-display text-lg leading-6 font-bold">Venue</h2>
             <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">

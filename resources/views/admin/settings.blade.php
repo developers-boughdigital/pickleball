@@ -286,6 +286,94 @@
         @endif
     </form>
 
+    {{-- Where venue, club and coach pictures are saved. Its own form: S3 is checked before it's saved. --}}
+    @php($mediaDriver = old('media_driver', \App\Support\Media\MediaStorage::usesS3() ? 's3' : 'public'))
+    @php($s3Saved = filled($settings['s3_secret'] ?? null))
+    <form id="storage" method="POST" action="{{ route('admin.settings.storage') }}" class="mt-4 scroll-mt-4"
+        x-data="{ driver: @js($mediaDriver), folder: @js(old('media_folder', \App\Support\Media\MediaStorage::folder())), showSecret: false }">
+        @csrf
+        @method('PUT')
+        <section class="card p-3 sm:p-4">
+            <div class="mb-1 flex items-center justify-between gap-3">
+                <h2 class="font-display text-lg leading-6 font-bold">Image storage</h2>
+                <span class="{{ \App\Support\Media\MediaStorage::usesS3() ? 'badge-success' : 'badge-muted' }}">
+                    {{ \App\Support\Media\MediaStorage::usesS3() ? 'S3: '.config('media.s3.bucket') : 'This website: /'.\App\Support\Media\MediaStorage::folder() }}
+                </span>
+            </div>
+            <p class="mb-3 text-xs text-muted">Pictures of venues, clubs and coaches, uploaded here or by owners and coaches from their own pages, are saved here. Changing this only affects new pictures; ones already saved keep showing from where they are.</p>
+
+            <fieldset @disabled(! $canEdit) class="space-y-3">
+                <div class="grid gap-2 sm:grid-cols-2">
+                    <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-line p-3 transition hover:border-line-strong has-checked:border-brand-400 has-checked:bg-brand-50 has-checked:ring-1 has-checked:ring-brand-400">
+                        <input type="radio" name="media_driver" value="public" x-model="driver" class="mt-1 accent-brand-500" @checked($mediaDriver === 'public')>
+                        <span>
+                            <span class="block text-sm font-bold text-navy">A folder on this website</span>
+                            <span class="block text-xs text-muted">No setup. Pictures sit next to the site’s own files and are backed up with them.</span>
+                        </span>
+                    </label>
+                    <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-line p-3 transition hover:border-line-strong has-checked:border-brand-400 has-checked:bg-brand-50 has-checked:ring-1 has-checked:ring-brand-400">
+                        <input type="radio" name="media_driver" value="s3" x-model="driver" class="mt-1 accent-brand-500" @checked($mediaDriver === 's3')>
+                        <span>
+                            <span class="block text-sm font-bold text-navy">Amazon S3 or an S3-compatible service</span>
+                            <span class="block text-xs text-muted">Keeps pictures off the web server. Also Cloudflare R2, DigitalOcean Spaces, Wasabi or Backblaze B2.</span>
+                        </span>
+                    </label>
+                </div>
+
+                <div class="grid gap-3 sm:grid-cols-2">
+                    <div>
+                        <x-admin.input name="media_folder" label="Folder" icon="image" x-model="folder" maxlength="60" autocomplete="off" placeholder="uploads" />
+                        <p class="mt-1 text-xs text-muted" x-show="driver === 'public'">
+                            Inside the public folder. Pictures open from <span class="font-mono" x-text="@js(url('/')) + '/' + (folder || 'uploads') + '/venues/…'"></span>
+                        </p>
+                        <p class="mt-1 text-xs text-muted" x-show="driver === 's3'" x-cloak>The start of every picture’s name in the bucket, so one bucket can hold more than this site.</p>
+                    </div>
+                </div>
+
+                <div x-show="driver === 's3'" @if ($mediaDriver !== 's3') x-cloak @endif class="space-y-3 border-t border-line pt-3">
+                    @error('s3')
+                        <p class="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-[#b42318]" role="alert">
+                            <x-icon name="triangle-alert" class="mt-0.5 size-4 shrink-0" /> {{ $message }}
+                        </p>
+                    @enderror
+                    <div class="grid gap-3 sm:grid-cols-2">
+                        <x-admin.input name="s3_key" label="Access key ID" icon="key" :value="old('s3_key', $settings['s3_key'] ?? '')" maxlength="128" autocomplete="off" class="font-mono text-xs" placeholder="AKIA…" />
+                        <x-admin.input name="s3_secret" label="Secret access key" type="password" icon="lock" x-bind:type="showSecret ? 'text' : 'password'" maxlength="128" autocomplete="new-password"
+                            :placeholder="$s3Saved ? 'Saved. Leave blank to keep it' : 'The secret shown once when the key was made'">
+                            <button type="button" @click="showSecret = ! showSecret" class="absolute top-1/2 right-1.5 grid size-6 -translate-y-1/2 place-items-center rounded text-line-strong hover:text-ink-950" :aria-label="showSecret ? 'Hide secret' : 'Show secret'">
+                                <x-icon name="eye" class="size-4" x-show="! showSecret" />
+                                <x-icon name="eye-off" class="size-4" x-show="showSecret" x-cloak />
+                            </button>
+                        </x-admin.input>
+                        <x-admin.input name="s3_bucket" label="Bucket" icon="database" :value="old('s3_bucket', $settings['s3_bucket'] ?? '')" maxlength="63" autocomplete="off" placeholder="dink-circle-pictures" />
+                        <x-admin.input name="s3_region" label="Region" icon="globe" :value="old('s3_region', $settings['s3_region'] ?? 'ap-southeast-2')" maxlength="40" autocomplete="off" placeholder="ap-southeast-2"
+                            hint="Sydney is ap-southeast-2. Cloudflare R2 uses auto." />
+                        <x-admin.input name="s3_endpoint" label="Endpoint" type="url" icon="globe" :value="old('s3_endpoint', $settings['s3_endpoint'] ?? '')" maxlength="255" autocomplete="off" optional
+                            placeholder="https://<account>.r2.cloudflarestorage.com" hint="Leave blank for Amazon S3. Other services give you this address." />
+                        <x-admin.input name="s3_url" label="Public address" type="url" icon="link" :value="old('s3_url', $settings['s3_url'] ?? '')" maxlength="255" autocomplete="off" optional
+                            placeholder="https://pictures.ourpostcode.com.au" hint="If pictures are served from a CDN or your own domain. Blank uses the bucket’s address." />
+                    </div>
+                    <p class="text-xs text-muted">The bucket must let visitors read files (a public bucket, or a public address in front of it). When you save, the site uploads a small file, opens it from the web and deletes it again. S3 is only switched on if all three work.</p>
+                </div>
+
+                @if ($s3Saved)
+                    <label class="flex items-center gap-2 text-xs text-muted" x-show="driver === 'public'" @if ($mediaDriver !== 'public') x-cloak @endif>
+                        <input type="checkbox" name="forget_s3" value="1" class="size-3.5 accent-brand-500"> Also forget the saved S3 keys
+                    </label>
+                @endif
+
+                @if ($canEdit)
+                    <div class="flex justify-end">
+                        <button class="btn-gold">
+                            <x-icon name="check" class="size-4" />
+                            <span x-text="driver === 's3' ? 'Check and save' : 'Save'">Save</span>
+                        </button>
+                    </div>
+                @endif
+            </fieldset>
+        </section>
+    </form>
+
     {{-- Article studio: only the Platform admin sees and saves this. --}}
     @if (auth()->user()->hasRole(\App\Models\Role::SUPER_ADMIN))
         {{-- One-line php only from here down: Blade pairs a one-liner above with the next block's end. --}}

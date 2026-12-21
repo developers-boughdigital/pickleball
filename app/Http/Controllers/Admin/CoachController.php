@@ -10,9 +10,9 @@ use App\Models\CoachBooking;
 use App\Models\Role;
 use App\Models\Venue;
 use App\Support\Coaches\Availability;
-use App\Support\Coaches\CoachPhotos;
 use App\Support\Coaches\CoachSheet;
 use App\Support\Coaches\Lessons;
+use App\Support\Media\ListingPhotos;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -354,12 +354,10 @@ class CoachController extends Controller implements HasMiddleware
         $request->validate(['photo_file' => ['image', 'mimes:png,jpg,jpeg,webp', 'max:8192']], [], ['photo_file' => 'Photo']);
 
         try {
-            $path = CoachPhotos::store($file, CoachPhotos::PREFIX);
+            ListingPhotos::replace($coach, $file, 'coach');
         } catch (RuntimeException $error) {
             throw ValidationException::withMessages(['photo_file' => $error->getMessage()]);
         }
-        CoachPhotos::isOurs($coach->photo, CoachPhotos::PREFIX) && CoachPhotos::delete($coach->photo);
-        $coach->forceFill(['photo' => $path])->save();
 
         return true;
     }

@@ -37,6 +37,13 @@
             <p class="mt-4 rounded-xl bg-[#fde8e6] px-4 py-3 font-bold text-[#b42318]">Please check the fields marked below.</p>
         @endif
 
+        {{-- Saved as soon as it's chosen, so it sits outside the form below. --}}
+        <section class="site-card mt-6 p-6" aria-label="Picture">
+            <x-photo-picker site :url="$listing->photoUrl()" :upload="route('manage.photo', [$kind, $listing])" :remove="route('manage.photo.destroy', [$kind, $listing])"
+                :label="$kind === 'club' ? 'Your club’s picture' : 'Your venue’s picture'"
+                :hint="($kind === 'club' ? 'Your logo, or a photo of members playing.' : 'A photo of your courts, or your logo.').' Shown on your page and in lists. You’ll crop it to a square; JPG, PNG or WebP, up to 8 MB.'" />
+        </section>
+
         <form method="POST" action="{{ route('manage.update', [$kind, $listing]) }}" class="mt-6 space-y-6">
             @csrf
             @method('PUT')

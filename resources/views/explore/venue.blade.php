@@ -165,9 +165,15 @@
                         <a href="#tell-us" class="text-white">Report a mistake</a>
                     </p>
                 </div>
+                @if ($venue->photoUrl())
+                    {{-- The venue's own picture takes the place of the drawn court. --}}
+                    <img src="{{ $venue->photoUrl() }}" alt="{{ $venue->name }}" width="800" height="800"
+                         class="aspect-square w-full max-w-60 rounded-[20px] border-4 border-white/20 object-cover lg:max-w-[22rem] lg:justify-self-end">
+                @else
                 <div class="hidden lg:block" aria-hidden="true">
                     <svg viewBox="0 0 360 240" class="block h-auto w-full"><rect x="6" y="6" width="348" height="228" rx="20" fill="#5DC293"/><rect x="34" y="34" width="292" height="172" rx="6" fill="#163B7A"/><g stroke="#fff" stroke-width="4"><line x1="180" y1="34" x2="180" y2="206"/><line x1="138" y1="34" x2="138" y2="206"/><line x1="222" y1="34" x2="222" y2="206"/><line x1="34" y1="120" x2="138" y2="120"/><line x1="222" y1="120" x2="326" y2="120"/></g><circle cx="276" cy="78" r="12" fill="#FFC93C"/></svg>
                 </div>
+                @endif
             </div>
         </div>
     </section>

@@ -51,6 +51,7 @@ use App\Http\Controllers\ForClubsController;
 use App\Http\Controllers\GearController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LearnController;
+use App\Http\Controllers\ListingPhotoController;
 use App\Http\Controllers\ListingReportController;
 use App\Http\Controllers\LocationController;
 use App\Http\Controllers\ManageListingController;
@@ -219,9 +220,15 @@ Route::middleware('auth')->group(function () {
     Route::delete('claims/{claim}', [ClaimController::class, 'destroy'])->name('claims.destroy');
     Route::get('manage/{kind}/{slug}', [ManageListingController::class, 'edit'])->whereIn('kind', ['club', 'venue'])->name('manage.edit');
     Route::put('manage/{kind}/{slug}', [ManageListingController::class, 'update'])->whereIn('kind', ['club', 'venue'])->name('manage.update');
+    // The listing's picture, cropped in the browser. Owners and staff both use these.
+    Route::post('manage/{kind}/{slug}/photo', [ListingPhotoController::class, 'ownerUpdate'])->whereIn('kind', ['club', 'venue'])->middleware('throttle:20,10')->name('manage.photo');
+    Route::delete('manage/{kind}/{slug}/photo', [ListingPhotoController::class, 'ownerDestroy'])->whereIn('kind', ['club', 'venue'])->name('manage.photo.destroy');
 
     Route::prefix('admin')->name('admin.')->group(function () {
         Route::resource('users', UserController::class);
+        // A venue's, club's or coach's picture (ListingPhotoController checks the edit permission for the kind).
+        Route::post('photos/{kind}/{slug}', [ListingPhotoController::class, 'adminUpdate'])->whereIn('kind', ['venue', 'club', 'coach'])->middleware('throttle:30,10')->name('photos.update');
+        Route::delete('photos/{kind}/{slug}', [ListingPhotoController::class, 'adminDestroy'])->whereIn('kind', ['venue', 'club', 'coach'])->name('photos.destroy');
         Route::resource('roles', RoleController::class)->except('show');
         Route::resource('permissions', PermissionController::class)->except('show');
         Route::get('activity-log', ActivityLogController::class)->name('activity');
@@ -415,6 +422,8 @@ Route::middleware('auth')->group(function () {
 
         Route::get('settings', [SettingController::class, 'edit'])->middleware('permission:settings.view')->name('settings');
         Route::put('settings', [SettingController::class, 'update'])->middleware('permission:settings.update')->name('settings.update');
+        // Saving S3 settings uploads a check file, so it's throttled.
+        Route::put('settings/storage', [SettingController::class, 'updateStorage'])->middleware(['permission:settings.update', 'throttle:10,1'])->name('settings.storage');
         Route::put('settings/studio', [SettingController::class, 'updateStudio'])->middleware('role:'.Role::SUPER_ADMIN)->name('settings.studio');
         Route::post('settings/ai-test', [SettingController::class, 'testAi'])->middleware(['permission:settings.update', 'throttle:20,1'])->name('settings.ai-test');
 

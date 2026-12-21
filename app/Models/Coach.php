@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Media\MediaStorage;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
@@ -193,13 +194,10 @@ class Coach extends Model
         ]);
     }
 
+    /** Their photo: one saved here (ListingPhotos, wherever Image storage kept it) or a link from the import sheet. */
     public function photoUrl(): ?string
     {
-        return match (true) {
-            blank($this->photo) => null,
-            Str::startsWith($this->photo, ['http://', 'https://']) => $this->photo,
-            default => asset($this->photo),
-        };
+        return MediaStorage::url($this->photo);
     }
 
     public function levelNames(): string

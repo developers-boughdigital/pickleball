@@ -11,6 +11,8 @@ use App\Models\Setting;
 use App\Support\Articles\Ai;
 use App\Support\Articles\Shortcodes;
 use App\Support\Articles\Studio;
+use App\Support\Media\MediaStorage;
+use App\Support\Media\S3Client;
 use DateTimeZone;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -25,6 +27,9 @@ use RuntimeException;
 
 class SettingController extends Controller
 {
+    /** The settings the Image storage card saves. */
+    private const STORAGE = ['media_driver', 'media_folder', 's3_key', 's3_secret', 's3_region', 's3_bucket', 's3_endpoint', 's3_url'];
+
     public function edit(): View
     {
         return view('admin.settings', [
@@ -214,6 +219,98 @@ class SettingController extends Controller
         }
 
         return redirect()->route('admin.settings')->with('status', $changes->isEmpty() ? 'Nothing to change.' : 'Settings saved.');
+    }
+
+    /**
+     * Where venue, club and coach pictures are saved. S3 is only switched on after a real upload,
+     * web read and delete have worked with the settings as typed, so a wrong key never breaks uploads.
+     */
+    public function updateStorage(Request $request): RedirectResponse
+    {
+        $request->merge(['media_folder' => Str::lower(trim((string) $request->input('media_folder'), '/ '))]);
+        $savedSecret = filled(config('media.s3.secret'));
+        $s3 = fn () => $request->input('media_driver') === 's3';
+
+        $data = $request->validate([
+            'media_driver' => ['required', Rule::in(['public', 's3'])],
+            'media_folder' => ['required', 'string', 'max:60', 'regex:'.MediaStorage::FOLDER_PATTERN,
+                // In the public folder these names already hold the site's own files.
+                function ($attribute, $value, $fail) use ($s3) {
+                    if (! $s3() && in_array(Str::before($value, '/'), MediaStorage::TAKEN_FOLDERS, true)) {
+                        $fail('The site keeps its own files in that folder. Pick another name.');
+                    }
+                }],
+            's3_key' => ['nullable', Rule::requiredIf($s3), 'string', 'max:128'],
+            // Blank keeps the saved secret.
+            's3_secret' => ['nullable', Rule::requiredIf(fn () => $s3() && ! $savedSecret), 'string', 'max:128'],
+            's3_region' => ['nullable', Rule::requiredIf($s3), 'string', 'max:40', 'regex:/^[a-z0-9-]+$/'],
+            's3_bucket' => ['nullable', Rule::requiredIf($s3), 'string', 'max:63', 'regex:/^[a-z0-9][a-z0-9.-]*[a-z0-9]$/'],
+            's3_endpoint' => ['nullable', 'url:https,http', 'max:255'],
+            's3_url' => ['nullable', 'url:https,http', 'max:255'],
+            'forget_s3' => ['boolean'],
+        ], [
+            'media_folder.regex' => 'Use lower-case letters, numbers, - and _, with / between folders.',
+            's3_region.regex' => 'A region looks like ap-southeast-2.',
+            's3_bucket.regex' => 'Bucket names use lower-case letters, numbers, dots and hyphens.',
+            '*.required' => 'Fill this in to use S3.',
+        ], [
+            'media_folder' => 'folder', 's3_key' => 'access key ID', 's3_secret' => 'secret access key',
+            's3_region' => 'region', 's3_bucket' => 'bucket', 's3_endpoint' => 'endpoint', 's3_url' => 'public address',
+        ]);
+
+        $before = collect(Setting::CONFIG)->only(self::STORAGE)->map(fn (string $config) => filled(config($config)) ? config($config) : null)->all();
+        $values = collect(array_fill_keys(self::STORAGE, null))->merge(collect($data)->only(self::STORAGE))->map(fn ($value) => filled($value) ? trim((string) $value) : null)->all();
+        foreach (['s3_endpoint', 's3_url'] as $address) {
+            $values[$address] = $values[$address] ? rtrim($values[$address], '/') : null;
+        }
+        if (blank($values['s3_secret'])) {
+            $values['s3_secret'] = $before['s3_secret'];
+        }
+        if ($data['media_driver'] === 'public' && $request->boolean('forget_s3')) {
+            $values = array_merge($values, array_fill_keys(['s3_key', 's3_secret', 's3_bucket', 's3_endpoint', 's3_url'], null));
+        }
+
+        if ($data['media_driver'] === 's3') {
+            $problem = (new S3Client([
+                'key' => $values['s3_key'], 'secret' => $values['s3_secret'], 'region' => $values['s3_region'],
+                'bucket' => $values['s3_bucket'], 'endpoint' => $values['s3_endpoint'], 'url' => $values['s3_url'],
+            ]))->check($values['media_folder']);
+            if ($problem) {
+                return redirect()->to(route('admin.settings').'#storage')->withInput($request->except('s3_secret'))
+                    ->withErrors(['s3' => $problem.' Nothing was changed; pictures still go where they did.']);
+            }
+        } else {
+            // Make the folder now, so a folder the server can't write to shows up here and not on an upload.
+            $path = public_path($values['media_folder']);
+            $made = rescue(function () use ($path) {
+                File::ensureDirectoryExists($path);
+
+                return is_writable($path);
+            }, false, report: false);
+            if (! $made) {
+                return redirect()->to(route('admin.settings').'#storage')->withInput()
+                    ->withErrors(['media_folder' => 'The website can’t save files in that folder. Check its permissions on the server, or pick another.']);
+            }
+        }
+
+        Setting::put($values);
+        Setting::applyToConfig();
+
+        $changes = collect($values)
+            ->map(fn ($value, $key) => ['from' => $before[$key] ?? null, 'to' => $value])
+            ->reject(fn ($change) => $change['from'] === $change['to'])
+            ->map(fn ($change, $key) => $key === 's3_secret'
+                ? ['from' => $change['from'] ? 'hidden' : null, 'to' => $change['to'] ? 'hidden (changed)' : null]
+                : $change);
+        $where = $data['media_driver'] === 's3' ? "S3 bucket {$values['s3_bucket']}, folder {$values['media_folder']}" : "the website’s {$values['media_folder']} folder";
+        if ($changes->isNotEmpty()) {
+            ActivityLog::record('settings.storage', "Pictures now save to {$where}", changes: $changes->all());
+        }
+
+        return redirect()->to(route('admin.settings').'#storage')->with('status', $changes->isEmpty() ? 'Nothing to change.' : collect([
+            $data['media_driver'] === 's3' ? 'Connected to S3. ' : null,
+            "New pictures will be saved to {$where}. Pictures already saved stay where they are.",
+        ])->filter()->implode(''));
     }
 
     /** A blank key means test the saved one. */

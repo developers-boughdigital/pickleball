@@ -87,26 +87,8 @@
         <section class="site-card p-6" aria-labelledby="photo-h">
             <h2 id="photo-h" class="site-h2">Your photo</h2>
             <p class="mt-1 text-muted">A clear, friendly photo of your face. Players are far more likely to get in touch with a coach they can see.</p>
-            <div class="mt-4 flex flex-wrap items-center gap-4">
-                @if ($coach->photoUrl())
-                    <img src="{{ $coach->photoUrl() }}" alt="Your current photo" class="size-24 shrink-0 rounded-full object-cover">
-                @endif
-                <form method="POST" action="{{ route('coach.photo') }}" enctype="multipart/form-data" class="flex min-w-0 flex-1 flex-wrap items-center gap-3">
-                    @csrf
-                    <label for="photo" class="sr-only">Choose a photo</label>
-                    <input id="photo" type="file" name="photo" accept="image/png,image/jpeg,image/webp" required
-                        class="site-field h-auto min-w-0 basis-full py-2 sm:flex-1 sm:basis-auto file:mr-3 file:rounded-lg file:border-0 file:bg-court-soft file:px-3 file:py-1.5 file:font-bold">
-                    <button class="site-btn-primary">{{ $coach->photo ? 'Change photo' : 'Upload photo' }}</button>
-                </form>
-                @if ($coach->photo)
-                    <form method="POST" action="{{ route('coach.photo.destroy') }}" @submit="confirm('Remove your photo?') || $event.preventDefault()">
-                        @csrf
-                        @method('DELETE')
-                        <button class="site-link">Remove</button>
-                    </form>
-                @endif
-            </div>
-            @error('photo') <p class="mt-2 font-bold text-[#b42318]">{{ $message }}</p> @enderror
+            <x-photo-picker site round class="mt-4" :url="$coach->photoUrl()" :upload="route('coach.photo')" :remove="route('coach.photo.destroy')"
+                label="Your photo" hint="JPG, PNG or WebP, up to 8 MB. You’ll crop it to a circle before it’s saved." />
         </section>
 
         @if ($errors->any() && ! $errors->has('photo') && ! collect($errors->keys())->contains(fn ($key) => $key === 'lesson_minutes' || str_starts_with($key, 'times')))

@@ -104,7 +104,7 @@ class Images
         }
     }
 
-    private static function open(UploadedFile $file): \GdImage
+    protected static function open(UploadedFile $file): \GdImage
     {
         $image = @imagecreatefromstring((string) file_get_contents($file->getRealPath()));
         if (! $image) {

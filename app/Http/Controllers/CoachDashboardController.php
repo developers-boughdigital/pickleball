@@ -6,14 +6,12 @@ use App\Http\Requests\Admin\CoachRequest;
 use App\Models\ActivityLog;
 use App\Models\Coach;
 use App\Support\Coaches\Availability;
-use App\Support\Coaches\CoachPhotos;
 use Carbon\CarbonImmutable;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
-use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
-use RuntimeException;
 
 /** A coach's own page: where their profile is up to, and their details, photo and listing to change. */
 class CoachDashboardController extends Controller
@@ -53,33 +51,15 @@ class CoachDashboardController extends Controller
         return back()->with('status', $coach->status === 'published' ? 'Saved. Your changes are live.' : 'Saved.');
     }
 
-    public function photo(Request $request): RedirectResponse
+    /** Their photo, cropped in the browser and saved wherever Image storage says, as for venues and clubs. */
+    public function photo(Request $request): JsonResponse|RedirectResponse
     {
-        $coach = $this->coach($request);
-        $request->validate(['photo' => ['required', 'image', 'mimes:png,jpg,jpeg,webp', 'max:8192']], [
-            'photo.max' => 'That photo is over 8 MB. Try a smaller one.',
-        ], ['photo' => 'Photo']);
-
-        try {
-            $path = CoachPhotos::store($request->file('photo'), CoachPhotos::PREFIX);
-        } catch (RuntimeException $error) {
-            throw ValidationException::withMessages(['photo' => $error->getMessage()]);
-        }
-        CoachPhotos::isOurs($coach->photo, CoachPhotos::PREFIX) && CoachPhotos::delete($coach->photo);
-        $coach->forceFill(['photo' => $path])->save();
-
-        ActivityLog::record('coach.self_updated', "{$coach->name()} changed their photo", $coach, $coach->name());
-
-        return back()->with('status', 'Photo saved.');
+        return ListingPhotoController::save($request, $this->coach($request), 'coach');
     }
 
-    public function removePhoto(Request $request): RedirectResponse
+    public function removePhoto(Request $request): JsonResponse|RedirectResponse
     {
-        $coach = $this->coach($request);
-        CoachPhotos::isOurs($coach->photo, CoachPhotos::PREFIX) && CoachPhotos::delete($coach->photo);
-        $coach->forceFill(['photo' => null])->save();
-
-        return back()->with('status', 'Photo removed.');
+        return ListingPhotoController::forget($request, $this->coach($request), 'coach');
     }
 
     /** The weekly times they teach, which players book lessons in. */

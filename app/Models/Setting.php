@@ -55,10 +55,19 @@ class Setting extends Model
         'mail_password' => 'mail.mailers.smtp.password',
         'mail_from_address' => 'mail.from.address',
         'mail_from_name' => 'mail.from.name',
+        // Where venue, club and coach pictures are kept (System Settings > Image storage).
+        'media_driver' => 'media.driver',
+        'media_folder' => 'media.folder',
+        's3_key' => 'media.s3.key',
+        's3_secret' => 'media.s3.secret',
+        's3_region' => 'media.s3.region',
+        's3_bucket' => 'media.s3.bucket',
+        's3_endpoint' => 'media.s3.endpoint',
+        's3_url' => 'media.s3.url',
     ];
 
     /** Stored encrypted with APP_KEY. */
-    public const SECRET = ['mail_password', 'google_client_secret', 'anthropic_api_key', 'ai_key_gemini', 'ai_key_openrouter', 'ai_key_groq', 'ai_key_deepseek', 'ai_key_custom'];
+    public const SECRET = ['mail_password', 'google_client_secret', 'anthropic_api_key', 'ai_key_gemini', 'ai_key_openrouter', 'ai_key_groq', 'ai_key_deepseek', 'ai_key_custom', 's3_secret'];
 
     /**
      * Saved settings, secrets decrypted.

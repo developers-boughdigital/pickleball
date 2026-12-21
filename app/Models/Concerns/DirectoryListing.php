@@ -6,6 +6,8 @@ use App\Models\ListingClaim;
 use App\Models\ListingRole;
 use App\Models\Locality;
 use App\Models\User;
+use App\Support\Area;
+use App\Support\Media\MediaStorage;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Support\Facades\Cache;
@@ -106,9 +108,9 @@ trait DirectoryListing
         }
     }
 
-    public function locationArea(): ?\App\Support\Area
+    public function locationArea(): ?Area
     {
-        return $this->state ? \App\Support\Area::make($this->state, $this->city, $this->council, $this->suburb) : null;
+        return $this->state ? Area::make($this->state, $this->city, $this->council, $this->suburb) : null;
     }
 
     public function claims(): MorphMany
@@ -165,6 +167,12 @@ trait DirectoryListing
             ->max() ?? 0;
 
         return sprintf('%s%04d', static::REF_PREFIX, $highest + 1);
+    }
+
+    /** The square photo or logo (ListingPhotos), wherever Image storage kept it. */
+    public function photoUrl(): ?string
+    {
+        return MediaStorage::url($this->photo);
     }
 
     public function getRouteKeyName(): string
