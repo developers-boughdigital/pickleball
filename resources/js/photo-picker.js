@@ -170,15 +170,16 @@ export default ({ url = null, upload, remove, token }) => {
             canvas.width = canvas.height = side;
             canvas.getContext('2d').drawImage(picture, -this.x / s, -this.y / s, this.frame / s, this.frame / s, 0, 0, side, side);
 
-            // Browsers that can't make WebP give a PNG; the server makes it WebP either way.
-            const blob = await new Promise((done) => canvas.toBlob(done, 'image/webp', 0.9));
+            // PNG loses nothing, so the only compression is the one set in System Settings > Image storage,
+            // done once on the server (ListingPhotos). An 800px square is at most a couple of MB.
+            const blob = await new Promise((done) => canvas.toBlob(done, 'image/png'));
             if (!blob) {
                 this.error = 'That picture couldn’t be cropped. Try another one.';
                 return;
             }
 
             const body = new FormData();
-            body.append('photo', blob, blob.type === 'image/webp' ? 'photo.webp' : 'photo.png');
+            body.append('photo', blob, 'photo.png');
             if (await this.send(upload, 'POST', body)) this.cancel();
         },
 

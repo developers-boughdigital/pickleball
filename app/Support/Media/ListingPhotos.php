@@ -16,6 +16,21 @@ class ListingPhotos extends Images
 {
     public const SIZE = 800;
 
+    /** The most System Settings allows: past this, pictures look visibly broken. */
+    public const MAX_COMPRESSION = 80;
+
+    /** 0 to 80: how much Image storage says to compress. */
+    public static function compression(): int
+    {
+        return max(0, min(self::MAX_COMPRESSION, (int) config('media.compression')));
+    }
+
+    /** WebP quality for imagewebp(): lossless at 0%, else 100 minus the compression. */
+    public static function quality(): int
+    {
+        return static::compression() === 0 ? IMG_WEBP_LOSSLESS : 100 - static::compression();
+    }
+
     /** Kind => its folder under the storage folder. */
     public const KINDS = ['venue' => 'venues', 'club' => 'clubs', 'coach' => 'coaches'];
 
@@ -54,7 +69,7 @@ class ListingPhotos extends Images
         imagedestroy($image);
 
         ob_start();
-        imagewebp($square, null, 85);
+        imagewebp($square, null, static::quality());
         $bytes = (string) ob_get_clean();
         imagedestroy($square);
         if ($bytes === '') {

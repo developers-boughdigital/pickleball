@@ -8,6 +8,9 @@ return [
     // "public": a folder inside the website's public folder. "s3": Amazon S3 or an S3-compatible service.
     'driver' => env('MEDIA_DRIVER', 'public'),
 
+    // How much to compress pictures, 0 to 80 (%). 0 keeps every detail (lossless WebP); more means smaller files.
+    'compression' => (int) env('MEDIA_COMPRESSION', 0),
+
     // The folder inside the public folder, and also the start of every file's name on S3.
     'folder' => env('MEDIA_FOLDER', 'uploads'),
 

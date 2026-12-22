@@ -58,6 +58,7 @@ class Setting extends Model
         // Where venue, club and coach pictures are kept (System Settings > Image storage).
         'media_driver' => 'media.driver',
         'media_folder' => 'media.folder',
+        'media_compression' => 'media.compression',
         's3_key' => 'media.s3.key',
         's3_secret' => 'media.s3.secret',
         's3_region' => 'media.s3.region',

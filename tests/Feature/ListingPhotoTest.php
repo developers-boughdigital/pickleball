@@ -9,6 +9,7 @@ use App\Models\Role;
 use App\Models\Setting;
 use App\Models\User;
 use App\Models\Venue;
+use App\Support\Media\ListingPhotos;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as SentRequest;
@@ -175,6 +176,34 @@ class ListingPhotoTest extends TestCase
         $this->assertStringStartsWith('club-media/pictures/venues/venue-', $path);
         $this->assertFileExists(public_path($path));
         $this->assertTrue(ActivityLog::where('action', 'settings.storage')->exists());
+    }
+
+    public function test_pictures_keep_full_quality_until_compression_is_set(): void
+    {
+        $this->signInAs(Role::SUPER_ADMIN);
+        $venue = $this->venue();
+        $upload = function () use ($venue) {
+            $this->postJson(route('admin.photos.update', ['venue', $venue->slug]), ['photo' => $this->picture(900, 900)])->assertOk();
+
+            return file_get_contents(public_path($this->written[] = $venue->fresh()->photo));
+        };
+
+        // Off by default: lossless WebP (a VP8L chunk), nothing thrown away.
+        $this->assertStringContainsString('VP8L', $upload());
+
+        $this->put(route('admin.settings.storage'), ['media_driver' => 'public', 'media_folder' => 'uploads', 'media_compression' => 40])
+            ->assertSessionHasNoErrors()->assertSessionHas('status', fn ($status) => str_contains($status, 'compressed by 40%'));
+        $this->assertSame(60, ListingPhotos::quality());
+        // Lossy WebP (a "VP8 " chunk) at quality 60.
+        $lossy = $upload();
+        $this->assertStringContainsString('VP8 ', $lossy);
+        $this->assertStringNotContainsString('VP8L', $lossy);
+        $this->assertTrue(ActivityLog::where('action', 'settings.storage')->where('description', 'like', '%compressed by 40%')->exists());
+
+        // Saving the card without the bar (an older page) leaves the level alone; past 80% is refused.
+        $this->put(route('admin.settings.storage'), ['media_driver' => 'public', 'media_folder' => 'uploads'])->assertSessionHas('status', 'Nothing to change.');
+        $this->put(route('admin.settings.storage'), ['media_driver' => 'public', 'media_folder' => 'uploads', 'media_compression' => 95])->assertSessionHasErrors('media_compression');
+        $this->assertSame('40', Setting::values()['media_compression']);
     }
 
     public function test_storage_settings_are_checked(): void

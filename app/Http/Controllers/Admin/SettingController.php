@@ -11,6 +11,7 @@ use App\Models\Setting;
 use App\Support\Articles\Ai;
 use App\Support\Articles\Shortcodes;
 use App\Support\Articles\Studio;
+use App\Support\Media\ListingPhotos;
 use App\Support\Media\MediaStorage;
 use App\Support\Media\S3Client;
 use DateTimeZone;
@@ -28,7 +29,7 @@ use RuntimeException;
 class SettingController extends Controller
 {
     /** The settings the Image storage card saves. */
-    private const STORAGE = ['media_driver', 'media_folder', 's3_key', 's3_secret', 's3_region', 's3_bucket', 's3_endpoint', 's3_url'];
+    private const STORAGE = ['media_driver', 'media_folder', 'media_compression', 's3_key', 's3_secret', 's3_region', 's3_bucket', 's3_endpoint', 's3_url'];
 
     public function edit(): View
     {
@@ -228,6 +229,8 @@ class SettingController extends Controller
     public function updateStorage(Request $request): RedirectResponse
     {
         $request->merge(['media_folder' => Str::lower(trim((string) $request->input('media_folder'), '/ '))]);
+        // Not sent means unchanged.
+        $request->mergeIfMissing(['media_compression' => ListingPhotos::compression()]);
         $savedSecret = filled(config('media.s3.secret'));
         $s3 = fn () => $request->input('media_driver') === 's3';
 
@@ -248,6 +251,7 @@ class SettingController extends Controller
             's3_endpoint' => ['nullable', 'url:https,http', 'max:255'],
             's3_url' => ['nullable', 'url:https,http', 'max:255'],
             'forget_s3' => ['boolean'],
+            'media_compression' => ['required', 'integer', 'min:0', 'max:'.ListingPhotos::MAX_COMPRESSION],
         ], [
             'media_folder.regex' => 'Use lower-case letters, numbers, - and _, with / between folders.',
             's3_region.regex' => 'A region looks like ap-southeast-2.',
@@ -258,7 +262,7 @@ class SettingController extends Controller
             's3_region' => 'region', 's3_bucket' => 'bucket', 's3_endpoint' => 'endpoint', 's3_url' => 'public address',
         ]);
 
-        $before = collect(Setting::CONFIG)->only(self::STORAGE)->map(fn (string $config) => filled(config($config)) ? config($config) : null)->all();
+        $before = collect(Setting::CONFIG)->only(self::STORAGE)->map(fn (string $config) => filled(config($config)) ? (string) config($config) : null)->all();
         $values = collect(array_fill_keys(self::STORAGE, null))->merge(collect($data)->only(self::STORAGE))->map(fn ($value) => filled($value) ? trim((string) $value) : null)->all();
         foreach (['s3_endpoint', 's3_url'] as $address) {
             $values[$address] = $values[$address] ? rtrim($values[$address], '/') : null;
@@ -270,7 +274,11 @@ class SettingController extends Controller
             $values = array_merge($values, array_fill_keys(['s3_key', 's3_secret', 's3_bucket', 's3_endpoint', 's3_url'], null));
         }
 
-        if ($data['media_driver'] === 's3') {
+        // Only check S3 again when something about it changed (not for a new compression level, say).
+        $sameS3 = MediaStorage::usesS3() && collect(self::STORAGE)->diff(['media_driver', 'media_compression'])->every(fn ($key) => $values[$key] === $before[$key]);
+        $checked = $data['media_driver'] === 's3' && ! $sameS3;
+
+        if ($checked) {
             $problem = (new S3Client([
                 'key' => $values['s3_key'], 'secret' => $values['s3_secret'], 'region' => $values['s3_region'],
                 'bucket' => $values['s3_bucket'], 'endpoint' => $values['s3_endpoint'], 'url' => $values['s3_url'],
@@ -279,7 +287,7 @@ class SettingController extends Controller
                 return redirect()->to(route('admin.settings').'#storage')->withInput($request->except('s3_secret'))
                     ->withErrors(['s3' => $problem.' Nothing was changed; pictures still go where they did.']);
             }
-        } else {
+        } elseif ($data['media_driver'] === 'public') {
             // Make the folder now, so a folder the server can't write to shows up here and not on an upload.
             $path = public_path($values['media_folder']);
             $made = rescue(function () use ($path) {
@@ -303,14 +311,21 @@ class SettingController extends Controller
                 ? ['from' => $change['from'] ? 'hidden' : null, 'to' => $change['to'] ? 'hidden (changed)' : null]
                 : $change);
         $where = $data['media_driver'] === 's3' ? "S3 bucket {$values['s3_bucket']}, folder {$values['media_folder']}" : "the website’s {$values['media_folder']} folder";
+        $squeeze = (int) $values['media_compression'] === 0 ? 'keep full quality (no compression)' : "be compressed by {$values['media_compression']}%";
+        $moved = $changes->keys()->diff(['media_compression'])->isNotEmpty();
         if ($changes->isNotEmpty()) {
-            ActivityLog::record('settings.storage', "Pictures now save to {$where}", changes: $changes->all());
+            ActivityLog::record('settings.storage', collect([
+                $moved ? "Pictures now save to {$where}" : null,
+                $changes->has('media_compression') ? "New pictures will {$squeeze}" : null,
+            ])->filter()->implode('; '), changes: $changes->all());
         }
 
         return redirect()->to(route('admin.settings').'#storage')->with('status', $changes->isEmpty() ? 'Nothing to change.' : collect([
-            $data['media_driver'] === 's3' ? 'Connected to S3. ' : null,
-            "New pictures will be saved to {$where}. Pictures already saved stay where they are.",
-        ])->filter()->implode(''));
+            $checked ? 'Connected to S3.' : null,
+            $moved ? "New pictures will be saved to {$where}." : null,
+            $changes->has('media_compression') ? "New pictures will {$squeeze}." : null,
+            'Pictures already saved stay as they are.',
+        ])->filter()->implode(' '));
     }
 
     /** A blank key means test the saved one. */

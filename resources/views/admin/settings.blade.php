@@ -362,6 +362,37 @@
                     </label>
                 @endif
 
+                {{-- Compression: 0% keeps every detail (lossless); more gives smaller, faster pictures. --}}
+                <div class="border-t border-line pt-3" x-data="{
+                    level: @js((int) old('media_compression', \App\Support\Media\ListingPhotos::compression())),
+                    get label() { return this.level === 0 ? 'Off' : this.level + '%' },
+                    get note() {
+                        if (this.level === 0) return 'Off: pictures keep every detail, exactly as cropped. The largest files.';
+                        if (this.level <= 20) return 'Light: looks the same as the original, with files several times smaller.';
+                        if (this.level <= 45) return 'Medium: fine detail softens a little up close. Small files that load quickly on phones.';
+                        return 'Strong: blur and blocky patches show up close. The smallest files.';
+                    },
+                }">
+                    <div class="flex items-baseline justify-between gap-3">
+                        <label for="media_compression" class="text-sm font-bold text-navy">Compression</label>
+                        <span class="rounded-md px-2 py-0.5 font-mono text-sm font-bold"
+                            :class="level === 0 ? 'bg-emerald-50 text-emerald-700' : level <= 45 ? 'bg-brand-50 text-brand-700' : 'bg-amber-50 text-amber-700'"
+                            x-text="label">{{ \App\Support\Media\ListingPhotos::compression() ?: 'Off' }}</span>
+                    </div>
+                    <input type="range" id="media_compression" name="media_compression" min="0" max="{{ \App\Support\Media\ListingPhotos::MAX_COMPRESSION }}" step="5"
+                        x-model.number="level" class="mt-2 w-full cursor-pointer accent-brand-500" aria-describedby="media_compression_note">
+                    {{-- Quick picks under the bar. --}}
+                    <div class="mt-1 flex justify-between text-xs">
+                        @foreach ([0 => 'Off', 20 => '20%', 40 => '40%', 60 => '60%', 80 => '80%'] as $step => $name)
+                            <button type="button" @click="level = {{ $step }}" class="rounded px-1 font-medium hover:text-navy"
+                                :class="level === {{ $step }} ? 'text-navy underline underline-offset-2' : 'text-muted'">{{ $name }}</button>
+                        @endforeach
+                    </div>
+                    <p id="media_compression_note" class="mt-1 text-xs text-muted" x-text="note"></p>
+                    <p class="mt-1 text-xs text-muted">Applies to pictures saved from now on; ones already saved are left as they are.</p>
+                    @error('media_compression') <p class="mt-1 text-xs font-bold text-[#b42318]">{{ $message }}</p> @enderror
+                </div>
+
                 @if ($canEdit)
                     <div class="flex justify-end">
                         <button class="btn-gold">
