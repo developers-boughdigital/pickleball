@@ -86,9 +86,15 @@ class PageText extends Model
                     'title' => ['Heading', 'Courts and venues'],
                     'intro' => ['Intro', 'Indoor halls, outdoor courts and leisure centres, with what’s there and how to book.', 'textarea'],
                 ]],
-                'coaches' => ['name' => 'Coaches', 'path' => 'explore/coaches', 'fields' => [
-                    'title' => ['Heading', 'Find a coach who fits your game.'],
-                    'intro' => ['Intro', 'Private lessons, small groups and clinics near you, filtered by your level.', 'textarea'],
+                'coaches' => ['name' => 'Coaches', 'path' => 'explore/coaches', 'note' => 'The heading counts the coaches itself (“35 coaches in Victoria”). :place becomes the state or Australia.', 'fields' => [
+                    'intro' => ['Search description (for Google)', 'Private lessons, clinics and junior coaching near you, filtered by your level.', 'textarea'],
+                    'empty_title' => ['No coaches yet: heading', 'We’re adding coaches in :place now'],
+                    'empty_text' => ['No coaches yet: text', 'Coaches are invited one by one and only listed once they agree. Until then, here’s how a result will look.', 'textarea'],
+                    'empty_label' => ['No coaches yet: label above the rows', 'How results will look'],
+                    'list_button' => ['Button for coaches', 'Coach? List yourself free'],
+                    'help_title' => ['Bottom band: heading', 'Know a coach we’ve missed?'],
+                    'help_text' => ['Bottom band: text', 'Tell us and we’ll ask them to join. It takes about a minute.', 'textarea'],
+                    'help_button' => ['Bottom band: button', 'Tell us about a coach'],
                 ]],
                 'gear' => ['name' => 'Gear: Paddle Finder', 'path' => 'gear', 'fields' => [
                     'title' => ['Top: heading', 'Which paddle should I buy?'],
@@ -137,6 +143,8 @@ class PageText extends Model
                     'wrong_text' => ['Choice 1: text', 'Times, prices, courts or contact details, or the venue has closed.'],
                     'missing_title' => ['Choice 2: heading', 'A court is missing'],
                     'missing_text' => ['Choice 2: text', 'A place to play that isn’t on the site yet.'],
+                    'coach_title' => ['Choice 3: heading', 'A coach we’ve missed'],
+                    'coach_text' => ['Choice 3: text', 'A coach players should be able to find here. We’ll ask them to join.'],
                     'next_title' => ['Side: heading', 'What happens next'],
                     'next_1' => ['Side: step 1', 'A real person on our team reads every message.'],
                     'next_2' => ['Side: step 2', 'We check it with the venue or club, usually within a few days.'],

@@ -43,8 +43,8 @@
                             <fieldset class="grid gap-3">
                                 <legend id="report-form-h" class="mb-3 font-display text-[22px] leading-7 font-bold">{{ page_text('report.choose') }}</legend>
                                 <div class="grid gap-3 sm:grid-cols-2">
-                                    @foreach (['incorrect_details' => ['wrong', 'pencil'], 'new_court' => ['missing', 'map-pin']] as $value => [$text, $icon])
-                                        <label class="flex cursor-pointer gap-3 rounded-xl border-2 border-line bg-white p-4 transition hover:border-court has-checked:border-court has-checked:bg-court-soft">
+                                    @foreach (['incorrect_details' => ['wrong', 'pencil'], 'new_court' => ['missing', 'map-pin'], 'new_coach' => ['coach', 'user-plus']] as $value => [$text, $icon])
+                                        <label @class(['flex cursor-pointer gap-3 rounded-xl border-2 border-line bg-white p-4 transition hover:border-court has-checked:border-court has-checked:bg-court-soft', 'sm:col-span-2' => $value === 'new_coach'])>
                                             <input type="radio" name="kind" value="{{ $value }}" x-model="kind" required @checked($kind === $value) class="mt-1 size-5 shrink-0 accent-court">
                                             <span class="flex flex-col gap-1">
                                                 <span class="flex items-center gap-2 font-bold"><x-icon :name="$icon" class="size-5 text-court" /> {{ page_text("report.{$text}_title") }}</span>
@@ -69,11 +69,11 @@
                                 <p class="text-sm text-muted" x-show="venueName && ! venues[venueName]">Not in the list? That’s fine: tell us its name and suburb.</p>
                             </div>
 
-                            {{-- A court is missing: where. --}}
-                            <div x-show="kind === 'new_court'" x-cloak class="grid gap-4 sm:grid-cols-[10rem_minmax(0,1fr)]">
+                            {{-- A court or a coach is missing: where. --}}
+                            <div x-show="kind === 'new_court' || kind === 'new_coach'" x-cloak class="grid gap-4 sm:grid-cols-[10rem_minmax(0,1fr)]">
                                 <div class="flex flex-col gap-1.5">
                                     <label for="report-state" class="font-bold">State</label>
-                                    <select id="report-state" name="state" class="site-field" :disabled="kind !== 'new_court'">
+                                    <select id="report-state" name="state" class="site-field" :disabled="kind !== 'new_court' && kind !== 'new_coach'">
                                         <option value="">Choose</option>
                                         @foreach (Venue::STATES as $state)
                                             <option value="{{ $state }}" @selected(old('state') === $state)>{{ $state }}</option>
@@ -81,16 +81,16 @@
                                     </select>
                                 </div>
                                 <div class="flex flex-col gap-1.5">
-                                    <label for="report-area" class="font-bold">Suburb or town</label>
-                                    <input id="report-area" name="area" value="{{ old('area') }}" maxlength="150" class="site-field" :disabled="kind !== 'new_court'">
+                                    <label for="report-area" class="font-bold" x-text="kind === 'new_coach' ? 'Suburb or area they coach in' : 'Suburb or town'">Suburb or town</label>
+                                    <input id="report-area" name="area" value="{{ old('area') }}" maxlength="150" class="site-field" :disabled="kind !== 'new_court' && kind !== 'new_coach'">
                                 </div>
                             </div>
 
                             <div x-show="kind" x-cloak class="grid gap-5">
                                 <div class="flex flex-col gap-1.5">
-                                    <label for="details" class="font-bold" x-text="kind === 'new_court' ? 'Where is the court, and what’s there?' : 'What should we change?'">What should we change?</label>
+                                    <label for="details" class="font-bold" x-text="{ new_court: 'Where is the court, and what’s there?', new_coach: 'Who is the coach, and how can we reach them?' }[kind] ?? 'What should we change?'">What should we change?</label>
                                     <textarea id="details" name="details" rows="4" required class="site-field min-h-32 py-3"
-                                        :placeholder="kind === 'new_court' ? 'How many courts, indoor or outdoor, the park or hall, and the street' : 'What’s wrong or missing, and what it should say'">{{ old('details') }}</textarea>
+                                        :placeholder="{ new_court: 'How many courts, indoor or outdoor, the park or hall, and the street', new_coach: 'Their name, the club or venues they coach at, and a website, email or phone if you know it' }[kind] ?? 'What’s wrong or missing, and what it should say'">{{ old('details') }}</textarea>
                                     @error('details') <p class="font-bold text-[#b42318]">{{ $message }}</p> @enderror
                                 </div>
                                 <div class="grid gap-4 sm:grid-cols-2">

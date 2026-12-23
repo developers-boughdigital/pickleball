@@ -12,6 +12,7 @@ class ListingReport extends Model
     public const KINDS = [
         'new_court' => 'New court',
         'incorrect_details' => 'Incorrect details',
+        'new_coach' => 'Missing coach',
     ];
 
     protected $guarded = ['id'];

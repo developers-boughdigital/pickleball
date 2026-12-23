@@ -7,11 +7,12 @@ use App\Models\ClubSession;
 use App\Models\Coach;
 use App\Models\CoachBooking;
 use App\Models\Locality;
-use Carbon\CarbonImmutable;
 use App\Models\Venue;
 use App\Support\Area;
 use App\Support\CoachDirectory;
 use App\Support\Coaches\Lessons;
+use App\Support\CoachSearch;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -47,59 +48,110 @@ class ExploreController extends Controller
         return $this->list($request, 'venues');
     }
 
+    /**
+     * Coaches by state, near a suburb or postcode, with filters (design PUB-29). The state tabs
+     * count every listed coach; a suburb typed in the box picks its state's tab and measures from it.
+     */
     public function coaches(Request $request): View
     {
-        $near = $this->near($request);
+        $drafts = $this->showsDrafts($request);
+        // ?where= is the old name for the box.
+        $text = $request->string($request->has('near') ? 'near' : 'where')->squish()->limit(60, '')->value() ?: null;
+        $state = $this->state($request);
+        if ($text && ($named = $this->stateNamed($text))) {
+            [$state, $text] = [$named, null];
+        }
+        $place = $text ? $this->placeFor($text, $state) : null;
+        $state = $place->state ?? $state;
+        $near = $place ? ['lat' => (float) $place->latitude, 'lng' => (float) $place->longitude] : $this->near($request);
+
         $filters = [
-            'where' => $request->string('where')->trim()->limit(60, '')->value() ?: null,
-            'distance' => in_array((int) $request->query('distance'), [5, 10, 25, 50]) ? (int) $request->query('distance') : 25,
+            'near' => $text,
+            'state' => $state,
+            // Only with somewhere to measure from. Blank is "Any".
+            'distance' => $near && in_array((int) $request->query('distance'), [5, 10, 25], true) ? (int) $request->query('distance') : null,
             'levels' => $this->pick($request, 'levels', Club::LEVELS),
             'types' => $this->pick($request, 'types', Coach::LESSON_KINDS),
-            'price' => array_key_exists((string) $request->query('price'), Coach::PRICES) ? $request->query('price') : null,
-            'accreditation' => $this->pick($request, 'accreditation', Coach::ACCREDITATIONS),
+            'accreditation' => $this->pick($request, 'accreditation', CoachSearch::accreditations()),
             'wwcc' => $request->boolean('wwcc'),
-            'sort' => in_array($request->query('sort'), ['nearest', 'price']) ? $request->query('sort') : 'best',
+            // On until they untick it (the form sends unknown=0 then, from a hidden field).
+            'unknown' => $request->has('unknown') ? $request->boolean('unknown') : true,
+            'sort' => $request->query('sort') === 'price' ? 'price' : 'nearest',
         ];
-        $where = $filters['where'] ? mb_strtolower($filters['where']) : null;
 
-        $coaches = CoachDirectory::listed()
+        $all = CoachDirectory::listed()
             // How far the nearest place they coach is. Unknown when we can't place them.
             ->each(fn (Coach $coach) => $coach->setAttribute('km', $near && $coach->points
                 ? collect($coach->points)->map(fn (array $point) => $this->km($near, $point[0], $point[1]))->min()
-                : null))
-            ->when($near, fn (Collection $coaches) => $coaches->filter(fn (Coach $coach) => $coach->km !== null && $coach->km <= $filters['distance']))
-            ->when(! $near && $where, fn (Collection $coaches) => $coaches->filter(fn (Coach $coach) => str_contains(mb_strtolower(implode(' ', [
-                $coach->suburb, $coach->areas, $coach->city, $coach->council, $coach->state, Venue::STATE_NAMES[$coach->state] ?? '',
+                : null));
+        $inArea = $state ? $all->where('state', $state)->values() : $all;
+        // Words that aren't a suburb we know: a venue's name, an area they say they cover.
+        if ($text && ! $place) {
+            $words = mb_strtolower($text);
+            $inArea = $inArea->filter(fn (Coach $coach) => str_contains(mb_strtolower(implode(' ', [
+                $coach->first_name, $coach->last_name, $coach->suburb, $coach->areas, $coach->city, $coach->council,
                 ...$coach->venues->flatMap(fn (Venue $venue) => [$venue->name, $venue->suburb]),
-            ])), $where)))
-            ->filter(fn (Coach $coach) => (! $filters['levels'] || array_intersect($filters['levels'], $coach->levels ?? []))
-                && (! $filters['types'] || array_intersect($filters['types'], $coach->lessonKinds()))
-                && (! $filters['accreditation'] || in_array($coach->accreditation, $filters['accreditation']))
-                && (! $filters['wwcc'] || $coach->showsJuniors())
-                && (! $filters['price'] || (($from = $coach->fromPrice()) && $from['cents'] >= Coach::PRICES[$filters['price']][1] && $from['cents'] <= Coach::PRICES[$filters['price']][2])));
+            ])), $words))->values();
+        }
 
-        $coaches = match ($filters['sort']) {
-            'nearest' => $coaches->sortBy(fn (Coach $coach) => $coach->km ?? PHP_INT_MAX)->values(),
+        $search = new CoachSearch($inArea, $filters);
+        ['sure' => $sure, 'unsure' => $unsure] = $search->results();
+        $order = fn (Collection $coaches) => match (true) {
             // No price listed goes last.
-            'price' => $coaches->sortBy(fn (Coach $coach) => $coach->fromPrice()['cents'] ?? PHP_INT_MAX)->values(),
+            $filters['sort'] === 'price' => $coaches->sortBy(fn (Coach $coach) => $coach->fromPrice()['cents'] ?? PHP_INT_MAX)->values(),
+            (bool) $near => $coaches->sortBy(fn (Coach $coach) => $coach->km ?? PHP_INT_MAX)->values(),
+            // Nowhere to measure from: the fullest profiles first.
             default => CoachDirectory::fullestFirst($coaches),
         };
 
-        $drafts = $this->showsDrafts($request);
-
         return view('explore.coaches', [
-            'coaches' => $coaches,
+            'sure' => $order($sure),
+            'unsure' => $order($unsure),
+            'counts' => $search->counts(),
+            'perState' => $all->countBy('state'),
+            'listedHere' => $inArea->count(),
+            'place' => $place,
             'filters' => $filters,
             'near' => $near,
             'drafts' => $drafts,
-            // Clubs that run their own lessons, for players who'd rather learn at a club.
-            'coachingClubs' => Club::query()->visible($drafts)
-                ->where('coaching_available', true)
-                ->when(! $near && $filters['where'], fn (Builder $query, string $where) => $query->search($where))
-                ->when($filters['levels'], fn (Builder $query, array $levels) => $query->where(fn (Builder $query) => collect($levels)->each(fn ($level) => $query->orWhereJsonContains('levels', $level))))
-                ->orderByRaw('coach_names_text is null')->orderBy('name')
-                ->limit(6)->get(),
         ]);
+    }
+
+    /** "Victoria", "vic" or "VIC": a state on its own picks that state's tab. */
+    private function stateNamed(string $text): ?string
+    {
+        $code = strtoupper($text);
+        if (in_array($code, Venue::STATES, true)) {
+            return $code;
+        }
+        $named = array_search(mb_strtolower($text), array_map('mb_strtolower', Venue::STATE_NAMES), true);
+
+        return $named === false ? null : $named;
+    }
+
+    /**
+     * The suburb to measure from: "Thornbury 3071", "3071", "Thornbury" or "Thornbury VIC".
+     * On a state's tab, that state's Thornbury wins over one elsewhere.
+     */
+    private function placeFor(string $text, ?string $tab): ?Locality
+    {
+        $postcode = preg_match('/\b(\d{4})\b/', $text, $match) ? $match[1] : null;
+        $words = trim((string) preg_replace('/\b\d{4}\b/', '', $text), ' ,');
+        $state = null;
+        if (preg_match('/^(.+?)[\s,]+([a-z]{2,3})$/i', $words, $parts) && in_array(strtoupper($parts[2]), Venue::STATES, true)) {
+            [$words, $state] = [trim($parts[1], ' ,'), strtoupper($parts[2])];
+        }
+        if (! $postcode && $words === '') {
+            return null;
+        }
+
+        $query = Locality::query()->whereNotNull('latitude')->whereNotNull('longitude')
+            ->when($postcode, fn (Builder $query) => $query->where('postcode', $postcode))
+            ->when($words !== '', fn (Builder $query) => $query->whereRaw('upper(suburb) = ?', [mb_strtoupper($words)]))
+            ->when($state, fn (Builder $query) => $query->where('state', $state))
+            ->orderBy('suburb');
+
+        return ($tab && ! $state ? (clone $query)->where('state', $tab)->first() : null) ?? $query->first();
     }
 
     /** A coach's profile, with their lesson calendar to book from. */

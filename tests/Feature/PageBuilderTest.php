@@ -75,7 +75,7 @@ class PageBuilderTest extends TestCase
         $this->saveLayout('coaches', '<p>Above the coaches</p><div data-live-block="content"></div><p>Below the coaches</p>', publish: true);
 
         auth()->logout();
-        $this->get('/explore/coaches')->assertOk()->assertSeeInOrder(['Above the coaches', 'List yourself as a coach', 'Below the coaches']);
+        $this->get('/explore/coaches')->assertOk()->assertSeeInOrder(['Above the coaches', 'Know a coach we’ve missed?', 'Below the coaches']);
     }
 
     public function test_layouts_are_cleaned_when_saved(): void

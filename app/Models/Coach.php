@@ -42,12 +42,15 @@ class Coach extends Model
 
     /**
      * The coaches page's "Lesson type" filter. Coaches write their lessons in their own words
-     * ("Private (1:1), Small group, DrillSquad"), so each kind is the words that mean it.
+     * ("Private (1:1), Small group, DrillSquad"), so each kind is the words that mean it, as
+     * regular expressions: "semi-private" mustn't count as private.
      */
     public const LESSON_KINDS = [
-        'private' => ['Private lessons', ['private', '1:1', '1 on 1', 'one on one', 'home lesson']],
-        'group' => ['Small groups and clinics', ['group', 'clinic', 'squad', 'semi-private', 'semi private']],
-        'intro' => ['Intro classes for new players', ['intro', 'learn to play', 'come and try', 'first lesson']],
+        'private' => ['Private', ['(?<!semi)(?<!semi[- ])private', '1:1', '\\b1 ?on ?1\\b', 'one[- ]on[- ]one', 'home lesson']],
+        'semi' => ['Semi-private', ['semi[- ]?private', '2:1', '\\b2 ?on ?1\\b', '\\bpairs?\\b', 'small group', 'buddy']],
+        'clinic' => ['Clinic', ['clinic', 'squad', 'drill', 'workshop', 'intro', 'learn to play', 'come and try', 'first lesson', 'group (?:class|session|lesson)']],
+        'junior' => ['Junior', ['junior', '\\bkids?\\b', 'children', 'youth', 'teens?\\b']],
+        'school' => ['School or club program', ['school', 'club program', 'club coaching']],
     ];
 
     /** The coaches page's price filter, on a coach's lowest price: label, from and to in cents. */
@@ -223,7 +226,7 @@ class Coach extends Model
     {
         $text = Str::lower("{$this->lesson_types} {$this->specialties}");
 
-        return array_keys(array_filter(self::LESSON_KINDS, fn (array $kind) => Str::contains($text, $kind[1])));
+        return array_keys(array_filter(self::LESSON_KINDS, fn (array $kind) => preg_match('~'.implode('|', $kind[1]).'~u', $text) === 1));
     }
 
     /** @return list<string> the home suburb, then the suburbs or areas they cover. */

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Club;
 use App\Models\Coach;
+use App\Models\ListingReport;
 use App\Models\Locality;
 use App\Models\Role;
 use App\Models\User;
@@ -134,7 +135,7 @@ class ExploreTest extends TestCase
 
         $this->post('/reports', ['kind' => 'incorrect_details', 'venue' => 'pickledome', 'details' => 'There are 12 courts now.'])
             ->assertRedirect()->assertSessionHas('report_sent');
-        $this->assertSame($this->dome->id, \App\Models\ListingReport::sole()->reportable_id);
+        $this->assertSame($this->dome->id, ListingReport::sole()->reportable_id);
     }
 
     /** Menu links to pages that aren't built yet say "Coming soon". */
@@ -202,40 +203,68 @@ class ExploreTest extends TestCase
 
     public function test_the_coaches_page_lists_the_published_coaches_from_the_admin(): void
     {
-        Club::firstWhere('name', 'Pickleball ACT')->update(['coaching_available' => true, 'coach_names_text' => 'Head coach Jo, PA Level 2']);
-        Locality::create(['postcode' => '3095', 'suburb' => 'Eltham', 'state' => 'VIC', 'latitude' => -37.714, 'longitude' => 145.148]);
+        Locality::create(['postcode' => '3095', 'suburb' => 'ELTHAM', 'state' => 'VIC', 'latitude' => -37.714, 'longitude' => 145.148]);
 
-        $this->coach(['first_name' => 'Sam', 'last_name' => 'Moss', 'suburb' => 'Eltham', 'state' => 'VIC', 'accreditation' => 'pa2', 'levels' => ['beginner', 'advanced'],
-            'lesson_types' => 'Private (1:1), small group', 'rate_cents' => 7000, 'bio' => 'Third shot drops and moving as a pair.', 'website' => 'https://sam.example']);
+        $this->coach(['first_name' => 'Sam', 'last_name' => 'Moss', 'suburb' => 'Eltham', 'state' => 'VIC', 'accreditation' => 'pa2', 'levels' => ['beginner', 'intermediate', 'advanced'],
+            'lesson_types' => 'Private (1:1), small group', 'rate_cents' => 7000, 'coaches_juniors' => false]);
         $this->coach(['first_name' => 'Mei', 'last_name' => 'Wong', 'suburb' => 'Belconnen', 'state' => 'ACT', 'accreditation' => 'pa1', 'levels' => ['new', 'beginner'],
             'lesson_types' => 'Intro class, group clinic', 'group_rate_cents' => 2500, 'coaches_juniors' => true, 'wwcc_sighted' => true]);
-        // Coaches at the Pickledome: placed by the venue.
+        // Coaches at the Pickledome: placed by the venue. Hasn't told us lessons, accreditation or juniors.
         $this->coach(['first_name' => 'Dev', 'last_name' => 'Rao', 'state' => 'ACT', 'levels' => ['open'], 'rate_cents' => 9500])->venues()->attach($this->dome);
         // Not on the site: no yes from the coach yet, or hidden.
         Coach::create(['first_name' => 'Draft', 'last_name' => 'Coach', 'state' => 'VIC', 'record_status' => 'checked']);
         $this->coach(['first_name' => 'Hidden', 'last_name' => 'Coach'])->update(['status' => 'hidden']);
 
-        $this->get('/explore/coaches')->assertOk()
-            ->assertSee('Find a coach who fits your game.')
-            ->assertSee('3 coaches')->assertSee('Sam Moss')->assertSee('Mei Wong')->assertSee('Dev Rao')
+        $page = $this->get('/explore/coaches')->assertOk()
+            ->assertSee('coaches in Australia')->assertSee('3 coaches')
+            ->assertSee('Sam Moss')->assertSee('Mei Wong')->assertSee('Dev Rao')
             ->assertDontSee('Draft Coach')->assertDontSee('Hidden Coach')
-            ->assertSee('PA Level 2')->assertSee('Private from')->assertSee('Groups from')->assertSee('https://sam.example')
-            ->assertSee('Coaches at')->assertSee('Pickledome')
-            ->assertSee('Head coach Jo, PA Level 2')
+            ->assertSee('Pickleball Australia Level 2 · Eltham')->assertSee('Beginner')->assertSee('Advanced')
+            ->assertSee('Private, semi-private')->assertSee('from $70 an hour')->assertSee('from $25 a person')
+            ->assertSee('Juniors · WWCC sighted')->assertSee('Send an enquiry')
+            ->assertSee('Know a coach we’ve missed?')->assertSee(route('reports.create', ['kind' => 'new_coach']))
             ->assertDontSee('noindex', false);
+        // The state tabs count every listed coach.
+        $this->assertEquals(['VIC' => 1, 'ACT' => 2], $page->viewData('perState')->all());
+        // Each option counts the coaches it would show.
+        $this->assertSame(['private' => 1, 'semi' => 1, 'clinic' => 1, 'junior' => 0, 'school' => 0], $page->viewData('counts')['types']);
 
-        $this->get('/explore/coaches?levels[]=open')->assertSee('Dev Rao')->assertDontSee('Mei Wong')->assertSee('Remove')->assertSee('noindex', false);
-        $this->get('/explore/coaches?types[]=private')->assertSee('Sam Moss')->assertDontSee('Mei Wong');
-        $this->get('/explore/coaches?types[]=intro')->assertSee('Mei Wong')->assertDontSee('Sam Moss');
-        $this->get('/explore/coaches?price=under_60&wwcc=1')->assertSee('Mei Wong')->assertDontSee('Sam Moss')->assertDontSee('Dev Rao');
-        $this->get('/explore/coaches?accreditation[]=pa2')->assertSee('1 coach')->assertSee('Sam Moss');
-        $this->get('/explore/coaches?where=eltham')->assertSee('1 coach')->assertSee('Sam Moss');
-        $this->get('/explore/coaches?where=pickledome')->assertSee('Dev Rao')->assertDontSee('Sam Moss');
-        // Near me: by their suburb, or by a venue they coach at.
-        $this->get('/explore/coaches?lat=-37.7140&lng=145.1480&distance=5')->assertSee('Sam Moss')->assertSee('0.0 km')->assertDontSee('Dev Rao');
-        $this->get('/explore/coaches?lat=-35.4104&lng=149.1294&distance=5')->assertSee('Dev Rao')->assertDontSee('Sam Moss');
+        // A state's tab.
+        $this->get('/explore/coaches?state=ACT')->assertSee('coaches in Australian Capital Territory')->assertSee('Mei Wong')->assertDontSee('Sam Moss');
+
+        // Filters. Dev hasn't said what lessons he runs, so he's listed after the sure matches unless they untick that.
+        $this->get('/explore/coaches?levels[]=open')->assertSee('Dev Rao')->assertDontSee('Mei Wong')->assertSee('noindex', false);
+        $this->get('/explore/coaches?types[]=private')->assertSeeInOrder(['Sam Moss', 'Haven’t told us yet', 'Dev Rao'])->assertDontSee('Mei Wong');
+        $this->get('/explore/coaches?types[]=private&unknown=0')->assertSee('Sam Moss')->assertDontSee('Dev Rao');
+        $this->get('/explore/coaches?types[]=clinic&unknown=0')->assertSee('Mei Wong')->assertDontSee('Sam Moss');
+        $this->get('/explore/coaches?wwcc=1&unknown=0')->assertSee('Mei Wong')->assertDontSee('Sam Moss')->assertDontSee('Dev Rao');
+        $this->get('/explore/coaches?accreditation[]=pa2&unknown=0')->assertSee('1 coach')->assertSee('Sam Moss');
         $this->get('/explore/coaches?sort=price')->assertSeeInOrder(['Mei Wong', 'Sam Moss', 'Dev Rao']);
-        $this->get('/explore/coaches?levels[]=open&types[]=intro')->assertSee('No coaches match those filters.');
+        $this->get('/explore/coaches?levels[]=open&types[]=clinic&unknown=0')->assertSee('No coaches match those filters');
+        // A suburb in a state nobody is listed in yet: say we're adding them there, not "no match".
+        Locality::create(['postcode' => '5000', 'suburb' => 'ADELAIDE', 'state' => 'SA', 'latitude' => -34.928, 'longitude' => 138.6]);
+        $this->get('/explore/coaches?near=Adelaide')->assertSee('We’re adding coaches in South Australia now')->assertDontSee('No coaches match those filters');
+        // Words that aren't a suburb and match nobody are just no match.
+        $this->get('/explore/coaches?near=nowhereville')->assertSee('No coaches match those filters')->assertDontSee('We’re adding coaches');
+
+        // Near a suburb or postcode: picks its state and measures from it.
+        $this->get('/explore/coaches?near=eltham')->assertSee('value="Eltham 3095"', false)->assertSee('coach in Victoria')
+            ->assertSee('How far from Eltham')->assertSee('0.0')->assertSee('Sam Moss');
+        $this->get('/explore/coaches?near=3095&distance=5')->assertSee('Sam Moss')->assertSee('within 5 km of Eltham');
+        $this->get('/explore/coaches?near=Victoria')->assertSee('coach in Victoria');
+        // Words that aren't a suburb: a venue they coach at. The old ?where= still works.
+        $this->get('/explore/coaches?near=pickledome')->assertSee('Dev Rao')->assertDontSee('Sam Moss')->assertSee('We don’t know a suburb called');
+        $this->get('/explore/coaches?where=eltham')->assertSee('Sam Moss');
+        // Near me: by their suburb, or by a venue they coach at. Mei can't be placed, so she's "not sure".
+        $this->get('/explore/coaches?lat=-35.4104&lng=149.1294&distance=5&unknown=0')->assertSee('Dev Rao')->assertDontSee('Sam Moss')->assertDontSee('Mei Wong');
+    }
+
+    public function test_tell_us_about_a_coach(): void
+    {
+        $this->get(route('reports.create', ['kind' => 'new_coach']))->assertOk()->assertSee('A coach we’ve missed');
+        $this->post(route('reports.store'), ['kind' => 'new_coach', 'state' => 'VIC', 'area' => 'Thornbury', 'details' => 'Jo Lee coaches at Darebin, jo@lee.au'])
+            ->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('listing_reports', ['kind' => 'new_coach', 'state' => 'VIC', 'area' => 'Thornbury']);
     }
 
     public function test_the_home_page_shows_listed_coaches_only(): void
@@ -246,9 +275,9 @@ class ExploreTest extends TestCase
         Coach::create(['first_name' => 'Draft', 'last_name' => 'Coach', 'state' => 'VIC']);
 
         $this->get('/')->assertSee('Sam Moss')->assertSee('Eltham, VIC')->assertSee('From $70 an hour')->assertDontSee('Draft Coach');
-        $this->get('/explore/coaches')->assertDontSee('No coaches listed yet.');
+        $this->get('/explore/coaches')->assertDontSee('We’re adding coaches in Australia now');
         Coach::query()->update(['status' => 'hidden']);
-        $this->get('/explore/coaches')->assertSee('No coaches listed yet.');
+        $this->get('/explore/coaches')->assertSee('0 coaches listed yet')->assertSee('We’re adding coaches in Australia now')->assertSee('How results will look');
     }
 
     public function test_empty_directory(): void

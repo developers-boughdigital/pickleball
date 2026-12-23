@@ -59,7 +59,7 @@ class CoachBookingTest extends TestCase
     {
         $this->get('/explore/coaches')->assertOk()
             ->assertSee(route('explore.coach', $this->coach), false)
-            ->assertSee('Book a lesson');
+            ->assertSee('Send an enquiry');
     }
 
     public function test_the_profile_shows_the_coach_and_the_free_times(): void

@@ -17,7 +17,7 @@ use Illuminate\Support\Str;
  */
 final class PaddleFinder
 {
-    public const LEVEL_DUPR = ['new' => 'under 2.0', 'beginner' => '2.0 to 2.9', 'intermediate' => '3.0 to 3.49', 'advanced' => '3.5 to 4.24', 'open' => '4.25 and up'];
+    public const LEVEL_DUPR = Club::LEVEL_DUPR;
 
     /** Key => [name, what it means]. */
     public const STYLES = [

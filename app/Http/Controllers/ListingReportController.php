@@ -9,7 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
-/** "Tell us about a court" and "report incorrect details" from the public site. */
+/** "Tell us about a court", "tell us about a coach" and "report incorrect details" from the public site. */
 class ListingReportController extends Controller
 {
     /**
@@ -47,7 +47,7 @@ class ListingReportController extends Controller
             'email' => ['nullable', 'email', 'max:255'],
             'details' => ['required', 'string', 'min:5', 'max:2000'],
         ], [
-            'details.required' => 'Tell us where the court is, or what needs fixing.',
+            'details.required' => 'Tell us where the court is, who the coach is, or what needs fixing.',
             'details.min' => 'Tell us a little more, so we can find it.',
         ]);
 

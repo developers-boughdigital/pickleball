@@ -51,6 +51,9 @@ trait DirectoryListing
 
     public const STATES = ['ACT', 'NSW', 'NT', 'QLD', 'SA', 'TAS', 'VIC', 'WA'];
 
+    /** The order state tabs are shown in: the states first, by size, then the territories. */
+    public const STATE_TABS = ['NSW', 'QLD', 'VIC', 'SA', 'TAS', 'WA', 'ACT', 'NT'];
+
     public const STATE_NAMES = [
         'ACT' => 'Australian Capital Territory',
         'NSW' => 'New South Wales',

@@ -1,271 +1,250 @@
+{{--
+    Coaches (design PUB-29, "Coaches in Victoria, coach index with filters"): results header with the
+    suburb box and state tabs, the filter rail (a full-screen sheet on phones), coach rows, and the
+    "Know a coach we've missed?" band. Wording is in Content > Pages > Coaches. The coaches are the
+    published ones in Coaches in the admin (see CoachDirectory); the filtering is App\Support\CoachSearch.
+--}}
 @php
     use App\Models\Club;
     use App\Models\Coach;
+    use App\Models\Locality;
+    use App\Models\Venue;
+    use App\Support\CoachSearch;
 
-    $dollars = fn (int $cents) => '$'.number_format($cents / 100, $cents % 100 ? 2 : 0);
-    // Accreditations worth filtering on: "Not accredited" isn't something a player looks for.
-    $accreditations = array_diff_key(Coach::ACCREDITATIONS, ['unaccredited' => 1]);
-    // Same page with one filter value taken out, for the "applied" chips.
-    $without = function (string $key, ?string $value = null) {
-        $query = request()->query();
-        if ($value === null) {
-            unset($query[$key]);
-        } else {
-            $query[$key] = array_values(array_diff((array) ($query[$key] ?? []), [$value]));
-        }
+    $state = $filters['state'];
+    $placeName = $state ? Venue::STATE_NAMES[$state] : 'Australia';
+    $results = $sure->concat($unsure);
+    $total = $results->count();
+    $coachWord = fn (int $count) => $count === 1 ? 'coach' : 'coaches';
+    $keep = array_filter(['drafts' => $drafts ? 1 : null]);
+    // What's in the box: the suburb we found, as "Thornbury 3071", or the words as typed.
+    $nearLabel = $place ? trim(Locality::suburbName($place->suburb).' '.$place->postcode) : $filters['near'];
+    $fromName = $place ? Locality::suburbName($place->suburb) : 'you';
 
-        return route('explore.coaches', $query);
-    };
-    $applied = array_filter([
-        ...($near ? [['Within '.$filters['distance'].' km', $without('distance')]] : []),
-        ...array_map(fn ($key) => [Club::LEVELS[$key], $without('levels', $key)], $filters['levels']),
-        ...array_map(fn ($key) => [Coach::LESSON_KINDS[$key][0], $without('types', $key)], $filters['types']),
-        ...($filters['price'] ? [[Coach::PRICES[$filters['price']][0], $without('price')]] : []),
-        ...array_map(fn ($key) => [Coach::ACCREDITATIONS[$key], $without('accreditation', $key)], $filters['accreditation']),
-        ...($filters['wwcc'] ? [['Coaches juniors', $without('wwcc')]] : []),
-    ]);
-    // Filtered and searched versions stay out of search results; the plain list is indexed.
-    $filtered = $near || $applied || $filters['where'] || $filters['sort'] !== 'best';
-    // An empty list is a thin page: it stays out of search until coaches are listed.
-    $noindex = $filtered || $coaches->isEmpty();
+    // The tabs keep the filters but not the suburb, which belongs to one state.
+    $filterQuery = array_filter([
+        'levels' => $filters['levels'], 'types' => $filters['types'], 'accreditation' => $filters['accreditation'],
+        'wwcc' => $filters['wwcc'] ? 1 : null, 'unknown' => $filters['unknown'] ? null : 0, 'sort' => $filters['sort'] === 'price' ? 'price' : null,
+    ], fn ($value) => $value !== null && $value !== []);
+    $tabUrl = fn (?string $code) => route('explore.coaches', [...$filterQuery, ...array_filter(['state' => $code]), ...$keep]);
+    $clearUrl = route('explore.coaches', array_filter(['state' => $state, 'near' => $filters['near'], ...$keep]));
+
+    $used = count($filters['levels']) + count($filters['types']) + count($filters['accreditation']) + (int) $filters['wwcc'] + (int) (bool) $filters['distance'];
+    $filtered = $used || $filters['near'] || $near || $filters['sort'] === 'price' || ! $filters['unknown'];
+    $noindex = $filtered || $total === 0;
+
+    $accreditations = array_map(fn (string $label) => $label === 'International accreditation' ? 'International' : $label, CoachSearch::accreditations());
+    $legend = 'mb-2 p-0 font-display text-xl leading-6 font-bold';
+    $option = 'flex min-h-9 cursor-pointer items-center gap-2.5';
+    $box = 'size-5 shrink-0 accent-court';
+    $count = 'ml-auto text-sm text-muted tabular-nums';
+    $blank = 'rounded-[3px] bg-ball-soft px-[3px] text-navy shadow-[inset_0_-1.5px_0_#b45309]';
 @endphp
 
-{{-- The coaches are the published ones in Coaches in the admin (see CoachDirectory). --}}
-<x-site title="Find a pickleball coach" description="Private lessons, small groups and clinics near you, filtered by your level."
-    :canonical="route('explore.coaches')" :noindex="$noindex" page-type="CollectionPage" layout="coaches"
-    :breadcrumbs="[['Home', route('home')], ['Play', route('play')], ['Coaches', route('explore.coaches')]]"
-    :schema="[\App\Support\Seo\Schema::itemList('Pickleball clubs that offer coaching', $coachingClubs->map(fn ($club) => ['name' => $club->name, 'url' => route('explore.club', $club)]))]">
+<x-site :title="'Pickleball coaches in '.$placeName" :description="page_text('coaches.intro')"
+    :canonical="route('explore.coaches', array_filter(['state' => $state]))" :noindex="$noindex" page-type="CollectionPage" layout="coaches"
+    :breadcrumbs="[['Home', route('home')], ['Coaches', route('explore.coaches')], ...($state ? [[$placeName, route('explore.coaches', ['state' => $state])]] : [])]"
+    :schema="[\App\Support\Seo\Schema::itemList('Pickleball coaches in '.$placeName, $results->take(24)->map(fn ($coach) => ['name' => $coach->name(), 'url' => route('explore.coach', $coach)]))]">
+    {{-- One form: the suburb box, the filters and the sort. Ticking a filter on a computer shows the results
+         straight away; on a phone the sheet stays open until "Show". --}}
     <form method="GET" action="{{ route('explore.coaches') }}"
-        x-data="nearMe('Try a suburb instead.')"
-        @change="$event.target.type !== 'text' && $el.requestSubmit()"
-    >
-        <input type="hidden" name="lat" x-ref="lat" value="{{ $near['lat'] ?? '' }}">
-        <input type="hidden" name="lng" x-ref="lng" value="{{ $near['lng'] ?? '' }}">
+        x-data="{ open: false, changed: false }"
+        x-effect="document.body.classList.toggle('overflow-hidden', open)"
+        @keydown.escape.window="open = false"
+        @change="if ($event.target.name === 'near') return; if (open && $event.target.closest('#filters')) { changed = true; return } $el.requestSubmit()">
+        @if ($state) <input type="hidden" name="state" value="{{ $state }}"> @endif
+        @if ($drafts) <input type="hidden" name="drafts" value="1"> @endif
 
-        {{-- Hero --}}
-        <section class="border-b border-line bg-white">
-            <div class="site-wrap pt-6 pb-8">
-                <nav aria-label="Breadcrumb" class="flex flex-wrap gap-2 text-muted">
-                    <a href="{{ route('home') }}" class="site-link font-normal">Home</a><span aria-hidden="true">›</span>
-                    <a href="{{ route('play') }}" class="site-link font-normal">Play</a><span aria-hidden="true">›</span>
-                    <span class="font-bold text-navy">Coaches</span>
+        {{-- Results header (TDC037) --}}
+        <section class="bg-court text-white">
+            <div class="site-wrap pt-5 sm:pt-6">
+                <a href="{{ route('home') }}" class="inline-flex min-h-11 items-center font-bold text-white no-underline hover:text-white sm:hidden">‹ Home</a>
+                <nav aria-label="Breadcrumb" class="text-sm text-[#c9d8f4] max-sm:hidden">
+                    <a href="{{ route('home') }}" class="border-b border-white/45 text-white no-underline hover:text-white">Home</a> ›
+                    @if ($state)
+                        <a href="{{ $tabUrl(null) }}" class="border-b border-white/45 text-white no-underline hover:text-white">Coaches</a> ›
+                        <b aria-current="page">{{ $placeName }}</b>
+                    @else
+                        <b aria-current="page">Coaches</b>
+                    @endif
                 </nav>
-                <div class="mt-5 flex flex-wrap items-end gap-8">
-                    <div class="min-w-0 flex-[1_1_480px]">
-                        <h1 class="font-display text-[40px] leading-[44px] font-bold sm:text-5xl sm:leading-[52px]">{{ page_text('coaches.title') }}</h1>
-                        <p class="mt-3.5 max-w-[620px] text-lg leading-7 text-muted">{{ page_text('coaches.intro') }}</p>
-                    </div>
-                    <div class="flex min-w-0 flex-[1_1_420px] flex-wrap items-end gap-3">
-                        <div class="flex flex-[1_1_240px] flex-col gap-1.5">
-                            <label for="where" class="font-bold">Where do you want lessons?</label>
-                            <input id="where" type="text" name="where" value="{{ $filters['where'] }}" placeholder="Suburb or state" class="site-field">
-                        </div>
-                        <button type="button" @click="locate()" :disabled="locating" class="site-btn-outline min-h-14">
-                            <x-icon name="map-pin" class="size-5" />
-                            <span x-text="locating ? 'Finding you…' : 'Near me'">Near me</span>
-                        </button>
-                        <button class="site-btn-ball min-h-14 px-7 text-lg">Find a coach</button>
-                    </div>
+
+                <h1 class="mt-2 font-display text-[34px] leading-[38px] font-bold text-balance text-white sm:mt-3.5 sm:text-5xl sm:leading-[52px]">
+                    <span class="text-[1.25em] tabular-nums">{{ number_format($listedHere) }}</span> {{ $coachWord($listedHere) }} in {{ $placeName }}
+                </h1>
+
+                <div role="search" class="mt-[18px] flex max-w-[640px] flex-wrap gap-2">
+                    <label class="flex h-14 flex-[1_1_260px] items-center gap-2.5 rounded-xl bg-white px-3.5 text-navy focus-within:outline-4 focus-within:outline-ball">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-[22px] shrink-0 text-court" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
+                        <input type="search" name="near" value="{{ $nearLabel }}" aria-label="Near a suburb or postcode" placeholder="Near a suburb or postcode" autocomplete="off" maxlength="60"
+                            class="min-w-0 flex-1 border-0 bg-transparent p-0 text-lg text-navy placeholder:text-muted focus:ring-0 focus:outline-none">
+                    </label>
                 </div>
-                <p x-show="problem" x-text="problem" x-cloak class="mt-2 text-[#b42318]"></p>
+                @if ($filters['near'] && ! $place)
+                    <p class="mt-2 max-w-[640px] text-[#e6eefb]">We don’t know a suburb called “{{ $filters['near'] }}”, so these are coaches whose names, areas or venues mention it. For distances, try a suburb and postcode, like Thornbury 3071.</p>
+                @endif
+
+                <nav aria-label="States" class="mt-[22px] flex gap-1 overflow-x-auto border-b border-white/30 [scrollbar-width:none] sm:flex-wrap">
+                    @foreach (Venue::STATE_TABS as $code)
+                        <a href="{{ $tabUrl($code) }}" @if ($state === $code) aria-current="page" @endif
+                            class="shrink-0 px-3 pt-2 pb-2.5 font-bold text-white no-underline hover:text-white aria-[current=page]:shadow-[inset_0_-4px_0_var(--color-ball)]">{{ $code }}<span class="ml-1 font-normal text-[#c9d8f4] tabular-nums">{{ $perState[$code] ?? 0 }}</span></a>
+                    @endforeach
+                </nav>
             </div>
         </section>
 
-        <div class="site-wrap flex flex-wrap items-start gap-8 pt-8 pb-16">
-            {{-- Filters --}}
-            <aside aria-label="Filters" class="max-w-full min-w-0 flex-[1_1_280px]">
-                <div class="site-card px-6 pt-1 pb-5">
-                    <div class="flex items-center justify-between pt-4">
-                        <h2 class="site-h2">Filters</h2>
-                        <a href="{{ route('explore.coaches') }}" class="site-link inline-flex min-h-11 items-center px-2">Clear all</a>
+        <section class="site-wrap pt-2 pb-[72px] lg:grid lg:grid-cols-[300px_minmax(0,1fr)] lg:items-start lg:gap-10 lg:pt-8">
+            {{-- Filters (TDC038): a rail on computers, a full-screen sheet on phones. --}}
+            <aside id="filters" aria-label="Filters"
+                class="border-t-2 border-navy max-lg:fixed max-lg:inset-0 max-lg:z-40 max-lg:hidden max-lg:overflow-auto max-lg:border-t-0 max-lg:bg-surface max-lg:px-4 max-lg:pt-4 max-lg:pb-24 lg:sticky lg:top-24"
+                :class="open && 'max-lg:block!'">
+                <div class="flex items-center justify-between border-b-2 border-navy pb-2 lg:hidden">
+                    <b class="font-display text-2xl">Filters</b>
+                    <button type="button" class="site-btn-outline" @click="open = false">Close</button>
+                </div>
+
+                <fieldset class="border-b border-line py-4" @disabled(! $near)>
+                    <legend class="{{ $legend }}">{{ $near ? 'How far from '.$fromName : 'How far' }}</legend>
+                    <div @class(['grid grid-cols-4 overflow-hidden rounded-xl border-2 border-line-strong', 'opacity-50' => ! $near])>
+                        @foreach ([5, 10, 25, null] as $km)
+                            <label class="relative flex min-h-11 cursor-pointer items-center justify-center border-l border-line font-bold first:border-l-0 has-checked:bg-court has-checked:text-white has-focus-visible:outline-3 has-focus-visible:outline-ball">
+                                <input type="radio" name="distance" value="{{ $km }}" @checked($filters['distance'] === $km) class="pointer-events-none absolute opacity-0">{{ $km ? $km.' km' : 'Any' }}
+                            </label>
+                        @endforeach
                     </div>
+                    @unless ($near)
+                        <p class="mt-1.5 text-sm leading-5 text-muted">Type a suburb or postcode above to choose a distance.</p>
+                    @endunless
+                </fieldset>
 
-                    @php
-                        $legend = 'mb-2.5 font-display text-[22px] leading-7 font-semibold';
-                        $option = 'flex min-h-11 cursor-pointer items-center gap-3';
-                        $box = 'size-6 shrink-0 accent-court';
-                    @endphp
+                <fieldset class="border-b border-line py-4">
+                    <legend class="{{ $legend }}">Teaches</legend>
+                    @foreach (Club::LEVELS as $key => $label)
+                        <label class="{{ $option }}"><input type="checkbox" name="levels[]" value="{{ $key }}" @checked(in_array($key, $filters['levels'])) class="{{ $box }}"><span>{{ $label }}, {{ Club::LEVEL_DUPR[$key] }}</span><span class="{{ $count }}">{{ $counts['levels'][$key] }}</span></label>
+                    @endforeach
+                </fieldset>
 
-                    <fieldset class="border-b border-line py-5" @disabled(! $near)>
-                        <legend class="{{ $legend }}">Distance</legend>
-                        @foreach ([5, 10, 25, 50] as $km)
-                            <label class="{{ $option }} {{ $near ? '' : 'opacity-50' }}"><input type="radio" name="distance" value="{{ $km }}" @checked($filters['distance'] === $km) class="{{ $box }}">Within {{ $km }} km</label>
-                        @endforeach
-                        @unless ($near)
-                            <p class="mt-1 text-muted">Use “Near me” to search by distance.</p>
-                        @endunless
-                    </fieldset>
+                <fieldset class="border-b border-line py-4">
+                    <legend class="{{ $legend }}">Lesson type</legend>
+                    @foreach (Coach::LESSON_KINDS as $key => [$label])
+                        <label class="{{ $option }}"><input type="checkbox" name="types[]" value="{{ $key }}" @checked(in_array($key, $filters['types'])) class="{{ $box }}"><span>{{ $label }}</span><span class="{{ $count }}">{{ $counts['types'][$key] }}</span></label>
+                    @endforeach
+                </fieldset>
 
-                    <fieldset class="border-b border-line py-5">
-                        <legend class="{{ $legend }}">Your level</legend>
-                        @foreach (Club::LEVELS as $key => $label)
-                            <label class="{{ $option }}"><input type="checkbox" name="levels[]" value="{{ $key }}" @checked(in_array($key, $filters['levels'])) class="{{ $box }}"><x-site.level :level="$key" /></label>
-                        @endforeach
-                    </fieldset>
+                <fieldset class="border-b border-line py-4">
+                    <legend class="{{ $legend }}">Accreditation</legend>
+                    @foreach ($accreditations as $key => $label)
+                        <label class="{{ $option }}"><input type="checkbox" name="accreditation[]" value="{{ $key }}" @checked(in_array($key, $filters['accreditation'])) class="{{ $box }}"><span>{{ $label }}</span><span class="{{ $count }}">{{ $counts['accreditation'][$key] }}</span></label>
+                    @endforeach
+                </fieldset>
 
-                    <fieldset class="border-b border-line py-5">
-                        <legend class="{{ $legend }}">Lesson type</legend>
-                        @foreach (Coach::LESSON_KINDS as $key => [$label])
-                            <label class="{{ $option }}"><input type="checkbox" name="types[]" value="{{ $key }}" @checked(in_array($key, $filters['types'])) class="{{ $box }}">{{ $label }}</label>
-                        @endforeach
-                    </fieldset>
+                <fieldset class="border-b border-line py-4">
+                    <legend class="{{ $legend }}">Juniors</legend>
+                    <label class="{{ $option }}"><input type="checkbox" name="wwcc" value="1" @checked($filters['wwcc']) class="{{ $box }}"><span>Working With Children Check sighted</span><span class="{{ $count }}">{{ $counts['wwcc']['1'] }}</span></label>
+                </fieldset>
 
-                    <fieldset class="border-b border-line py-5">
-                        <legend class="{{ $legend }}">Price a lesson</legend>
-                        <p class="mb-1 text-muted">Their lowest price: private by the hour, or groups by the person.</p>
-                        <label class="{{ $option }}"><input type="radio" name="price" value="" @checked(! $filters['price']) class="{{ $box }}">Any price</label>
-                        @foreach (Coach::PRICES as $key => [$label])
-                            <label class="{{ $option }}"><input type="radio" name="price" value="{{ $key }}" @checked($filters['price'] === $key) class="{{ $box }}">{{ $label }}</label>
-                        @endforeach
-                    </fieldset>
+                <fieldset class="border-b border-line py-4">
+                    <legend class="{{ $legend }}">Not sure yet</legend>
+                    <input type="hidden" name="unknown" value="0">
+                    <label class="{{ $option }}"><input type="checkbox" name="unknown" value="1" @checked($filters['unknown']) class="{{ $box }}"><span>Include coaches who haven’t told us yet</span></label>
+                    <p class="mt-1.5 text-sm leading-5 text-muted">They’re listed after the ones that have confirmed it, so you can still find them.</p>
+                </fieldset>
 
-                    <fieldset class="border-b border-line py-5">
-                        <legend class="{{ $legend }}">Accreditation</legend>
-                        @foreach ($accreditations as $key => $label)
-                            <label class="{{ $option }}"><input type="checkbox" name="accreditation[]" value="{{ $key }}" @checked(in_array($key, $filters['accreditation'])) class="{{ $box }}">{{ $label }}</label>
-                        @endforeach
-                    </fieldset>
+                <a href="{{ $clearUrl }}" class="site-link mt-3 inline-flex min-h-11 items-center">Clear all filters</a>
 
-                    <fieldset class="py-5">
-                        <legend class="{{ $legend }}">Coaching juniors</legend>
-                        <label class="{{ $option }}"><input type="checkbox" name="wwcc" value="1" @checked($filters['wwcc']) class="{{ $box }}">Coaches juniors, with a Working With Children Check we’ve sighted</label>
-                    </fieldset>
-
-                    <button class="site-btn-primary min-h-14 w-full text-lg">Show {{ $coaches->count() }} {{ str('coach')->plural($coaches->count()) }}</button>
+                <div class="fixed inset-x-0 bottom-0 flex border-t border-line bg-white px-4 py-3 lg:hidden">
+                    <button class="site-btn-ball min-h-14 flex-1 text-lg" x-text="changed ? 'Show results' : @js('Show '.$total.' '.$coachWord($total))">Show {{ $total }} {{ $coachWord($total) }}</button>
                 </div>
             </aside>
 
             {{-- Results --}}
-            <div class="flex min-w-0 flex-[999_1_560px] flex-col gap-5">
-                <div class="flex flex-wrap items-center justify-between gap-3">
-                    <p class="text-lg leading-7">
-                        <span class="font-display text-[28px] font-bold">{{ $coaches->count() }} {{ str('coach')->plural($coaches->count()) }}</span>
-                        @if ($near)
-                            <span class="text-muted">within {{ $filters['distance'] }} km of you</span>
-                        @elseif ($filters['where'])
-                            <span class="text-muted">in {{ $filters['where'] }}</span>
-                        @endif
-                    </p>
-                    <div class="flex flex-wrap items-center gap-3">
-                        <label for="sort" class="font-bold">Sort by</label>
-                        <select id="sort" name="sort" class="min-h-11 rounded-md border-2 border-line-strong bg-white pr-10 pl-3">
-                            @foreach (['best' => 'Best match', 'nearest' => 'Nearest', 'price' => 'Lowest price'] as $value => $label)
-                                <option value="{{ $value }}" @selected($filters['sort'] === $value) @disabled($value === 'nearest' && ! $near)>{{ $label }}</option>
-                            @endforeach
-                        </select>
-                    </div>
+            <div class="min-w-0">
+                <div class="sticky top-[60px] z-[5] my-2 flex items-center justify-between gap-2 bg-surface py-2 lg:hidden">
+                    <button type="button" class="site-btn-outline min-h-12" @click="open = true; changed = false">Filters @if ($used) <span class="rounded-full bg-court px-2 text-sm text-white">{{ $used }}</span> @endif</button>
+                    <span class="text-muted">{{ $total }} {{ $coachWord($total) }}</span>
                 </div>
 
-                @if ($applied)
-                    <div role="group" aria-label="Filters applied" class="flex flex-wrap items-center gap-2">
-                        @foreach ($applied as [$label, $link])
-                            <a href="{{ $link }}" class="site-chip site-chip-on">{{ $label }} <span aria-hidden="true">×</span><span class="sr-only">Remove</span></a>
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b-2 border-navy pb-3">
+                    <b class="font-display text-[22px]">{{ $total }} {{ $coachWord($total) }}{{ $listedHere === 0 ? ' listed yet' : '' }}@if ($near && $filters['distance']) <span class="font-sans text-base font-normal text-muted">within {{ $filters['distance'] }} km of {{ $fromName }}</span>@endif</b>
+                    <label class="flex items-center gap-2 font-bold">Sort
+                        <select name="sort" class="h-11 rounded-xl border-2 border-line-strong bg-white pr-10 pl-3 font-bold text-navy">
+                            <option value="nearest" @selected($filters['sort'] === 'nearest')>{{ $near ? 'Nearest first' : 'Best match' }}</option>
+                            <option value="price" @selected($filters['sort'] === 'price')>Lowest price</option>
+                        </select>
+                    </label>
+                </div>
+
+                @if ($listedHere === 0 && ($place || ! $filters['near']))
+                    {{-- Nobody listed in this state yet: say so, and show the shape of a result. Words that
+                         aren't a suburb we know fall through to "no match" instead, as they only narrowed the list. --}}
+                    <div class="mt-6 rounded-2xl border-2 border-dashed border-line-strong bg-white p-5 sm:p-7">
+                        <h2 class="font-display text-[28px] leading-8 font-bold">{{ str_replace(':place', $placeName, page_text('coaches.empty_title')) }}</h2>
+                        <p class="mt-2 max-w-[34em] text-muted">{{ page_text('coaches.empty_text') }}</p>
+                        <div class="mt-4 flex flex-wrap items-center gap-4">
+                            <a href="{{ route('coaches.join') }}" class="site-btn-primary">{{ page_text('coaches.list_button') }}</a>
+                            <a href="{{ route('reports.create', ['kind' => 'new_coach']) }}" class="site-link">{{ page_text('coaches.help_button') }}</a>
+                        </div>
+                    </div>
+                    <p class="mt-8 font-display text-[15px] font-semibold tracking-[.09em] text-muted uppercase">{{ page_text('coaches.empty_label') }}</p>
+                    <div class="border-t-2 border-navy opacity-85" aria-hidden="true">
+                        @foreach ([['Pickleball Australia Level 1', 'intermediate'], ['Pickleball Australia Level 2', 'advanced'], ['Pickleball Australia Level 1', 'intermediate']] as [$level, $top])
+                            <div class="grid grid-cols-[52px_minmax(0,1fr)] items-start gap-3.5 border-b border-line py-[18px] sm:grid-cols-[72px_minmax(0,1fr)_auto] sm:items-center sm:gap-5">
+                                <span class="grid size-[52px] place-items-center rounded-full bg-court-soft text-sm text-court shadow-[0_0_0_3px_#fff,0_0_0_5px_var(--color-gum)] sm:size-[72px]">Photo</span>
+                                <div class="min-w-0">
+                                    <h3 class="font-display text-[19px] leading-6 font-bold sm:text-[22px] sm:leading-7"><span class="{{ $blank }}">[Coach name]</span></h3>
+                                    <p class="mt-0.5 text-muted"><span class="{{ $blank }}">[{{ $level }}]</span> · <span class="{{ $blank }}">[Suburb]</span></p>
+                                    <div class="mt-2 flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-sm">
+                                        <span class="inline-flex items-center gap-2">
+                                            <span class="inline-flex items-center gap-1.5 font-bold before:size-2.5 before:rounded-full before:bg-level-beginner">Beginner</span> to
+                                            <span class="inline-flex items-center gap-1.5 font-bold before:size-2.5 before:rounded-full {{ $top === 'advanced' ? 'before:bg-level-advanced' : 'before:bg-level-intermediate' }}">{{ Club::LEVELS[$top] }}</span>
+                                        </span>
+                                        <span class="{{ $blank }}">[Private, clinic]</span>
+                                    </div>
+                                </div>
+                                <div class="col-start-2 flex flex-col items-start gap-2 sm:col-start-auto sm:items-end sm:text-right">
+                                    <span class="font-display text-[22px] leading-7 font-bold sm:text-[28px]"><span class="{{ $blank }}">[0.0]</span><small class="ml-0.5 text-base text-muted">km</small></span>
+                                    <span class="text-sm text-muted">from <span class="{{ $blank }}">$[00]</span> an hour</span>
+                                    <span class="site-btn-primary mt-1 min-h-11 px-[18px] text-base">Send an enquiry</span>
+                                </div>
+                            </div>
                         @endforeach
                     </div>
-                @endif
-
-                @forelse ($coaches as $coach)
-                    @php
-                        $from = $coach->fromPrice();
-                        $lessons = collect([$coach->lesson_types, $coach->specialties])->filter()->join(' · ');
-                    @endphp
-                    {{-- The whole card opens the profile (the name's link stretches over it); links inside sit above it. --}}
-                    <article class="site-card group relative flex flex-wrap gap-6 p-6 transition hover:shadow-[0_12px_32px_rgb(15_27_45/0.14)]">
-                        @if ($coach->photoUrl())
-                            <img src="{{ $coach->photoUrl() }}" alt="" loading="lazy" class="size-24 shrink-0 rounded-full object-cover">
-                        @else
-                            <div aria-hidden="true" class="grid size-24 shrink-0 place-items-center rounded-full font-display text-[32px] font-bold {{ ['bg-court-soft text-court-deep', 'bg-gum-soft text-gum-text', 'bg-ball-soft text-navy'][$loop->index % 3] }}">{{ $coach->initials() }}</div>
-                        @endif
-                        <div class="flex min-w-0 flex-[1_1_300px] flex-col gap-2.5">
-                            <div class="flex flex-wrap items-baseline gap-x-4 gap-y-2">
-                                <h2 class="site-h2"><a href="{{ route('explore.coach', [$coach, ...($drafts ? ['drafts' => 1] : [])]) }}" class="text-navy no-underline after:absolute after:inset-0 after:rounded-[inherit] group-hover:text-court group-hover:underline">{{ $coach->name() }}</a></h2>
-                                <span class="text-muted">{{ $coach->location() ?: 'Australia' }}@if ($coach->km !== null) · {{ number_format($coach->km, 1) }} km @endif</span>
+                @elseif ($total === 0)
+                    <div class="mt-6 rounded-2xl border-2 border-dashed border-line-strong bg-white p-5 sm:p-7">
+                        <h2 class="font-display text-[28px] leading-8 font-bold">No coaches match those filters</h2>
+                        <p class="mt-2 max-w-[34em] text-muted">Try a bigger distance or fewer filters{{ $filters['unknown'] ? '' : ', or include coaches who haven’t told us yet' }}.</p>
+                        <a href="{{ $clearUrl }}" class="site-btn-outline mt-4">Clear all filters</a>
+                    </div>
+                @else
+                    @foreach ($sure as $coach)
+                        @include('explore.partials.coach-row', ['coach' => $coach, 'drafts' => $drafts])
+                    @endforeach
+                    @if ($unsure->isNotEmpty())
+                        @if ($used)
+                            <div class="pt-8 pb-2">
+                                <p class="font-display text-[15px] font-semibold tracking-[.09em] text-muted uppercase">Haven’t told us yet</p>
+                                <p class="text-muted">These coaches haven’t told us everything your filters ask about. Check their profile or ask them.</p>
                             </div>
-                            @if (($coach->accreditation && $coach->accreditation !== 'unaccredited') || $coach->showsJuniors())
-                                <div class="flex flex-wrap gap-2">
-                                    @if ($coach->accreditation && $coach->accreditation !== 'unaccredited')
-                                        <span class="site-tag bg-court-soft text-court-deep">{{ str($coach->accreditationLabel())->replace('Pickleball Australia', 'PA') }}</span>
-                                    @endif
-                                    @if ($coach->showsJuniors())
-                                        <span class="inline-flex items-center gap-1.5 font-bold text-gum-text"><x-icon name="check" class="size-5" />Coaches juniors · WWCC sighted</span>
-                                    @endif
-                                </div>
-                            @endif
-                            @if ($coach->levels)
-                                <div class="flex flex-wrap items-center gap-2"><span class="text-muted">Teaches</span>@foreach ($coach->levels as $level)<x-site.level :level="$level" />@endforeach</div>
-                            @endif
-                            @if ($coach->bio)
-                                <p class="line-clamp-4">{{ $coach->bio }}</p>
-                            @endif
-                            @if ($lessons)
-                                <p class="text-muted">{{ $lessons }}</p>
-                            @endif
-                            @if ($coach->areas)
-                                <p class="text-muted"><span class="font-bold text-navy">Covers</span> {{ $coach->areas }}</p>
-                            @endif
-                            @if ($coach->venues->isNotEmpty())
-                                <p class="text-muted"><span class="font-bold text-navy">Coaches at</span>
-                                    @foreach ($coach->venues as $venue)<a href="{{ route('explore.venue', $venue) }}" class="site-link relative z-10 font-normal">{{ $venue->name }}</a>@unless ($loop->last), @endunless @endforeach
-                                </p>
-                            @endif
-                        </div>
-                        <div class="flex flex-[0_1_220px] flex-col gap-2.5">
-                            @if ($from)
-                                <div>
-                                    <span class="text-muted">{{ $from['unit'] === 'hr' ? 'Private from' : 'Groups from' }}</span>
-                                    <p class="font-display text-[32px] leading-9 font-bold">{{ $dollars($from['cents']) }}<span class="text-lg font-semibold"> /{{ $from['unit'] }}</span></p>
-                                </div>
-                            @else
-                                <p class="text-muted">Ask for prices</p>
-                            @endif
-                            {{-- Above the stretched link, so it works the same as clicking the card. --}}
-                            <a href="{{ route('explore.coach', [$coach, ...($drafts ? ['drafts' => 1] : [])]) }}{{ $coach->availabilities_exists ? '#book' : '' }}" class="{{ $coach->availabilities_exists ? 'site-btn-ball' : 'site-btn-primary' }} relative z-10">
-                                {{ $coach->availabilities_exists ? 'Book a lesson' : 'View profile' }}
-                            </a>
-                            @if ($coach->website && preg_match('~^https?://~i', $coach->website))
-                                <a href="{{ $coach->website }}" target="_blank" rel="noopener" class="site-btn-outline relative z-10">Visit their website <x-icon name="external-link" class="size-4" /></a>
-                            @endif
-                        </div>
-                    </article>
-                @empty
-                    <div class="site-card px-6 py-14 text-center">
-                        @if ($filtered)
-                            <p class="site-h3">No coaches match those filters.</p>
-                            <p class="mt-1 text-muted">Try a bigger distance or fewer filters.</p>
-                            <a href="{{ route('explore.coaches') }}" class="site-btn-outline mt-4">Clear all filters</a>
-                        @else
-                            <p class="site-h3">No coaches listed yet.</p>
-                            <p class="mt-1 text-muted">Coaches are joining now. In the meantime, the clubs below run lessons.</p>
                         @endif
-                    </div>
-                @endforelse
-
-                @if ($coachingClubs->isNotEmpty())
-                    <section class="pt-6">
-                        <h2 class="site-h2">Clubs that offer coaching</h2>
-                        <p class="mt-1 text-muted">Many clubs run lessons and clinics for their players.</p>
-                        <div class="mt-4 grid grid-cols-[repeat(auto-fill,minmax(min(300px,100%),1fr))] gap-4">
-                            @foreach ($coachingClubs as $club)
-                                <a href="{{ route('explore.club', [$club, ...($drafts ? ['drafts' => 1] : [])]) }}" class="site-card flex flex-col gap-1.5 p-5 text-navy no-underline transition hover:shadow-[0_12px_32px_rgb(15_27_45/0.14)]">
-                                    <span class="site-h3">{{ $club->name }}</span>
-                                    <span class="text-muted">{{ $club->location() ?: 'Australia' }}</span>
-                                    @if ($club->coach_names_text)
-                                        <span class="line-clamp-2">{{ $club->coach_names_text }}</span>
-                                    @endif
-                                </a>
-                            @endforeach
-                        </div>
-                    </section>
+                        @foreach ($unsure as $coach)
+                            @include('explore.partials.coach-row', ['coach' => $coach, 'drafts' => $drafts])
+                        @endforeach
+                    @endif
                 @endif
+            </div>
+        </section>
+    </form>
 
-                <div id="list-yourself" class="mt-4 flex flex-wrap items-center justify-between gap-6 rounded-[20px] bg-gum-soft p-8">
-                    <div class="min-w-0 flex-[1_1_360px]">
-                        <h2 class="site-h2">Coach pickleball? Get found by the right players.</h2>
-                        <p class="mt-2">Free listing. Players send enquiries with their level, goal and when they can play.</p>
-                    </div>
-                    <a href="{{ route('coaches.join') }}" class="site-btn-primary min-h-14 text-lg">List yourself as a coach</a>
-                </div>
+    {{-- Help fill the gaps (TDC031) --}}
+    <section class="bg-gum py-8 text-navy sm:py-10">
+        <div class="site-wrap grid items-center gap-8 md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+            <div>
+                <h2 class="font-display text-[32px] leading-9 font-bold md:text-[44px] md:leading-[46px]">{{ page_text('coaches.help_title') }}</h2>
+                <p class="mt-2.5 text-lg leading-7">{{ page_text('coaches.help_text') }}</p>
+            </div>
+            <div class="grid justify-items-start gap-3">
+                <a href="{{ route('reports.create', ['kind' => 'new_coach']) }}" class="site-btn-primary min-h-14 text-lg">{{ page_text('coaches.help_button') }}</a>
             </div>
         </div>
-    </form>
+    </section>
 </x-site>

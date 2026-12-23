@@ -73,7 +73,7 @@ class CoachBookingController extends Controller
     /** @return array<string, string> lesson => label: private always, small groups if the coach runs them. */
     public static function lessonsOffered(Coach $coach): array
     {
-        $groups = ($coach->group_rate_cents ?? 0) > 0 || in_array('group', $coach->lessonKinds(), true);
+        $groups = ($coach->group_rate_cents ?? 0) > 0 || array_intersect(['semi', 'clinic'], $coach->lessonKinds()) !== [];
 
         return $groups ? CoachBooking::LESSONS : array_intersect_key(CoachBooking::LESSONS, ['private' => 1]);
     }

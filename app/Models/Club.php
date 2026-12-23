@@ -25,6 +25,9 @@ class Club extends Model
         'open' => 'Open',
     ];
 
+    /** Each level on the DUPR scale, as the site writes it: "Beginner, 2.0 to 2.9". */
+    public const LEVEL_DUPR = ['new' => 'under 2.0', 'beginner' => '2.0 to 2.9', 'intermediate' => '3.0 to 3.49', 'advanced' => '3.5 to 4.24', 'open' => '4.25 and up'];
+
     public const BOOKING_METHODS = [
         'walk_up' => 'Walk up',
         'book_online' => 'Book online',
