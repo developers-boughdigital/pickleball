@@ -61,7 +61,7 @@
     <link href="https://fonts.bunny.net/css?family=atkinson-hyperlegible:400,700|barlow-semi-condensed:600,700&display=swap" rel="stylesheet">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body data-layout="site" class="flex min-h-screen flex-col bg-surface font-read text-base text-navy antialiased">
+<body data-layout="site" class="flex min-h-screen flex-col bg-surface font-read text-[15px] text-navy sm:text-base antialiased">
     {{-- Page loading bar --}}
     <div x-data x-show="$store.nav.loading" x-cloak class="fixed inset-x-0 top-0 z-50 h-1 overflow-hidden bg-court-soft">
         <div class="h-full w-1/3 animate-progress bg-court"></div>

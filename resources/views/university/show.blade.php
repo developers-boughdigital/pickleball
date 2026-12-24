@@ -44,7 +44,7 @@
                         <a href="{{ $link }}" class="site-link font-normal">{{ $label }}</a>@unless ($loop->last)<span aria-hidden="true">›</span>@endunless
                     @endforeach
                 </nav>
-                <h1 class="mt-4 max-w-[820px] font-display text-[36px] leading-[42px] font-bold sm:text-5xl sm:leading-[54px]">{{ $article->title }}</h1>
+                <h1 class="mt-4 max-w-[820px] font-display text-[28px] leading-[33px] font-bold sm:text-5xl sm:leading-[54px]">{{ $article->title }}</h1>
                 <p class="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-muted">
                     @if ($article->levelLabel())
                         <span class="site-tag text-white" style="background: {{ $article->levelColour() }}">{{ $article->levelLabel() }}</span>
@@ -73,7 +73,7 @@
 
                 @if ($article->key_answer)
                     <section class="mb-8 rounded-[20px] border-l-8 border-court bg-court-soft p-6" aria-label="The short answer">
-                        <p class="text-lg leading-7 text-court-deep">{{ $article->key_answer }}</p>
+                        <p class="text-base leading-[25px] text-court-deep sm:text-lg sm:leading-7">{{ $article->key_answer }}</p>
                     </section>
                 @endif
 
@@ -101,7 +101,7 @@
                                         {{ $item['question'] }}
                                         <span class="grid size-8 shrink-0 place-items-center rounded-full border-2 border-court text-court group-open:rotate-45" aria-hidden="true">+</span>
                                     </summary>
-                                    <p class="mt-3 text-lg leading-7">{{ $item['answer'] }}</p>
+                                    <p class="mt-3 text-base leading-[25px] sm:text-lg sm:leading-7">{{ $item['answer'] }}</p>
                                 </details>
                             @endforeach
                         </div>
@@ -161,8 +161,8 @@
     <x-block name="find" label="Find a game band">
     <section class="site-wrap max-w-[1100px] pb-10 sm:pb-16">
         <div class="flex flex-wrap items-center justify-between gap-6 rounded-[20px] bg-navy p-8 text-white">
-            <p class="font-display text-3xl leading-9 font-bold">Find a game near you</p>
-            <a href="{{ route('play') }}" class="site-btn-ball min-h-14 px-6 text-lg">Search by suburb or postcode</a>
+            <p class="font-display text-2xl leading-[29px] font-bold sm:text-3xl sm:leading-9">Find a game near you</p>
+            <a href="{{ route('play') }}" class="site-btn-ball min-h-14 px-6 text-base sm:text-lg">Search by suburb or postcode</a>
         </div>
     </section>
     </x-block>

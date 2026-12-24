@@ -39,7 +39,7 @@
         @if (session('report_sent'))
             <div class="rounded-xl bg-gum-soft p-4 sm:p-6" role="status">
                 <h2 class="area-h2 text-navy">Thanks, we’ve got it.</h2>
-                <p class="mt-2 text-lg">We check every message and add the court once we’ve confirmed it.</p>
+                <p class="mt-2 text-base sm:text-lg">We check every message and add the court once we’ve confirmed it.</p>
             </div>
         @else
             <details class="rounded-xl border border-line bg-white p-4 sm:p-6" @if ($thin || $errors->any()) open @endif>
@@ -66,7 +66,7 @@
                         @error('email') <p class="font-bold text-[#b42318]">{{ $message }}</p> @enderror
                     </div>
                     <div class="sm:col-span-2">
-                        <button class="site-btn-primary min-h-14 text-lg">Send to the team</button>
+                        <button class="site-btn-primary min-h-14 text-base sm:text-lg">Send to the team</button>
                     </div>
                 </form>
             </details>

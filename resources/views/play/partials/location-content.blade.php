@@ -74,8 +74,8 @@
                     @endforeach
                 </nav>
 
-                <h1 class="font-display text-4xl leading-[42px] font-bold text-balance text-white sm:text-[52px] sm:leading-[56px]">{{ $level === 'australia' ? 'Where to play pickleball in Australia' : 'Pickleball in '.$place }}</h1>
-                <p class="text-lg leading-7 text-court-soft sm:text-xl sm:leading-[30px]">{{ $intro }}</p>
+                <h1 class="font-display text-3xl leading-[35px] font-bold text-balance text-white sm:text-[52px] sm:leading-[56px]">{{ $level === 'australia' ? 'Where to play pickleball in Australia' : 'Pickleball in '.$place }}</h1>
+                <p class="text-base leading-[25px] text-court-soft sm:text-xl sm:leading-[30px]">{{ $intro }}</p>
 
                 {{-- Search --}}
                 <div x-data="nearMe" class="flex flex-col gap-2">
@@ -87,13 +87,13 @@
                         <span class="relative flex min-w-0 flex-1">
                             <x-icon name="search" class="pointer-events-none absolute top-4 left-3.5 size-6 text-muted" />
                             <input id="q" name="q" type="search" placeholder="Suburb or postcode" autocomplete="off"
-                                class="min-h-14 w-full rounded-xl border-2 border-line-strong bg-white pr-3.5 pl-12 text-lg text-navy placeholder:text-muted focus:border-court focus:outline-none">
+                                class="min-h-14 w-full rounded-xl border-2 border-line-strong bg-white pr-3.5 pl-12 text-base text-navy placeholder:text-muted focus:border-court focus:outline-none sm:text-lg">
                         </span>
                         <button type="button" class="site-btn-outline min-h-14 max-sm:order-3" @click="locate()" :disabled="locating">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="size-5" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
                             <span x-text="locating ? 'Finding you…' : 'Use my location'">Use my location</span>
                         </button>
-                        <button class="site-btn-ball min-h-14 px-7 text-lg max-sm:order-2">Search</button>
+                        <button class="site-btn-ball min-h-14 px-7 text-base max-sm:order-2 sm:text-lg">Search</button>
                     </form>
                     <p x-show="problem" x-text="problem" x-cloak class="rounded-lg bg-white px-3 py-2 font-bold text-[#b42318]"></p>
                 </div>
@@ -114,11 +114,11 @@
                             <span @class(['absolute top-1/2 left-1/2 size-4 -translate-1/2 rounded-full', 'bg-ball' => $last, 'bg-white' => ! $last])></span>
                         </span>
                         @if ($last)
-                            <span class="min-w-0 font-display text-[22px] leading-[26px] font-bold text-ball" aria-current="page">{{ $step->area->level() === 'australia' ? 'Australia' : $step->area->name() }}</span>
+                            <span class="min-w-0 font-display text-[19px] leading-[22px] font-bold text-ball sm:text-[22px] sm:leading-[26px]" aria-current="page">{{ $step->area->level() === 'australia' ? 'Australia' : $step->area->name() }}</span>
                         @else
                             <a href="{{ $step->area->url($keep) }}" data-prefetch class="min-w-0 font-bold text-white hover:text-white hover:underline">{{ $step->area->level() === 'australia' ? 'Australia' : $step->area->name() }}</a>
                         @endif
-                        <span @class(['font-display text-2xl leading-7 font-bold tabular-nums', 'text-ball' => $last, 'text-[#c9d8f4]' => ! $last])>{{ number_format($step->venues) }}</span>
+                        <span @class(['font-display text-xl leading-7 font-bold tabular-nums sm:text-2xl', 'text-ball' => $last, 'text-[#c9d8f4]' => ! $last])>{{ number_format($step->venues) }}</span>
                     </div>
                 @endforeach
                 @if ($ranking->isNotEmpty())
@@ -141,14 +141,14 @@
             <section class="grid items-start gap-6 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
                 <div class="flex flex-col gap-3">
                     <h2 class="area-h2">{{ $place }} at a glance</h2>
-                    <p class="text-lg leading-7 sm:text-xl sm:leading-[30px]">{{ $answer }}</p>
+                    <p class="text-base leading-[25px] sm:text-xl sm:leading-[30px]">{{ $answer }}</p>
                     <p class="text-muted">Source: Pickleball Australia’s places to play list and club websites.@if ($checked) Last checked {{ \Illuminate\Support\Carbon::parse($checked)->format('j M Y') }}.@endif</p>
                 </div>
                 @if ($stats['venues'])
                     <div class="flex flex-col gap-3 rounded-xl border border-line bg-white p-4">
                         <div class="flex items-baseline justify-between gap-2">
                             <b>Courts by type</b>
-                            <span class="font-display text-[28px] leading-8 font-bold text-court">{{ number_format($stats['venues']) }} <span class="font-sans text-base font-normal text-muted">{{ str('venue')->plural($stats['venues']) }}</span></span>
+                            <span class="font-display text-[24px] leading-[27px] font-bold text-court sm:text-[28px] sm:leading-8">{{ number_format($stats['venues']) }} <span class="font-sans text-base font-normal text-muted">{{ str('venue')->plural($stats['venues']) }}</span></span>
                         </div>
                         <div class="flex flex-col gap-2">
                             @foreach ([['Indoor', 'indoor', 'bg-court'], ['Outdoor', 'outdoor', 'bg-gum'], ['Indoor and outdoor', 'both', 'bg-ball'], ['Not confirmed yet', 'unknown', 'bg-line']] as [$label, $key, $colour])
@@ -167,7 +167,7 @@
             {{-- Nothing published anywhere on this page yet --}}
             @if (! $stats['venues'] && ! $stats['clubs'] && $ranking->isEmpty() && $nearest->isEmpty())
                 <div class="rounded-xl border border-dashed border-line-strong bg-white p-4">
-                    <b class="font-display text-2xl leading-7 text-court">No clubs listed yet.</b>
+                    <b class="font-display text-xl leading-[23px] text-court sm:text-2xl sm:leading-7">No clubs listed yet.</b>
                     <p class="mt-1">We’re checking venue and club listings now. Check back soon, or tell us about a court you know.</p>
                 </div>
             @endif
@@ -185,7 +185,7 @@
                                 <span class="col-span-2 col-start-2 row-start-2 block h-4 overflow-hidden rounded-full bg-court-soft sm:col-span-1 sm:col-start-auto sm:row-start-auto" aria-hidden="true">
                                     <span class="block h-full rounded-full bg-court" style="width: {{ $row->venues ? max(3, round($row->venues * 100 / $mostInRanking)) : 0 }}%"></span>
                                 </span>
-                                <b class="text-right font-display text-[22px] leading-[26px] tabular-nums">{{ $row->venues }}<span class="sr-only"> {{ str('venue')->plural($row->venues) }}</span></b>
+                                <b class="text-right font-display text-[19px] leading-[22px] tabular-nums sm:text-[22px] sm:leading-[26px]">{{ $row->venues }}<span class="sr-only"> {{ str('venue')->plural($row->venues) }}</span></b>
                             </a>
                         @endforeach
                         @if ($ranking->count() > 10)
@@ -263,7 +263,7 @@
                                         </span>
                                     @endif
                                 </span>
-                                <b class="text-right font-display text-2xl leading-7 text-court">{{ $venue->distanceKm() === null ? '' : $km($venue->distance) }}</b>
+                                <b class="text-right font-display text-xl leading-[23px] text-court sm:text-2xl sm:leading-7">{{ $venue->distanceKm() === null ? '' : $km($venue->distance) }}</b>
                             </a>
                         @endforeach
                     </div>
@@ -278,7 +278,7 @@
                         @php($days = $club->sessionDays())
                         <a href="{{ route('explore.club', [$club, ...$keep]) }}" class="flex flex-col gap-3 rounded-xl border border-line bg-white px-4 py-3.5 text-navy no-underline transition hover:border-court sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                             <span class="min-w-0">
-                                <b class="font-display text-[22px] leading-[26px]">{{ $club->name }}</b>
+                                <b class="font-display text-[19px] leading-[22px] sm:text-[22px] sm:leading-[26px]">{{ $club->name }}</b>
                                 @if ($drafts && $club->status !== 'published') <span class="badge-muted ml-1">Draft</span> @endif
                                 <span class="block text-muted">
                                     @if ($club->venues_count > 1)
@@ -322,11 +322,11 @@
                     @foreach ([['Find a beginner session', $startLine], ['Turn up and play', 'Wear court shoes and bring water. Most clubs lend paddles and balls.'], ['Join a club', 'Members pay less per session and get a level band after a few games.']] as [$title, $line])
                         <div class="flex flex-1 flex-col gap-1.5 rounded-xl bg-gum-soft p-4">
                             <span class="grid size-9 place-items-center rounded-full bg-gum-text font-bold text-white">{{ $loop->iteration }}</span>
-                            <b class="font-display text-[22px] leading-[26px]">{{ $title }}</b>
+                            <b class="font-display text-[19px] leading-[22px] sm:text-[22px] sm:leading-[26px]">{{ $title }}</b>
                             <span>{{ $line }}</span>
                         </div>
                         @unless ($loop->last)
-                            <span class="hidden self-center font-display text-[28px] leading-none font-bold text-gum-text md:block" aria-hidden="true">→</span>
+                            <span class="hidden self-center font-display text-[24px] leading-none font-bold text-gum-text md:block sm:text-[28px]" aria-hidden="true">→</span>
                         @endunless
                     @endforeach
                 </div>
@@ -338,7 +338,7 @@
             {{-- Coaches: an empty state until coaches have profiles --}}
             @if (in_array($level, ['city', 'council', 'suburb']))
                 <section class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-line-strong bg-white p-4">
-                    <span><b class="font-display text-2xl leading-7 text-court">Coaches</b><br>No coaches are listed in {{ $place }} yet.</span>
+                    <span><b class="font-display text-xl leading-[23px] text-court sm:text-2xl sm:leading-7">Coaches</b><br>No coaches are listed in {{ $place }} yet.</span>
                     <a href="{{ route('explore.coaches') }}" class="site-btn-outline">Coach here? List free</a>
                 </section>
             @endif
@@ -370,7 +370,7 @@
             </div>
 
             <div class="order-last flex flex-col gap-2 rounded-xl bg-gum p-4 text-navy lg:order-none">
-                <b class="font-display text-[22px] leading-7">Know a court we’ve missed?</b>
+                <b class="font-display text-[19px] leading-[24px] sm:text-[22px] sm:leading-7">Know a court we’ve missed?</b>
                 <span>Tell us and we’ll add it. About a minute.</span>
                 <a href="#tell-us" x-data @click="document.querySelector('#tell-us details')?.setAttribute('open', '')" class="site-btn self-start border-navy bg-white text-navy hover:text-navy">Tell us about a court</a>
             </div>
@@ -400,7 +400,7 @@
                     </div>
                 @endif
                 <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-court-soft p-4">
-                    <span><b class="font-display text-[22px] leading-7">Run a club or venue?</b><br>Claim your page free to add sessions and prices.</span>
+                    <span><b class="font-display text-[19px] leading-[24px] sm:text-[22px] sm:leading-7">Run a club or venue?</b><br>Claim your page free to add sessions and prices.</span>
                     <a href="{{ route('clubs.home') }}" class="site-btn-primary">Claim your page</a>
                 </div>
             </div>

@@ -19,8 +19,8 @@
     @if (session('form_sent') === $form->key)
         <div class="flex flex-col items-start gap-3" role="status">
             <span class="grid size-14 place-items-center rounded-full bg-gum-soft text-gum-text"><x-icon name="check" class="size-7" /></span>
-            <h2 class="font-display text-[32px] leading-9 font-bold">{{ $form->success_title ?: page_text('contact.sent_title') }}</h2>
-            <p class="text-lg">{{ $form->success_text ?: page_text('contact.sent_text') }}</p>
+            <h2 class="font-display text-[26px] leading-[29px] font-bold sm:text-[32px] sm:leading-9">{{ $form->success_title ?: page_text('contact.sent_title') }}</h2>
+            <p class="text-base sm:text-lg">{{ $form->success_text ?: page_text('contact.sent_text') }}</p>
             <a href="{{ url()->current() }}#{{ $anchor }}" class="site-btn-outline mt-2 min-h-12 border-court">Send another message</a>
         </div>
     @else
@@ -61,11 +61,11 @@
                             @if ($field->type === 'textarea')
                                 <textarea id="{{ $id }}" name="{{ $name }}" rows="6" maxlength="5000" @required($field->required) placeholder="{{ $field->placeholder }}"
                                     @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif @if ($error($field->key)) aria-invalid="true" @endif
-                                    class="site-field min-h-40 py-3.5 text-lg {{ $state }}">{{ $value }}</textarea>
+                                    class="site-field min-h-40 py-3.5 text-base {{ $state }} sm:text-lg">{{ $value }}</textarea>
                             @elseif ($field->type === 'select')
                                 <select id="{{ $id }}" name="{{ $name }}" @required($field->required)
                                     @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif @if ($error($field->key)) aria-invalid="true" @endif
-                                    class="site-field min-h-14 text-lg {{ $state }}">
+                                    class="site-field min-h-14 text-base {{ $state }} sm:text-lg">
                                     <option value="">{{ $field->placeholder ?: 'Choose one' }}</option>
                                     @foreach ($field->options ?? [] as $option)
                                         <option value="{{ $option }}" @selected($value === $option)>{{ $option }}</option>
@@ -77,7 +77,7 @@
                                     autocomplete="{{ ['email' => 'email', 'phone' => 'tel'][$field->type] ?? ($field->key === 'name' ? 'name' : 'off') }}"
                                     maxlength="{{ $field->type === 'email' ? 255 : 200 }}"
                                     @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif @if ($error($field->key)) aria-invalid="true" @endif
-                                    class="site-field min-h-14 text-lg {{ $state }}">
+                                    class="site-field min-h-14 text-base {{ $state }} sm:text-lg">
                             @endif
                         @endif
                         @if ($field->help) <p id="{{ $id }}-help" class="text-muted">{{ $field->help }}</p> @endif
@@ -86,7 +86,7 @@
                 @endforeach
 
                 <div class="flex flex-col items-start gap-3 sm:col-span-2">
-                    <button class="site-btn-primary min-h-14 px-8 text-lg">{{ $form->button_label ?: 'Send message' }}</button>
+                    <button class="site-btn-primary min-h-14 px-8 text-base sm:text-lg">{{ $form->button_label ?: 'Send message' }}</button>
                     <p class="text-muted">{{ page_text('contact.privacy') }} <a href="{{ route('soon', 'privacy') }}" class="site-link font-normal">Privacy</a></p>
                     <p class="-mt-2 text-sm text-muted"><span class="text-[#b42318]" aria-hidden="true">*</span> Needed to send</p>
                 </div>

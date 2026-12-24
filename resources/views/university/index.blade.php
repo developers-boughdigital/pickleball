@@ -36,8 +36,8 @@
 
         <div class="mt-4 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
             <div class="max-w-[680px]">
-                <h1 class="font-display text-[34px] leading-10 font-bold sm:text-[44px] sm:leading-[50px]">{{ $heading }}</h1>
-                <p class="mt-3 text-lg leading-7 text-muted">{{ $intro }}</p>
+                <h1 class="font-display text-[28px] leading-[33px] font-bold sm:text-[44px] sm:leading-[50px]">{{ $heading }}</h1>
+                <p class="mt-3 text-base leading-[25px] text-muted sm:text-lg sm:leading-7">{{ $intro }}</p>
             </div>
             @unless ($category)
                 <form method="GET" action="{{ route('university') }}" class="flex w-full gap-3 lg:max-w-[420px]" role="search">
@@ -95,11 +95,11 @@
                     <p class="flex items-center gap-2 text-sm font-bold tracking-wide text-muted uppercase">
                         <span class="size-2 rounded-full bg-court" aria-hidden="true"></span> Featured
                     </p>
-                    <h2 id="featured-title" class="mt-3 font-display text-[28px] leading-9 font-bold sm:text-[36px] sm:leading-[44px]">
+                    <h2 id="featured-title" class="mt-3 font-display text-[24px] leading-[31px] font-bold sm:text-[36px] sm:leading-[44px]">
                         <a href="{{ $featured->url() }}" class="text-navy no-underline group-hover:text-court">{{ $featured->title }}</a>
                     </h2>
                     @if ($featured->excerpt ?: $featured->key_answer)
-                        <p class="mt-4 line-clamp-4 text-lg leading-7 text-muted">{{ $featured->excerpt ?: $featured->key_answer }}</p>
+                        <p class="mt-4 line-clamp-4 text-base leading-[25px] text-muted sm:text-lg sm:leading-7">{{ $featured->excerpt ?: $featured->key_answer }}</p>
                     @endif
                     <p class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted">
                         <span class="inline-flex items-center gap-1.5"><x-icon name="clock" class="size-4" /> {{ $featured->readingMinutes() }} min read</span>
@@ -129,7 +129,7 @@
     @if ($articles->isNotEmpty() || ! $featured)
         <section class="site-wrap pb-10 sm:pb-20" aria-labelledby="latest-title">
             <div class="flex flex-wrap items-end justify-between gap-4">
-                <h2 id="latest-title" class="font-display text-[30px] leading-9 font-bold sm:text-[40px] sm:leading-[46px]">{{ $search ? 'Results' : ($featured ? 'Latest articles' : 'Articles') }}</h2>
+                <h2 id="latest-title" class="font-display text-[24px] leading-[29px] font-bold sm:text-[40px] sm:leading-[46px]">{{ $search ? 'Results' : ($featured ? 'Latest articles' : 'Articles') }}</h2>
 
                 @if ($articles->total() > 1)
                     <form method="GET" action="{{ url()->current() }}" class="flex items-center gap-2">
@@ -190,8 +190,8 @@
                         <p class="flex items-center gap-2 text-sm font-bold tracking-wide text-muted uppercase">
                             <span class="size-2 rounded-full bg-court" aria-hidden="true"></span> {{ $more['beginners'] ? 'Start here' : 'Keep reading' }}
                         </p>
-                        <h2 id="more-title" class="mt-3 font-display text-[30px] leading-9 font-bold sm:text-[40px] sm:leading-[46px]">{{ $more['beginners'] ? 'New to pickleball?' : 'More from the University' }}</h2>
-                        <p class="mt-3 text-lg leading-7 text-muted">
+                        <h2 id="more-title" class="mt-3 font-display text-[24px] leading-[29px] font-bold sm:text-[40px] sm:leading-[46px]">{{ $more['beginners'] ? 'New to pickleball?' : 'More from the University' }}</h2>
+                        <p class="mt-3 text-base leading-[25px] text-muted sm:text-lg sm:leading-7">
                             {{ $more['beginners'] ? 'Guides for your first games: the rules, the court and what to bring.' : 'Guides on the rules, courts, technique and gear.' }}
                         </p>
                     </div>

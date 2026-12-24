@@ -45,12 +45,12 @@
                 @if ($coach->photoUrl())
                     <img src="{{ $coach->photoUrl() }}" alt="{{ $coach->name() }}" class="size-28 shrink-0 rounded-full object-cover ring-4 ring-court-soft sm:size-36">
                 @else
-                    <div aria-hidden="true" class="grid size-28 shrink-0 place-items-center rounded-full bg-court-soft font-display text-[40px] font-bold text-court-deep sm:size-36">{{ $coach->initials() }}</div>
+                    <div aria-hidden="true" class="grid size-28 shrink-0 place-items-center rounded-full bg-court-soft font-display text-[30px] font-bold text-court-deep sm:size-36 sm:text-[40px]">{{ $coach->initials() }}</div>
                 @endif
                 <div class="min-w-0 flex-[1_1_320px]">
                     <p class="font-bold text-gum-text">Pickleball coach</p>
-                    <h1 class="mt-1 font-display text-[40px] leading-[44px] font-bold sm:text-5xl sm:leading-[52px]">{{ $coach->name() }}</h1>
-                    <p class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-lg text-muted">
+                    <h1 class="mt-1 font-display text-[30px] leading-[33px] font-bold sm:text-5xl sm:leading-[52px]">{{ $coach->name() }}</h1>
+                    <p class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-base text-muted sm:text-lg">
                         @if ($coach->location()) <span class="inline-flex items-center gap-1"><x-icon name="map-pin" class="size-4" />{{ $coach->location() }}</span> @endif
                         @if ($accredited) <span class="site-tag bg-court-soft text-court-deep">{{ $coach->accreditationLabel() }}</span> @endif
                         @if ($coach->showsJuniors()) <span class="inline-flex items-center gap-1.5 font-bold text-gum-text"><x-icon name="check" class="size-5" />Coaches juniors · WWCC sighted</span> @endif
@@ -58,7 +58,7 @@
                 </div>
                 <div class="flex flex-wrap gap-2">
                     @if ($calendar->isNotEmpty())
-                        <a href="#book" class="site-btn-ball min-h-14 px-7 text-lg">Book a lesson</a>
+                        <a href="#book" class="site-btn-ball min-h-14 px-7 text-base sm:text-lg">Book a lesson</a>
                     @endif
                     @if ($website)
                         <a href="{{ $website }}" target="_blank" rel="noopener" class="site-btn-outline min-h-14">Website <x-icon name="external-link" class="size-4" /></a>
@@ -74,7 +74,7 @@
             @if ($coach->bio)
                 <section class="site-card p-6" aria-labelledby="about-h">
                     <h2 id="about-h" class="site-h2">About {{ $coach->first_name }}</h2>
-                    <div class="mt-3 space-y-3 text-lg leading-7">
+                    <div class="mt-3 space-y-3 text-base leading-[25px] sm:text-lg sm:leading-7">
                         @foreach (preg_split('/\R{2,}/', trim($coach->bio)) as $paragraph)
                             <p>{!! nl2br(e($paragraph)) !!}</p>
                         @endforeach
@@ -186,7 +186,7 @@
                             <button type="button" @click="move(-1)" :disabled="! canGoBack" class="grid size-11 place-items-center rounded-full hover:bg-court-soft disabled:opacity-30" aria-label="Previous month">
                                 <x-icon name="chevron-left" class="size-5" />
                             </button>
-                            <p class="font-display text-xl font-bold" x-text="title" aria-live="polite"></p>
+                            <p class="font-display text-lg font-bold sm:text-xl" x-text="title" aria-live="polite"></p>
                             <button type="button" @click="move(1)" :disabled="! canGoOn" class="grid size-11 place-items-center rounded-full hover:bg-court-soft disabled:opacity-30" aria-label="Next month">
                                 <x-icon name="chevron-right" class="size-5" />
                             </button>
@@ -259,12 +259,12 @@
                                     @error('message') <p class="font-bold text-[#b42318]">{{ $message }}</p> @enderror
                                 </div>
 
-                                <button class="site-btn-ball min-h-14 text-lg" x-text="slot ? 'Book ' + shortDay + ', ' + slot.label : 'Book'">Book</button>
+                                <button class="site-btn-ball min-h-14 text-base sm:text-lg" x-text="slot ? 'Book ' + shortDay + ', ' + slot.label : 'Book'">Book</button>
                                 <p class="text-sm text-muted">Booking as {{ auth()->user()->name }}. You can cancel here or on your account page.</p>
                             </form>
                         @else
                             <div class="mt-5 flex flex-col gap-2" x-show="time" x-cloak>
-                                <a :href="signInUrl(@js(route('coaches.book.sign-in', $coach)))" href="{{ route('coaches.book.sign-in', $coach) }}" data-no-prefetch data-reload class="site-btn-ball min-h-14 text-lg">Sign in to book</a>
+                                <a :href="signInUrl(@js(route('coaches.book.sign-in', $coach)))" href="{{ route('coaches.book.sign-in', $coach) }}" data-no-prefetch data-reload class="site-btn-ball min-h-14 text-base sm:text-lg">Sign in to book</a>
                                 <span class="text-muted">New here? <a href="{{ route('register') }}" class="site-link">Create a free account</a>, then book.</span>
                             </div>
                         @endif

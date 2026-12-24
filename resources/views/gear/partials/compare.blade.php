@@ -24,7 +24,7 @@
         'Swing / twist weight' => fn (Paddle $p) => $p->swing_weight || $p->twist_weight ? ($p->swing_weight ?? '–').' / '.(Paddle::number($p->twist_weight) ?? '–') : 'Not listed',
         'Approval' => fn (Paddle $p) => $p->approvals ?: 'Not listed',
     ];
-    $section = 'bg-court-soft px-4 py-3 text-left font-display text-[22px] font-bold text-court';
+    $section = 'bg-court-soft px-4 py-3 text-left font-display text-[19px] font-bold text-court sm:text-[22px]';
     $label = 'w-[220px] px-4 py-3 text-left align-top font-bold';
     $cell = 'px-4 py-3 align-top';
 @endphp
@@ -45,7 +45,7 @@
                             </span>
                         @endif
                         <x-gear.image :paddle="$row->paddle" class="mt-2 h-28 w-full rounded-xl bg-court-soft">Paddle image</x-gear.image>
-                        <a href="{{ $row->paddle->url() }}" class="mt-3 block font-display text-2xl leading-7 font-bold text-navy no-underline hover:text-court">{{ $row->paddle->fullName() }}</a>
+                        <a href="{{ $row->paddle->url() }}" class="mt-3 block font-display text-xl leading-[23px] font-bold text-navy no-underline hover:text-court sm:text-2xl sm:leading-7">{{ $row->paddle->fullName() }}</a>
                         @if ($row->price)
                             <a href="{{ $row->price->url }}" target="_blank" rel="sponsored noopener" class="site-btn-primary mt-3 min-h-12 w-full">Buy now · {{ Paddle::dollars($row->price->price_cents) }}</a>
                         @endif
@@ -108,14 +108,14 @@
                 </tr>
             @endforeach
 
-            <tr><th colspan="{{ $rows->count() + 1 }}" scope="colgroup" class="bg-navy px-4 py-3 text-left font-display text-[22px] font-bold text-white">Buy in Australia</th></tr>
+            <tr><th colspan="{{ $rows->count() + 1 }}" scope="colgroup" class="bg-navy px-4 py-3 text-left font-display text-[19px] font-bold text-white sm:text-[22px]">Buy in Australia</th></tr>
             <tr class="bg-surface">
                 <th scope="row" class="{{ $label }}">Best place to buy</th>
                 @foreach ($rows as $i => $row)
                     <td class="{{ $cell }} {{ $shade($i) }} text-center">
                         @if ($row->price)
                             <a href="{{ $row->price->url }}" target="_blank" rel="sponsored noopener" class="block rounded-xl border-2 border-[#e0a800] bg-ball px-3 py-3 text-navy no-underline shadow-sm hover:brightness-95">
-                                <b class="block font-display text-[28px] leading-8">Buy now · {{ Paddle::dollars($row->price->price_cents) }}</b>
+                                <b class="block font-display text-[24px] leading-[27px] sm:text-[28px] sm:leading-8">Buy now · {{ Paddle::dollars($row->price->price_cents) }}</b>
                                 <span class="font-bold">at {{ $row->price->shop->name }}</span>
                             </a>
                             <p class="mt-2 font-bold text-gum-text">

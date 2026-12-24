@@ -30,7 +30,7 @@
                     <button type="button" @click="state = @js($code)" :aria-pressed="(state === @js($code)).toString()"
                         class="{{ $place }} flex cursor-pointer flex-col justify-end rounded-xl border-2 border-line-strong bg-white p-2 text-left transition hover:border-court sm:p-3"
                         :class="state === @js($code) && 'border-court! bg-court! text-white'">
-                        <b class="font-display text-2xl leading-7 text-court sm:text-[28px] sm:leading-8" :class="state === @js($code) && 'text-ball!'">{{ $code }}</b>
+                        <b class="font-display text-xl leading-[23px] text-court sm:text-[28px] sm:leading-8" :class="state === @js($code) && 'text-ball!'">{{ $code }}</b>
                         <span class="text-xs leading-4 sm:text-sm sm:leading-5">{{ $short[$code] ?? $states[$code]->name }}</span>
                     </button>
                 @endforeach
@@ -40,7 +40,7 @@
         <div class="lg:pt-6">
             @foreach ($states as $state)
                 <div x-show="state === @js($state->code)" @if ($state->code !== $first) style="display: none" @endif>
-                    <h3 class="font-display text-[28px] leading-8 font-bold">Pickleball in {{ $state->name }}</h3>
+                    <h3 class="font-display text-[24px] leading-[27px] font-bold sm:text-[28px] sm:leading-8">Pickleball in {{ $state->name }}</h3>
                     @if ($state->cities->isNotEmpty())
                         <ul class="mt-5 grid gap-3 sm:grid-cols-2">
                             @foreach ($state->cities as $city)
@@ -56,7 +56,7 @@
                             @endforeach
                         </ul>
                     @else
-                        <p class="mt-4 text-lg text-muted">We don’t list a venue in {{ $state->name }} yet. Know one? Tell us on the state page.</p>
+                        <p class="mt-4 text-base text-muted sm:text-lg">We don’t list a venue in {{ $state->name }} yet. Know one? Tell us on the state page.</p>
                     @endif
                     <a href="{{ $state->area->url() }}" class="site-link mt-5 inline-flex items-center gap-1.5">See all of {{ $state->name }} <x-icon name="arrow-right" class="size-4" /></a>
                 </div>

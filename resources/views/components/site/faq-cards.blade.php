@@ -8,7 +8,7 @@
 
 @if ($faqs)
     <div {{ $attributes }}>
-        <h2 id="{{ $id }}" class="font-display text-[32px] leading-9 font-bold">{{ $title }}</h2>
+        <h2 id="{{ $id }}" class="font-display text-[26px] leading-[29px] font-bold sm:text-[32px] sm:leading-9">{{ $title }}</h2>
         <div class="mt-6 max-w-[820px] space-y-3">
             @foreach ($faqs as $faq)
                 <details class="site-card group p-0">

@@ -45,8 +45,8 @@
                         @else <a href="{{ $href }}" class="text-court underline underline-offset-2 hover:text-court-deep">{{ $label }}</a><span aria-hidden="true">›</span> @endif
                     @endforeach
                 </nav>
-                <h1 class="mt-8 font-display text-[40px] leading-[44px] font-bold sm:text-[52px] sm:leading-[56px]">{{ $guide->title }}</h1>
-                @if ($guide->standfirst) <p class="mt-3 text-xl leading-8 text-muted">{{ $guide->standfirst }}</p> @endif
+                <h1 class="mt-8 font-display text-[30px] leading-[33px] font-bold sm:text-[52px] sm:leading-[56px]">{{ $guide->title }}</h1>
+                @if ($guide->standfirst) <p class="mt-3 text-lg leading-[29px] text-muted sm:text-xl sm:leading-8">{{ $guide->standfirst }}</p> @endif
                 <p class="mt-4 text-muted">The Dink Circle gear team · Updated {{ $guide->updated_at->format('j M Y') }} · {{ $guide->readingMinutes() }} min read</p>
             </header>
 
@@ -74,11 +74,11 @@
             @endif
 
             @foreach ($paragraphs($guide->intro) as $paragraph)
-                <p class="-mt-3 text-lg leading-8 first:mt-0">{!! nl2br(e($paragraph)) !!}</p>
+                <p class="-mt-3 text-base leading-[28px] first:mt-0 sm:text-lg sm:leading-8">{!! nl2br(e($paragraph)) !!}</p>
             @endforeach
 
             <section class="rounded-2xl bg-court-soft p-6" aria-labelledby="method-h">
-                <h2 id="method-h" class="font-display text-[32px] leading-9 font-bold">How we picked and scored these</h2>
+                <h2 id="method-h" class="font-display text-[26px] leading-[29px] font-bold sm:text-[32px] sm:leading-9">How we picked and scored these</h2>
                 @foreach ($paragraphs($guide->method ?: 'Every paddle gets a score out of 10 for power, control and touch, spin, hand speed and forgiveness, worked out from its weight, core, face, shape and swing weight. We only list paddles sold by Australian shops.') as $paragraph)
                     <p class="mt-3">{!! nl2br(e($paragraph)) !!}</p>
                 @endforeach
@@ -88,20 +88,20 @@
             @foreach ($items as $item)
                 @php($p = $item->paddle)
                 <section id="pick-{{ $loop->iteration }}" class="scroll-mt-24" aria-labelledby="pick-{{ $loop->iteration }}-h">
-                    <h2 id="pick-{{ $loop->iteration }}-h" class="font-display text-[30px] leading-9 font-bold">{{ $loop->iteration }}. {{ $p->fullName() }}{{ $item->label ? ': '.$item->label : '' }}</h2>
+                    <h2 id="pick-{{ $loop->iteration }}-h" class="font-display text-[24px] leading-[29px] font-bold sm:text-[30px] sm:leading-9">{{ $loop->iteration }}. {{ $p->fullName() }}{{ $item->label ? ': '.$item->label : '' }}</h2>
                     <div class="mt-4 grid overflow-hidden rounded-2xl bg-white shadow-[0_12px_32px_rgb(15_27_45/0.10)] sm:grid-cols-[220px_minmax(0,1fr)]">
                         <div class="relative grid place-items-center bg-court-soft p-6">
-                            <span class="absolute top-3 left-3 grid size-11 place-items-center rounded-full bg-navy font-display text-xl font-bold text-white">{{ $loop->iteration }}</span>
+                            <span class="absolute top-3 left-3 grid size-11 place-items-center rounded-full bg-navy font-display text-lg font-bold text-white sm:text-xl">{{ $loop->iteration }}</span>
                             <x-gear.image :paddle="$p" class="h-52 w-full max-w-[124px]">Paddle image</x-gear.image>
                         </div>
                         <div class="flex min-w-0 flex-col gap-3 p-5 sm:p-6">
                             <div class="flex flex-wrap items-start justify-between gap-3">
                                 <div>
                                     <p class="font-bold text-muted">{{ $p->brand->name }}</p>
-                                    <h3 class="font-display text-[28px] leading-8 font-bold">{{ $p->fullName() }}</h3>
+                                    <h3 class="font-display text-[24px] leading-[27px] font-bold sm:text-[28px] sm:leading-8">{{ $p->fullName() }}</h3>
                                 </div>
                                 <p class="text-right">
-                                    <b class="block font-display text-[28px] leading-8">{{ Paddle::dollars($p->fromCents()) ?? 'Price not listed' }}</b>
+                                    <b class="block font-display text-[24px] leading-[27px] sm:text-[28px] sm:leading-8">{{ Paddle::dollars($p->fromCents()) ?? 'Price not listed' }}</b>
                                     @if ($p->rrp_cents && $p->rrp_cents !== $p->fromCents()) <span class="text-muted">RRP {{ Paddle::dollars($p->rrp_cents) }}</span> @endif
                                 </p>
                             </div>
@@ -115,7 +115,7 @@
                                 @foreach ($p->topScores(3) as $key => $score)
                                     <div class="rounded-lg bg-surface px-2 py-2.5 text-center">
                                         <dt>{{ Paddle::SCORES[$key][1] }}</dt>
-                                        <dd class="font-display text-2xl font-bold">{{ Paddle::score($score) }}</dd>
+                                        <dd class="font-display text-xl font-bold sm:text-2xl">{{ Paddle::score($score) }}</dd>
                                     </div>
                                 @endforeach
                             </dl>
@@ -123,26 +123,26 @@
                         </div>
                     </div>
                     @foreach ($paragraphs($item->writeup) as $paragraph)
-                        <p class="mt-4 text-lg leading-8">{!! nl2br(e($paragraph)) !!}</p>
+                        <p class="mt-4 text-base leading-[28px] sm:text-lg sm:leading-8">{!! nl2br(e($paragraph)) !!}</p>
                     @endforeach
                 </section>
             @endforeach
 
             @if ($guide->closing)
                 <section aria-labelledby="closing-h">
-                    <h2 id="closing-h" class="font-display text-[32px] leading-9 font-bold">{{ $guide->closing_title ?: 'Buying tips' }}</h2>
+                    <h2 id="closing-h" class="font-display text-[26px] leading-[29px] font-bold sm:text-[32px] sm:leading-9">{{ $guide->closing_title ?: 'Buying tips' }}</h2>
                     @foreach ($paragraphs($guide->closing) as $paragraph)
-                        <p class="mt-3 text-lg leading-8">{!! nl2br(e($paragraph)) !!}</p>
+                        <p class="mt-3 text-base leading-[28px] sm:text-lg sm:leading-8">{!! nl2br(e($paragraph)) !!}</p>
                     @endforeach
                 </section>
             @endif
 
             @if ($faqs)
                 <section aria-labelledby="guide-faq-h">
-                    <h2 id="guide-faq-h" class="font-display text-[32px] leading-9 font-bold">Questions</h2>
+                    <h2 id="guide-faq-h" class="font-display text-[26px] leading-[29px] font-bold sm:text-[32px] sm:leading-9">Questions</h2>
                     @foreach ($faqs as $faq)
                         <details class="border-b border-line py-4">
-                            <summary class="cursor-pointer text-lg font-bold">{{ $faq['question'] }}</summary>
+                            <summary class="cursor-pointer text-base font-bold sm:text-lg">{{ $faq['question'] }}</summary>
                             <p class="mt-3">{{ $faq['answer'] }}</p>
                         </details>
                     @endforeach

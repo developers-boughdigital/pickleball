@@ -8,11 +8,11 @@
 
         <div class="relative mt-8 flex flex-wrap gap-3">
             @guest
-                <a href="{{ route('register') }}" class="site-btn-ball min-h-14 px-6 text-lg">Join the circle</a>
+                <a href="{{ route('register') }}" class="site-btn-ball min-h-14 px-6 text-base sm:text-lg">Join the circle</a>
             @else
-                <a href="{{ route('explore.clubs') }}" class="site-btn-ball min-h-14 px-6 text-lg">Find your club</a>
+                <a href="{{ route('explore.clubs') }}" class="site-btn-ball min-h-14 px-6 text-base sm:text-lg">Find your club</a>
             @endguest
-            <a href="{{ route('explore.clubs') }}" class="site-btn min-h-14 border-white/60 px-6 text-lg text-white hover:bg-white/10 hover:text-white">Claim your club page</a>
+            <a href="{{ route('explore.clubs') }}" class="site-btn min-h-14 border-white/60 px-6 text-base text-white hover:bg-white/10 hover:text-white sm:text-lg">Claim your club page</a>
         </div>
     </div>
 </section>

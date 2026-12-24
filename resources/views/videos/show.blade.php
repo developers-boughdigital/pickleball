@@ -117,7 +117,7 @@
             </div>
 
             <header>
-                <h1 class="font-display text-[32px] leading-10 font-bold sm:text-[44px] sm:leading-[50px]">{{ $video->title }}</h1>
+                <h1 class="font-display text-[26px] leading-[33px] font-bold sm:text-[44px] sm:leading-[50px]">{{ $video->title }}</h1>
                 <p class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-muted">
                     @if ($video->levelLabel()) <span class="site-tag min-h-7 px-3 text-sm text-white" style="background: {{ $video->levelColour() }}">{{ $video->levelLabel() }}</span> @endif
                     @if ($replay) <span class="site-tag min-h-7 bg-court-soft px-3 text-sm text-court-deep">Replay</span> @endif
@@ -126,7 +126,7 @@
             </header>
 
             @if ($video->key_answer)
-                <p class="rounded-[20px] border-l-8 border-court bg-court-soft p-6 text-lg leading-7 text-court-deep">{{ $video->key_answer }}</p>
+                <p class="rounded-[20px] border-l-8 border-court bg-court-soft p-6 text-base leading-[25px] text-court-deep sm:text-lg sm:leading-7">{{ $video->key_answer }}</p>
             @endif
 
             @if (filled(strip_tags($body, '<img>')))
@@ -175,7 +175,7 @@
                                     {{ $item['question'] }}
                                     <span class="grid size-8 shrink-0 place-items-center rounded-full border-2 border-court text-court group-open:rotate-45" aria-hidden="true">+</span>
                                 </summary>
-                                <p class="mt-3 text-lg leading-7">{{ $item['answer'] }}</p>
+                                <p class="mt-3 text-base leading-[25px] sm:text-lg sm:leading-7">{{ $item['answer'] }}</p>
                             </details>
                         @endforeach
                     </div>
@@ -185,7 +185,7 @@
             @if ($guide)
                 <section class="rounded-2xl bg-court-soft p-6 sm:p-8" aria-labelledby="guide-h">
                     <h2 id="guide-h" class="site-h3">Read the full guide</h2>
-                    <p class="mt-2 text-lg font-bold">{{ $guide->title }}</p>
+                    <p class="mt-2 text-base font-bold sm:text-lg">{{ $guide->title }}</p>
                     @if ($guide->excerpt ?: $guide->key_answer)
                         <p class="mt-1 line-clamp-3 text-muted">{{ $guide->excerpt ?: $guide->key_answer }}</p>
                     @endif

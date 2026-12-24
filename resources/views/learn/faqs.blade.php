@@ -45,14 +45,14 @@
                         <x-icon name="pencil" class="size-4" /> Edit this page
                     </a>
                 @endcan
-                <h1 class="font-display text-[40px] leading-[44px] font-bold sm:text-5xl sm:leading-[52px]">{{ page_text('faqs.title') }}</h1>
-                <p class="mt-3 text-lg leading-7 text-muted">{{ page_text('faqs.intro') }}</p>
+                <h1 class="font-display text-[30px] leading-[33px] font-bold sm:text-5xl sm:leading-[52px]">{{ page_text('faqs.title') }}</h1>
+                <p class="mt-3 text-base leading-[25px] text-muted sm:text-lg sm:leading-7">{{ page_text('faqs.intro') }}</p>
             </header>
 
             <form method="GET" action="{{ $url }}" role="search" aria-label="Search the FAQs" class="mt-6 flex flex-wrap gap-3">
                 <label for="faq-search" class="sr-only">{{ page_text('faqs.search') }}</label>
                 <input id="faq-search" type="search" name="q" value="{{ $search }}" maxlength="80" placeholder="{{ page_text('faqs.search') }}" class="site-field min-h-14 min-w-0 flex-[1_1_260px]">
-                <button class="site-btn-primary min-h-14 px-8 text-lg">Search</button>
+                <button class="site-btn-primary min-h-14 px-8 text-base sm:text-lg">Search</button>
             </form>
             @if ($search)
                 <p class="mt-3 text-muted">
@@ -67,7 +67,7 @@
                     <div class="mt-4 space-y-3">
                         @foreach ($faqs as $faq)
                             <details class="site-card group p-0" @if ($search || $loop->first) open @endif>
-                                <summary class="flex min-h-16 cursor-pointer list-none items-center justify-between gap-4 px-6 py-4 text-lg leading-6 font-bold">
+                                <summary class="flex min-h-16 cursor-pointer list-none items-center justify-between gap-4 px-6 py-4 text-base leading-[21px] font-bold sm:text-lg sm:leading-6">
                                     {{ $faq->question }}
                                     <x-icon name="chevron-down" class="size-5 shrink-0 text-court transition-transform group-open:rotate-180" />
                                 </summary>
@@ -87,15 +87,15 @@
                     </div>
                 </section>
             @empty
-                <p class="site-card mt-10 px-6 py-10 text-center text-lg text-muted">{{ page_text('faqs.empty') }}</p>
+                <p class="site-card mt-10 px-6 py-10 text-center text-base text-muted sm:text-lg">{{ page_text('faqs.empty') }}</p>
             @endforelse
 
             <section class="mt-8 sm:mt-12 flex flex-wrap items-center justify-between gap-6 rounded-[20px] bg-court-soft p-6 sm:p-8" aria-labelledby="help-h">
                 <div class="min-w-0 flex-[1_1_320px]">
                     <h2 id="help-h" class="site-h2">{{ page_text('faqs.help_title') }}</h2>
-                    <p class="mt-1 text-lg">{{ page_text('faqs.help_text') }}</p>
+                    <p class="mt-1 text-base sm:text-lg">{{ page_text('faqs.help_text') }}</p>
                 </div>
-                <a href="{{ route('contact') }}" class="site-btn-ball min-h-14 px-8 text-lg">{{ page_text('faqs.help_button') }}</a>
+                <a href="{{ route('contact') }}" class="site-btn-ball min-h-14 px-8 text-base sm:text-lg">{{ page_text('faqs.help_button') }}</a>
             </section>
         </div>
     </div>

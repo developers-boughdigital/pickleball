@@ -16,7 +16,7 @@
             <ol class="mt-6 grid gap-3 sm:grid-cols-2">
                 @foreach ($steps as [$step, $what])
                     <li class="flex gap-4 rounded-xl bg-white p-4 sm:p-5">
-                        <b class="font-display text-[28px] leading-7 text-court">{{ $loop->iteration }}</b>
+                        <b class="font-display text-[24px] leading-[24px] text-court sm:text-[28px] sm:leading-7">{{ $loop->iteration }}</b>
                         <span><b class="block">{{ $step }}</b><span class="text-muted">{{ $what }}</span></span>
                     </li>
                 @endforeach

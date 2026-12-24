@@ -19,8 +19,8 @@
                     <a href="{{ route('home') }}" class="site-link font-normal">Home</a><span aria-hidden="true">›</span><span>{{ page_text('contact.title') }}</span>
                 </nav>
                 <header class="flex flex-col gap-3">
-                    <h1 id="contact-h" class="font-display text-[36px] leading-[42px] font-bold sm:text-5xl sm:leading-[52px]">{{ page_text('contact.title') }}</h1>
-                    <p class="text-lg leading-7 text-muted">{{ trim(page_text('contact.intro').' '.page_text('contact.reply')) }}</p>
+                    <h1 id="contact-h" class="font-display text-[28px] leading-[33px] font-bold sm:text-5xl sm:leading-[52px]">{{ page_text('contact.title') }}</h1>
+                    <p class="text-base leading-[25px] text-muted sm:text-lg sm:leading-7">{{ trim(page_text('contact.intro').' '.page_text('contact.reply')) }}</p>
                 </header>
                 </x-block>
 
@@ -37,10 +37,10 @@
 
             <x-block name="aside" label="Quicker ways">
             <aside class="flex flex-col gap-6 lg:pt-12" aria-labelledby="quick-h">
-                <h2 id="quick-h" class="font-display text-[28px] leading-[34px] font-bold">{{ page_text('contact.quick_title') }}</h2>
+                <h2 id="quick-h" class="font-display text-[24px] leading-[29px] font-bold sm:text-[28px] sm:leading-[34px]">{{ page_text('contact.quick_title') }}</h2>
                 @foreach ($quick as [$href, $title, $text])
                     <a href="{{ $href }}" class="site-card group flex flex-col gap-1 p-6 text-navy no-underline transition hover:shadow-[0_12px_32px_rgb(15_27_45/0.15)]">
-                        <span class="flex items-center justify-between gap-3 font-display text-[22px] leading-7 font-semibold group-hover:text-court">
+                        <span class="flex items-center justify-between gap-3 font-display text-[19px] leading-[24px] font-semibold group-hover:text-court sm:text-[22px] sm:leading-7">
                             {{ $title }} <x-icon name="chevron-right" class="size-5 shrink-0 text-court" />
                         </span>
                         <span class="text-muted">{{ $text }}</span>

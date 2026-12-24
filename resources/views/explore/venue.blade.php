@@ -144,8 +144,8 @@
             </nav>
             <div class="mt-3 grid items-center gap-8 sm:mt-5 sm:gap-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
                 <div>
-                    <h1 id="venue-name" class="font-display text-4xl leading-[42px] font-bold text-balance sm:text-5xl sm:leading-[52px]">{{ $venue->name }}</h1>
-                    <p class="mt-2 font-display text-lg leading-6 font-semibold text-court-soft sm:text-[22px] sm:leading-7">
+                    <h1 id="venue-name" class="font-display text-3xl leading-[35px] font-bold text-balance sm:text-5xl sm:leading-[52px]">{{ $venue->name }}</h1>
+                    <p class="mt-2 font-display text-base leading-[21px] font-semibold text-court-soft sm:text-[22px] sm:leading-7">
                         {{ $venue->label('venue_type') ? $venue->label('venue_type').' with p' : 'P' }}ickleball courts{{ $place ? ' in '.$place : '' }}{{ $venue->city && $venue->city !== $place ? ', '.$venue->city : '' }}
                     </p>
                     <div class="mt-4 flex flex-wrap gap-2">
@@ -187,7 +187,7 @@
                 @foreach ($glance as [$href, $kicker, $big, $small])
                     <a href="{{ $href }}" class="group">
                         <span class="font-display text-sm font-semibold tracking-[.09em] text-muted uppercase">{{ $kicker }}</span>
-                        <b class="font-display text-[22px] leading-7 text-court group-hover:underline group-hover:underline-offset-4">{{ $big }}</b>
+                        <b class="font-display text-[19px] leading-[24px] text-court group-hover:underline group-hover:underline-offset-4 sm:text-[22px] sm:leading-7">{{ $big }}</b>
                         <span class="text-sm leading-5 text-muted">{{ $small }}</span>
                     </a>
                 @endforeach
@@ -240,10 +240,10 @@
                         </div>
                         @foreach ($clubs->take(3) as $each)
                             <div class="mt-5 grid grid-cols-[56px_minmax(0,1fr)] items-center gap-3 rounded-xl border border-line bg-white px-4 py-3.5 sm:grid-cols-[56px_minmax(0,1fr)_auto] sm:gap-4 sm:px-5 sm:py-4">
-                                <span class="grid size-14 place-items-center rounded-full bg-court font-display text-xl font-bold text-white" aria-hidden="true">{{ collect(preg_split('/\s+/', $each->name))->map(fn ($word) => mb_substr($word, 0, 1))->filter(fn ($l) => ctype_upper($l))->take(3)->implode('') ?: mb_substr($each->name, 0, 1) }}</span>
+                                <span class="grid size-14 place-items-center rounded-full bg-court font-display text-lg font-bold text-white sm:text-xl" aria-hidden="true">{{ collect(preg_split('/\s+/', $each->name))->map(fn ($word) => mb_substr($word, 0, 1))->filter(fn ($l) => ctype_upper($l))->take(3)->implode('') ?: mb_substr($each->name, 0, 1) }}</span>
                                 <div>
                                     <span class="text-sm text-muted">{{ $each->pivot->is_primary ? 'Sessions here are run by' : 'Also plays here' }}</span>
-                                    <h3 class="font-display text-[22px] leading-7 font-bold">{{ $each->name }}</h3>
+                                    <h3 class="font-display text-[19px] leading-[24px] font-bold sm:text-[22px] sm:leading-7">{{ $each->name }}</h3>
                                     @if ($each->beginners_welcome || $each->come_and_try || $each->coaching_available)
                                         <div class="mt-1.5 flex flex-wrap gap-1.5">
                                             @foreach (['beginners_welcome', 'come_and_try', 'coaching_available'] as $feature)
@@ -292,7 +292,7 @@
                             <div role="tablist" aria-label="Session view" class="flex">
                                 @foreach (['next' => 'Next sessions', 'week' => 'Week at a glance'] as $key => $label)
                                     <button type="button" role="tab" id="tab-{{ $key }}" aria-controls="panel-{{ $key }}" @click="tab = @js($key)" :aria-selected="(tab === @js($key)).toString()"
-                                        class="-mb-0.5 mr-4 border-b-4 py-2.5 pr-0 font-display text-lg font-bold sm:pr-4 sm:text-[22px]"
+                                        class="-mb-0.5 mr-4 border-b-4 py-2.5 pr-0 font-display text-base font-bold sm:pr-4 sm:text-[22px]"
                                         :class="tab === @js($key) ? 'border-court text-court' : 'border-transparent text-muted'">{{ $label }}</button>
                                 @endforeach
                             </div>
@@ -309,17 +309,17 @@
                                 @php($link = $s->bookingUrl($row->date))
                                 <div class="venue-srow" x-show="visible.includes({{ $i }})" :class="visible[0] === {{ $i }} && 'venue-srow-first'">
                                     <div class="text-center leading-none">
-                                        <b class="block font-display text-[32px] leading-9 tabular-nums">{{ $row->date->day }}</b>
+                                        <b class="block font-display text-[26px] leading-[29px] tabular-nums sm:text-[32px] sm:leading-9">{{ $row->date->day }}</b>
                                         <span class="text-sm font-bold text-muted">{{ $dayLabel($row) }}</span>
                                     </div>
                                     <div class="min-w-0">
-                                        <div class="font-display text-[22px] leading-7 font-bold tabular-nums">{{ $s->timeRange() }}</div>
+                                        <div class="font-display text-[19px] leading-[24px] font-bold tabular-nums sm:text-[22px] sm:leading-7">{{ $s->timeRange() }}</div>
                                         <div class="text-sm leading-5 text-muted">
                                             <i class="mr-1.5 inline-block size-2.5 rounded-sm" style="background: {{ $where === 'outdoor' ? 'var(--color-gum)' : ($where === 'indoor' ? 'var(--color-court)' : 'var(--color-line-strong)') }}"></i>{{ collect([$s->name, $where ? ClubSession::SETTINGS[$where] : null, $s->levelLabel(), $severalClubs ? $s->club?->name : null])->filter()->implode(' · ') }}
                                             @if ($priceOf($s) !== null) <span class="sm:hidden">· {{ ClubSession::dollars($priceOf($s)) }}</span> @endif
                                         </div>
                                     </div>
-                                    <div class="hidden font-display text-[28px] font-bold tabular-nums sm:block">{{ ClubSession::dollars($priceOf($s)) }}</div>
+                                    <div class="hidden font-display text-[24px] font-bold tabular-nums sm:block sm:text-[28px]">{{ ClubSession::dollars($priceOf($s)) }}</div>
                                     <div>
                                         @if ($link)
                                             <a class="site-btn-primary min-h-10 px-3.5 sm:min-h-11 sm:px-[18px]" href="{{ $link }}">Book</a>
@@ -387,7 +387,7 @@
                         @foreach ($clubs as $each)
                             @continue(blank($each->session_times_text) && $clubDays[$each->id] === [])
                             <div class="mt-5 border-t-2 border-line pt-4">
-                                <h3 class="font-display text-[22px] leading-7 font-bold">{{ $each->name }}</h3>
+                                <h3 class="font-display text-[19px] leading-[24px] font-bold sm:text-[22px] sm:leading-7">{{ $each->name }}</h3>
                                 @if ($clubDays[$each->id])
                                     <ol class="mt-3 grid grid-cols-7 gap-1" aria-label="Days {{ $each->name }} plays">
                                         @foreach ($week as $day)
@@ -423,7 +423,7 @@
                                 @php($feeClub = $casualClub ?? $club)
                                 <div class="grid content-start gap-2 py-4 sm:py-5 sm:pr-6">
                                     <span class="font-bold">Play in a club session</span>
-                                    <span class="font-display text-[40px] leading-[44px] font-bold sm:text-5xl sm:leading-[52px]">{{ $casual !== null ? $dollars($casual) : '–' }}<small class="ml-2 font-read text-base font-normal text-muted">{{ $casual !== null ? 'a session' : 'casual fee not listed' }}</small></span>
+                                    <span class="font-display text-[30px] leading-[33px] font-bold sm:text-5xl sm:leading-[52px]">{{ $casual !== null ? $dollars($casual) : '–' }}<small class="ml-2 font-read text-base font-normal text-muted">{{ $casual !== null ? 'a session' : 'casual fee not listed' }}</small></span>
                                     <dl class="venue-kv">
                                         @if ($feeClub->membership_fee_cents !== null) <div><dt>{{ $feeClub->name }} membership</dt><dd>{{ $dollars($feeClub->membership_fee_cents) }} a year</dd></div> @endif
                                         @if ($feeClub->booking_method) <div><dt>Booking</dt><dd>{{ $feeClub->label('booking_method') }}</dd></div> @endif
@@ -433,7 +433,7 @@
                             @endif
                             <div @class(['grid content-start gap-2 py-4 sm:py-5', 'border-t border-line sm:border-t-0 sm:border-l sm:pl-6' => $club])>
                                 <span class="font-bold">{{ $free ? 'Use the courts' : 'Hire a court' }}</span>
-                                <span class="font-display text-[40px] leading-[44px] font-bold sm:text-5xl sm:leading-[52px]">{{ $free ? 'Free' : ($hire ?? '–') }}<small class="ml-2 font-read text-base font-normal text-muted">{{ $free ? 'to use' : ($hire ? 'an hour' : 'not listed yet') }}</small></span>
+                                <span class="font-display text-[30px] leading-[33px] font-bold sm:text-5xl sm:leading-[52px]">{{ $free ? 'Free' : ($hire ?? '–') }}<small class="ml-2 font-read text-base font-normal text-muted">{{ $free ? 'to use' : ($hire ? 'an hour' : 'not listed yet') }}</small></span>
                                 <dl class="venue-kv">
                                     <div><dt>Booking</dt><dd @class(['venue-unknown' => $venue->booking_required === null])>{{ $venue->booking_required === null ? 'Not confirmed' : ($venue->booking_required ? 'Required' : 'Not needed') }}</dd></div>
                                     <div><dt>Paddle hire</dt><dd @class(['venue-unknown' => $venue->paddle_hire === null])>{{ $yesNo($venue->paddle_hire) ?? 'Not confirmed' }}</dd></div>
@@ -457,8 +457,8 @@
                         @php($nsWhere = $settingOf($ns))
                         @php($nsLevels = $ns->levelKeys())
                         <span class="font-display text-[15px] font-semibold tracking-[.09em] text-muted uppercase">Next session here</span>
-                        <span class="-mt-1.5 text-lg font-bold">{{ ['Today, ', 'Tomorrow, '][$next->day] ?? '' }}{{ $next->date->format('l j F') }}</span>
-                        <span class="font-display text-[40px] leading-[44px] font-bold text-court tabular-nums sm:text-5xl sm:leading-[48px]">{{ ClubSession::clock($ns->startMinute()) }}<span class="ml-1.5 text-[28px] font-semibold text-muted">to {{ ClubSession::clock($ns->endMinute()) }}</span></span>
+                        <span class="-mt-1.5 text-base font-bold sm:text-lg">{{ ['Today, ', 'Tomorrow, '][$next->day] ?? '' }}{{ $next->date->format('l j F') }}</span>
+                        <span class="font-display text-[30px] leading-[33px] font-bold text-court tabular-nums sm:text-5xl sm:leading-[48px]">{{ ClubSession::clock($ns->startMinute()) }}<span class="ml-1.5 text-[24px] font-semibold text-muted sm:text-[28px]">to {{ ClubSession::clock($ns->endMinute()) }}</span></span>
                         <p>
                             {{ $ns->name ?: 'Club session' }}@if ($ns->club), run by <a class="site-link text-navy underline underline-offset-4" href="{{ route('explore.club', [$ns->club, ...$keep]) }}">{{ $ns->club->name }}</a>@endif.
                             @if ($nsWhere) {{ ClubSession::SETTINGS[$nsWhere] }}. @endif
@@ -483,24 +483,24 @@
                         @endif
                         @if ($nsPrice !== null)
                             <div class="flex flex-wrap items-baseline gap-2.5 border-t border-line pt-3">
-                                <b class="font-display text-[32px] leading-9 tabular-nums">{{ ClubSession::dollars($nsPrice) }}</b>
+                                <b class="font-display text-[26px] leading-[29px] tabular-nums sm:text-[32px] sm:leading-9">{{ ClubSession::dollars($nsPrice) }}</b>
                                 <span class="text-muted">casual{{ $ns->member_cents !== null ? ' · '.ClubSession::dollars($ns->member_cents).' for members' : '' }}</span>
                             </div>
                         @endif
                         @if ($book)
-                            <a class="site-btn-ball min-h-14 w-full text-lg" href="{{ $book[0] }}">{{ $book[1] }}</a>
+                            <a class="site-btn-ball min-h-14 w-full text-base sm:text-lg" href="{{ $book[0] }}">{{ $book[1] }}</a>
                         @elseif ($ns->club)
-                            <a class="site-btn-primary min-h-12 w-full text-lg" href="{{ route('explore.club', [$ns->club, ...$keep]) }}">Contact the club</a>
+                            <a class="site-btn-primary min-h-12 w-full text-base sm:text-lg" href="{{ route('explore.club', [$ns->club, ...$keep]) }}">Contact the club</a>
                         @endif
                         <p class="text-center font-bold"><a class="site-link" href="#sessions">See all {{ $sessions->count() }} {{ str('session')->plural($sessions->count()) }} here</a></p>
                     @else
                         <span class="font-display text-[15px] font-semibold tracking-[.09em] text-muted uppercase">Play here</span>
                         @if ($casual !== null)
-                            <span class="font-display text-[40px] leading-[44px] font-bold text-court sm:text-5xl sm:leading-[48px]">{{ $dollars($casual) }}<span class="ml-1.5 text-[28px] font-semibold text-muted">a session</span></span>
+                            <span class="font-display text-[30px] leading-[33px] font-bold text-court sm:text-5xl sm:leading-[48px]">{{ $dollars($casual) }}<span class="ml-1.5 text-[24px] font-semibold text-muted sm:text-[28px]">a session</span></span>
                         @elseif ($hire || $free)
-                            <span class="font-display text-[40px] leading-[44px] font-bold text-court sm:text-5xl sm:leading-[48px]">{{ $free ? 'Free' : $hire }}<span class="ml-1.5 text-[28px] font-semibold text-muted">{{ $free ? 'to use' : 'an hour' }}</span></span>
+                            <span class="font-display text-[30px] leading-[33px] font-bold text-court sm:text-5xl sm:leading-[48px]">{{ $free ? 'Free' : $hire }}<span class="ml-1.5 text-[24px] font-semibold text-muted sm:text-[28px]">{{ $free ? 'to use' : 'an hour' }}</span></span>
                         @elseif ($venue->court_count)
-                            <span class="font-display text-[40px] leading-[44px] font-bold text-court sm:text-5xl sm:leading-[48px]">{{ $venue->court_count }}<span class="ml-1.5 text-[28px] font-semibold text-muted">{{ str('court')->plural($venue->court_count) }}</span></span>
+                            <span class="font-display text-[30px] leading-[33px] font-bold text-court sm:text-5xl sm:leading-[48px]">{{ $venue->court_count }}<span class="ml-1.5 text-[24px] font-semibold text-muted sm:text-[28px]">{{ str('court')->plural($venue->court_count) }}</span></span>
                         @endif
                         <p>
                             {{ $setting ? $setting.' courts' : 'Pickleball courts' }}@if ($club), {{ $club->pivot->is_primary ? 'run by' : 'played by' }} <a class="site-link text-navy" href="{{ route('explore.club', [$club, ...$keep]) }}">{{ $club->name }}</a>@endif.
@@ -527,9 +527,9 @@
                         @endif
 
                         @if ($book)
-                            <a class="site-btn-ball min-h-14 w-full text-lg" href="{{ $book[0] }}">{{ $book[1] }}</a>
+                            <a class="site-btn-ball min-h-14 w-full text-base sm:text-lg" href="{{ $book[0] }}">{{ $book[1] }}</a>
                         @elseif ($club)
-                            <a class="site-btn-primary min-h-12 w-full text-lg" href="{{ route('explore.club', [$club, ...$keep]) }}">Contact the club</a>
+                            <a class="site-btn-primary min-h-12 w-full text-base sm:text-lg" href="{{ route('explore.club', [$club, ...$keep]) }}">Contact the club</a>
                         @endif
                         @if ($days || $club?->session_times_text)
                             <p class="text-center font-bold"><a class="site-link" href="#sessions">When people play here</a></p>
@@ -561,7 +561,7 @@
         @if ($book)
             <div class="fixed inset-x-0 bottom-0 z-20 flex items-center justify-between gap-3 bg-navy px-4 pt-2.5 pb-[calc(10px+env(safe-area-inset-bottom,0px))] text-white transition-transform duration-200 min-[1061px]:hidden"
                 style="transform: translateY(110%)" :style="bar ? 'transform: none' : 'transform: translateY(110%)'" :aria-hidden="(! bar).toString()">
-                <span><b class="font-display text-xl">{{ $next ? (['Today', 'Tomorrow'][$next->day] ?? $next->date->format('D')).' '.ClubSession::clock($next->session->startMinute()) : $venue->name }}</b><br><span class="text-sm text-line">{{ ($nsPrice ?? null) !== null ? ClubSession::dollars($nsPrice).' casual' : ($casual !== null ? $dollars($casual).' casual' : ($hire ? $hire.' an hour' : ($setting ?? ''))) }}</span></span>
+                <span><b class="font-display text-lg sm:text-xl">{{ $next ? (['Today', 'Tomorrow'][$next->day] ?? $next->date->format('D')).' '.ClubSession::clock($next->session->startMinute()) : $venue->name }}</b><br><span class="text-sm text-line">{{ ($nsPrice ?? null) !== null ? ClubSession::dollars($nsPrice).' casual' : ($casual !== null ? $dollars($casual).' casual' : ($hire ? $hire.' an hour' : ($setting ?? ''))) }}</span></span>
                 <a class="site-btn-ball min-h-11 shrink-0" href="{{ $book[0] }}">{{ $book[1] }}</a>
             </div>
         @endif
@@ -600,7 +600,7 @@
                 </div>
                 <div>
                     <div class="flex items-baseline gap-3">
-                        <b class="font-display text-[40px] leading-[44px] sm:text-5xl sm:leading-[52px]">{{ $venue->court_count ?? '?' }}</b>
+                        <b class="font-display text-[30px] leading-[33px] sm:text-5xl sm:leading-[52px]">{{ $venue->court_count ?? '?' }}</b>
                         <span class="text-muted">{{ $venue->court_count ? str('court')->plural($venue->court_count) : 'courts, number not confirmed' }}{{ $setting && $venue->court_count ? ', '.mb_strtolower($setting) : '' }}</span>
                     </div>
                     <dl class="venue-facts mt-3.5 border-t border-line">
@@ -641,7 +641,7 @@
                     </div>
                 @endif
                 <div>
-                    <p class="font-display text-[22px] leading-7 font-bold">
+                    <p class="font-display text-[19px] leading-[24px] font-bold sm:text-[22px] sm:leading-7">
                         @if ($venue->street_address) {{ $venue->street_address }}<br> @endif
                         {{ collect([$venue->suburb, trim("{$venue->state} {$venue->postcode}")])->filter()->implode(' ') }}
                     </p>
@@ -696,7 +696,7 @@
                                     <svg viewBox="0 0 160 90" preserveAspectRatio="xMidYMid slice"><rect width="160" height="90" fill="#5DC293"/><rect x="18" y="14" width="124" height="62" rx="3" fill="#163B7A"/><g stroke="#fff" stroke-width="2"><line x1="80" y1="14" x2="80" y2="76"/><line x1="60" y1="14" x2="60" y2="76"/><line x1="100" y1="14" x2="100" y2="76"/><line x1="18" y1="45" x2="60" y2="45"/><line x1="100" y1="45" x2="142" y2="45"/></g></svg>
                                 </span>
                                 <span class="grid content-start gap-1.5 p-[18px]">
-                                    <h3 class="font-display text-[22px] leading-7 font-bold">{{ $other->name }}</h3>
+                                    <h3 class="font-display text-[19px] leading-[24px] font-bold sm:text-[22px] sm:leading-7">{{ $other->name }}</h3>
                                     <span class="text-muted">{{ collect([$other->suburb ? trim($other->suburb.' '.$other->postcode) : null, ['indoor' => 'Indoor', 'outdoor' => 'Outdoor', 'both' => 'Indoor and outdoor'][$other->indoor_outdoor] ?? null])->filter()->implode(' · ') }}</span>
                                     <span class="venue-near-km text-muted">{{ number_format($other->distanceKm(), 1) }} km away</span>
                                     @if ($other->listing_status !== 'claimed')
@@ -722,7 +722,7 @@
                 <div class="border-t-2 border-navy">
                     @foreach ($faqs as [$question, $answer])
                         <details class="group border-b border-line" @if ($loop->first) open @endif>
-                            <summary class="flex cursor-pointer list-none justify-between gap-3 py-[18px] text-lg leading-7 font-bold [&::-webkit-details-marker]:hidden">
+                            <summary class="flex cursor-pointer list-none justify-between gap-3 py-[18px] text-base leading-[25px] font-bold [&::-webkit-details-marker]:hidden sm:text-lg sm:leading-7">
                                 {{ $question }}
                                 <svg viewBox="0 0 24 24" class="size-6 flex-none text-court transition-transform group-open:rotate-180" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
                             </summary>
@@ -741,14 +741,14 @@
         <div class="site-wrap">
             @if (session('report_sent'))
                 <div class="rounded-xl bg-gum px-5 py-6 text-navy sm:px-8 sm:py-7" role="status">
-                    <h2 id="tell-us-h" class="font-display text-[28px] leading-[34px] font-bold">Thanks, we’ve got it.</h2>
+                    <h2 id="tell-us-h" class="font-display text-[24px] leading-[29px] font-bold sm:text-[28px] sm:leading-[34px]">Thanks, we’ve got it.</h2>
                     <p class="mt-1.5">We check every message and fix the page once we’ve confirmed it.</p>
                 </div>
             @else
                 <details class="group rounded-xl bg-gum px-5 py-6 text-navy sm:px-8 sm:py-7" @if ($errors->any()) open @endif>
                     <summary class="flex cursor-pointer list-none flex-wrap items-center justify-between gap-x-8 gap-y-4 [&::-webkit-details-marker]:hidden">
                         <span>
-                            <h2 id="tell-us-h" class="font-display text-[28px] leading-[34px] font-bold">Spotted something wrong or missing?</h2>
+                            <h2 id="tell-us-h" class="font-display text-[24px] leading-[29px] font-bold sm:text-[28px] sm:leading-[34px]">Spotted something wrong or missing?</h2>
                             <span class="mt-1.5 block">Tell us and we’ll fix it. It takes about a minute, and you don’t need an account.</span>
                         </span>
                         <span class="site-btn-primary group-open:hidden">Tell us about this venue</span>
@@ -785,7 +785,7 @@
     @if ($states->isNotEmpty())
         <section class="border-t border-line bg-white py-7 sm:py-10" aria-labelledby="states-h">
             <div class="site-wrap flex flex-wrap items-baseline gap-x-6 gap-y-3 max-[1060px]:pb-16">
-                <h2 id="states-h" class="mr-3 font-display text-[22px] leading-7 font-bold">Pickleball by state</h2>
+                <h2 id="states-h" class="mr-3 font-display text-[19px] leading-[24px] font-bold sm:text-[22px] sm:leading-7">Pickleball by state</h2>
                 @foreach ($states as $state => $total)
                     <a href="{{ \App\Support\Area::make($state)->url($keep) }}" class="border-b-2 border-line font-bold text-navy no-underline hover:border-court">{{ $state }}<span class="ml-1 font-normal text-muted">{{ $total }}</span></a>
                 @endforeach

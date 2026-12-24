@@ -16,7 +16,7 @@
         $replays ? ['Tournament replays', route('videos', ['kind' => 'replay'])] : null,
     ]));
     $page = $videos && $videos->currentPage() > 1 ? ', page '.$videos->currentPage() : '';
-    $sectionTitle = 'font-display text-[30px] leading-9 font-bold sm:text-[40px] sm:leading-[46px]';
+    $sectionTitle = 'font-display text-[24px] leading-[29px] font-bold sm:text-[40px] sm:leading-[46px]';
 @endphp
 
 <x-site :title="$heading.$page" :description="page_text('videos.intro')" :canonical="$filtered && ! $search ? last($crumbs)[1] : route('videos')"
@@ -33,8 +33,8 @@
 
         <div class="mt-4 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
             <div class="max-w-[680px]">
-                <h1 class="font-display text-[34px] leading-10 font-bold sm:text-[44px] sm:leading-[50px]">{{ $heading }}</h1>
-                <p class="mt-3 text-lg leading-7 text-muted">{{ page_text('videos.intro') }}</p>
+                <h1 class="font-display text-[28px] leading-[33px] font-bold sm:text-[44px] sm:leading-[50px]">{{ $heading }}</h1>
+                <p class="mt-3 text-base leading-[25px] text-muted sm:text-lg sm:leading-7">{{ page_text('videos.intro') }}</p>
             </div>
             <form method="GET" action="{{ route('videos') }}" class="flex w-full gap-3 lg:max-w-[420px]" role="search">
                 <label for="videos-q" class="sr-only">Search videos</label>
@@ -98,17 +98,17 @@
                         <p class="flex items-center gap-2 text-sm font-bold tracking-wide text-muted uppercase">
                             <span class="size-2 rounded-full bg-court" aria-hidden="true"></span> Featured
                         </p>
-                        <h2 id="featured-video" class="mt-3 font-display text-[28px] leading-9 font-bold sm:text-[36px] sm:leading-[44px]">
+                        <h2 id="featured-video" class="mt-3 font-display text-[24px] leading-[31px] font-bold sm:text-[36px] sm:leading-[44px]">
                             <a href="{{ $featured->url() }}" class="text-navy no-underline group-hover:text-court">{{ $featured->title }}</a>
                         </h2>
                         @if ($featured->excerpt ?: $featured->key_answer)
-                            <p class="mt-4 line-clamp-3 text-lg leading-7 text-muted">{{ $featured->excerpt ?: $featured->key_answer }}</p>
+                            <p class="mt-4 line-clamp-3 text-base leading-[25px] text-muted sm:text-lg sm:leading-7">{{ $featured->excerpt ?: $featured->key_answer }}</p>
                         @endif
                         <p class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted">
                             @if ($featured->levelLabel()) <span class="site-tag min-h-6 px-2 text-xs text-white" style="background: {{ $featured->levelColour() }}">{{ $featured->levelLabel() }}</span> @endif
                             @if ($featured->category?->isOn()) <span>{{ $featured->category->name }}</span> @endif
                         </p>
-                        <a href="{{ $featured->url() }}" class="site-btn-primary mt-6 min-h-14 px-7 text-lg"><x-icon name="play" class="size-5 fill-current" /> Watch the video</a>
+                        <a href="{{ $featured->url() }}" class="site-btn-primary mt-6 min-h-14 px-7 text-base sm:text-lg"><x-icon name="play" class="size-5 fill-current" /> Watch the video</a>
                     </div>
                 </article>
             </section>
@@ -133,7 +133,7 @@
                 </section>
             @empty
                 @unless ($featured)
-                    <p class="site-card p-8 text-center text-lg text-muted">{{ page_text('videos.empty') }}</p>
+                    <p class="site-card p-8 text-center text-base text-muted sm:text-lg">{{ page_text('videos.empty') }}</p>
                 @endunless
             @endforelse
         </div>

@@ -53,7 +53,7 @@
         <div role="tablist" aria-label="Session view" class="flex">
             @foreach (['next' => 'Next sessions', 'week' => 'Week at a glance'] as $key => $label)
                 <button type="button" role="tab" id="tab-{{ $key }}" aria-controls="panel-{{ $key }}" @click="tab = @js($key)" :aria-selected="(tab === @js($key)).toString()"
-                    class="-mb-0.5 mr-4 border-b-4 py-2.5 pr-0 font-display text-lg leading-7 font-bold sm:pr-4 sm:text-[22px]"
+                    class="-mb-0.5 mr-4 border-b-4 py-2.5 pr-0 font-display text-base leading-[25px] font-bold sm:pr-4 sm:text-[22px] sm:leading-7"
                     :class="tab === @js($key) ? 'border-court text-court' : 'border-transparent text-muted'">{{ $label }}</button>
             @endforeach
         </div>
@@ -70,11 +70,11 @@
             <div class="grid grid-cols-[48px_minmax(0,1fr)_auto] items-center gap-3 rounded-md border-b border-line px-2 py-3 sm:grid-cols-[72px_minmax(0,1fr)_auto_auto] sm:gap-4"
                 x-show="visible.includes({{ $i }})" :class="visible[0] === {{ $i }} && 'bg-gum-soft'">
                 <div class="text-center leading-none">
-                    <b class="block font-display text-[28px] leading-8 tabular-nums sm:text-[32px] sm:leading-9">{{ $row->date->day }}</b>
+                    <b class="block font-display text-[24px] leading-[27px] tabular-nums sm:text-[32px] sm:leading-9">{{ $row->date->day }}</b>
                     <span class="text-sm font-bold text-muted sm:text-base">{{ $dayLabel($row) }}</span>
                 </div>
                 <div class="min-w-0">
-                    <b class="font-display text-[22px] leading-7 tabular-nums">{{ $s->timeRange() }}</b>
+                    <b class="font-display text-[19px] leading-[24px] tabular-nums sm:text-[22px] sm:leading-7">{{ $s->timeRange() }}</b>
                     <div class="text-muted">{{ collect([$s->club?->name, $s->venue?->name, $where ? ClubSession::SETTINGS[$where] : null])->filter()->implode(' · ') }}</div>
                     <div class="mt-1.5 flex flex-wrap gap-1.5">
                         @forelse ($picked($s) as $key)
@@ -87,7 +87,7 @@
                 </div>
                 <span class="hidden flex-col items-end sm:flex">
                     @if ($price !== null)
-                        <b class="font-display text-[28px] leading-8 tabular-nums">{{ ClubSession::dollars($price) }}</b>
+                        <b class="font-display text-[24px] leading-[27px] tabular-nums sm:text-[28px] sm:leading-8">{{ ClubSession::dollars($price) }}</b>
                         @if ($s->member_cents !== null) <span class="whitespace-nowrap text-muted">members {{ ClubSession::dollars($s->member_cents) }}</span> @endif
                     @else
                         <span class="max-w-[90px] text-right text-muted">Price not listed</span>

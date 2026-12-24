@@ -19,12 +19,12 @@
                 <nav aria-label="Breadcrumb" class="flex flex-wrap gap-1.5 text-muted">
                     <a href="{{ route('gear') }}" class="text-court underline underline-offset-2 hover:text-court-deep">Gear</a><span aria-hidden="true">›</span><span>How we score paddles</span>
                 </nav>
-                <h1 class="mt-6 font-display text-[44px] leading-[48px] font-bold">How we score paddles</h1>
-                <p class="mt-3 text-xl leading-8 text-muted">Every paddle gets five scores out of 10, worked out from its specs the same way, so you can compare any two fairly.</p>
+                <h1 class="mt-6 font-display text-[32px] leading-[35px] font-bold sm:text-[44px] sm:leading-[48px]">How we score paddles</h1>
+                <p class="mt-3 text-lg leading-[29px] text-muted sm:text-xl sm:leading-8">Every paddle gets five scores out of 10, worked out from its specs the same way, so you can compare any two fairly.</p>
             </header>
 
             <section class="site-card p-6" aria-labelledby="measures-h">
-                <h2 id="measures-h" class="font-display text-[32px] leading-9 font-bold">The five scores</h2>
+                <h2 id="measures-h" class="font-display text-[26px] leading-[29px] font-bold sm:text-[32px] sm:leading-9">The five scores</h2>
                 <dl class="mt-4 flex flex-col gap-4">
                     @foreach ($measures as [$icon, $name, $text])
                         <div class="flex gap-4">
@@ -39,8 +39,8 @@
             </section>
 
             <section class="rounded-2xl bg-court-soft p-6" aria-labelledby="rules-h">
-                <h2 id="rules-h" class="font-display text-[32px] leading-9 font-bold">How the specs move each score</h2>
-                <ol class="mt-4 list-decimal space-y-2 pl-6 text-lg">
+                <h2 id="rules-h" class="font-display text-[26px] leading-[29px] font-bold sm:text-[32px] sm:leading-9">How the specs move each score</h2>
+                <ol class="mt-4 list-decimal space-y-2 pl-6 text-base sm:text-lg">
                     @foreach (Scoring::RULES as $rule)
                         <li>{{ $rule }}</li>
                     @endforeach
@@ -48,9 +48,9 @@
             </section>
 
             <section aria-labelledby="limits-h">
-                <h2 id="limits-h" class="font-display text-[32px] leading-9 font-bold">What the scores can’t tell you</h2>
-                <p class="mt-3 text-lg leading-8">Scores come from the brand’s published specs, not a lab. Two paddles with the same numbers can still feel different in your hand, so when our team has played a paddle, the review says so and the scores may be adjusted. Prices come from Australian shops and brand stores, include GST, and are checked by hand.</p>
-                <p class="mt-3 text-lg leading-8">{{ page_text('gear.disclosure') }}</p>
+                <h2 id="limits-h" class="font-display text-[26px] leading-[29px] font-bold sm:text-[32px] sm:leading-9">What the scores can’t tell you</h2>
+                <p class="mt-3 text-base leading-[28px] sm:text-lg sm:leading-8">Scores come from the brand’s published specs, not a lab. Two paddles with the same numbers can still feel different in your hand, so when our team has played a paddle, the review says so and the scores may be adjusted. Prices come from Australian shops and brand stores, include GST, and are checked by hand.</p>
+                <p class="mt-3 text-base leading-[28px] sm:text-lg sm:leading-8">{{ page_text('gear.disclosure') }}</p>
             </section>
         </article>
     </div>

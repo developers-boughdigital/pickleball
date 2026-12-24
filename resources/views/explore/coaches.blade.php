@@ -34,7 +34,7 @@
     $noindex = $filtered || $total === 0;
 
     $accreditations = array_map(fn (string $label) => $label === 'International accreditation' ? 'International' : $label, CoachSearch::accreditations());
-    $legend = 'mb-2 p-0 font-display text-xl leading-6 font-bold';
+    $legend = 'mb-2 p-0 font-display text-lg leading-6 font-bold sm:text-xl';
     $option = 'flex min-h-9 cursor-pointer items-center gap-2.5';
     $box = 'size-5 shrink-0 accent-court';
     $count = 'ml-auto text-sm text-muted tabular-nums';
@@ -69,7 +69,7 @@
                     @endif
                 </nav>
 
-                <h1 class="mt-2 font-display text-[34px] leading-[38px] font-bold text-balance text-white sm:mt-3.5 sm:text-5xl sm:leading-[52px]">
+                <h1 class="mt-2 font-display text-[28px] leading-[31px] font-bold text-balance text-white sm:mt-3.5 sm:text-5xl sm:leading-[52px]">
                     <span class="text-[1.25em] tabular-nums">{{ number_format($listedHere) }}</span> {{ $coachWord($listedHere) }} in {{ $placeName }}
                 </h1>
 
@@ -77,7 +77,7 @@
                     <label class="flex h-14 flex-[1_1_260px] items-center gap-2.5 rounded-xl bg-white px-3.5 text-navy focus-within:outline-4 focus-within:outline-ball">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-[22px] shrink-0 text-court" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
                         <input type="search" name="near" value="{{ $nearLabel }}" aria-label="Near a suburb or postcode" placeholder="Near a suburb or postcode" autocomplete="off" maxlength="60"
-                            class="min-w-0 flex-1 border-0 bg-transparent p-0 text-lg text-navy placeholder:text-muted focus:ring-0 focus:outline-none">
+                            class="min-w-0 flex-1 border-0 bg-transparent p-0 text-base text-navy placeholder:text-muted focus:ring-0 focus:outline-none sm:text-lg">
                     </label>
                 </div>
                 @if ($filters['near'] && ! $place)
@@ -99,7 +99,7 @@
                 class="border-t-2 border-navy max-lg:fixed max-lg:inset-0 max-lg:z-40 max-lg:hidden max-lg:overflow-auto max-lg:border-t-0 max-lg:bg-surface max-lg:px-4 max-lg:pt-4 max-lg:pb-24 lg:sticky lg:top-24"
                 :class="open && 'max-lg:block!'">
                 <div class="flex items-center justify-between border-b-2 border-navy pb-2 lg:hidden">
-                    <b class="font-display text-2xl">Filters</b>
+                    <b class="font-display text-xl sm:text-2xl">Filters</b>
                     <button type="button" class="site-btn-outline" @click="open = false">Close</button>
                 </div>
 
@@ -153,7 +153,7 @@
                 <a href="{{ $clearUrl }}" class="site-link mt-3 inline-flex min-h-11 items-center">Clear all filters</a>
 
                 <div class="fixed inset-x-0 bottom-0 flex border-t border-line bg-white px-4 py-3 lg:hidden">
-                    <button class="site-btn-ball min-h-14 flex-1 text-lg" x-text="changed ? 'Show results' : @js('Show '.$total.' '.$coachWord($total))">Show {{ $total }} {{ $coachWord($total) }}</button>
+                    <button class="site-btn-ball min-h-14 flex-1 text-base sm:text-lg" x-text="changed ? 'Show results' : @js('Show '.$total.' '.$coachWord($total))">Show {{ $total }} {{ $coachWord($total) }}</button>
                 </div>
             </aside>
 
@@ -165,7 +165,7 @@
                 </div>
 
                 <div class="flex flex-wrap items-center justify-between gap-3 border-b-2 border-navy pb-3">
-                    <b class="font-display text-[22px]">{{ $total }} {{ $coachWord($total) }}{{ $listedHere === 0 ? ' listed yet' : '' }}@if ($near && $filters['distance']) <span class="font-sans text-base font-normal text-muted">within {{ $filters['distance'] }} km of {{ $fromName }}</span>@endif</b>
+                    <b class="font-display text-[19px] sm:text-[22px]">{{ $total }} {{ $coachWord($total) }}{{ $listedHere === 0 ? ' listed yet' : '' }}@if ($near && $filters['distance']) <span class="font-sans text-base font-normal text-muted">within {{ $filters['distance'] }} km of {{ $fromName }}</span>@endif</b>
                     <label class="flex items-center gap-2 font-bold">Sort
                         <select name="sort" class="h-11 rounded-xl border-2 border-line-strong bg-white pr-10 pl-3 font-bold text-navy">
                             <option value="nearest" @selected($filters['sort'] === 'nearest')>{{ $near ? 'Nearest first' : 'Best match' }}</option>
@@ -178,7 +178,7 @@
                     {{-- Nobody listed in this state yet: say so, and show the shape of a result. Words that
                          aren't a suburb we know fall through to "no match" instead, as they only narrowed the list. --}}
                     <div class="mt-6 rounded-2xl border-2 border-dashed border-line-strong bg-white p-5 sm:p-7">
-                        <h2 class="font-display text-[28px] leading-8 font-bold">{{ str_replace(':place', $placeName, page_text('coaches.empty_title')) }}</h2>
+                        <h2 class="font-display text-[24px] leading-[27px] font-bold sm:text-[28px] sm:leading-8">{{ str_replace(':place', $placeName, page_text('coaches.empty_title')) }}</h2>
                         <p class="mt-2 max-w-[34em] text-muted">{{ page_text('coaches.empty_text') }}</p>
                         <div class="mt-4 flex flex-wrap items-center gap-4">
                             <a href="{{ route('coaches.join') }}" class="site-btn-primary">{{ page_text('coaches.list_button') }}</a>
@@ -202,7 +202,7 @@
                                     </div>
                                 </div>
                                 <div class="col-start-2 flex flex-col items-start gap-2 sm:col-start-auto sm:items-end sm:text-right">
-                                    <span class="font-display text-[22px] leading-7 font-bold sm:text-[28px]"><span class="{{ $blank }}">[0.0]</span><small class="ml-0.5 text-base text-muted">km</small></span>
+                                    <span class="font-display text-[19px] leading-[24px] font-bold sm:text-[28px] sm:leading-7"><span class="{{ $blank }}">[0.0]</span><small class="ml-0.5 text-base text-muted">km</small></span>
                                     <span class="text-sm text-muted">from <span class="{{ $blank }}">$[00]</span> an hour</span>
                                     <span class="site-btn-primary mt-1 min-h-11 px-[18px] text-base">Send an enquiry</span>
                                 </div>
@@ -211,7 +211,7 @@
                     </div>
                 @elseif ($total === 0)
                     <div class="mt-6 rounded-2xl border-2 border-dashed border-line-strong bg-white p-5 sm:p-7">
-                        <h2 class="font-display text-[28px] leading-8 font-bold">No coaches match those filters</h2>
+                        <h2 class="font-display text-[24px] leading-[27px] font-bold sm:text-[28px] sm:leading-8">No coaches match those filters</h2>
                         <p class="mt-2 max-w-[34em] text-muted">Try a bigger distance or fewer filters{{ $filters['unknown'] ? '' : ', or include coaches who haven’t told us yet' }}.</p>
                         <a href="{{ $clearUrl }}" class="site-btn-outline mt-4">Clear all filters</a>
                     </div>
@@ -239,11 +239,11 @@
     <section class="bg-gum py-8 text-navy sm:py-10">
         <div class="site-wrap grid items-center gap-8 md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
             <div>
-                <h2 class="font-display text-[32px] leading-9 font-bold md:text-[44px] md:leading-[46px]">{{ page_text('coaches.help_title') }}</h2>
-                <p class="mt-2.5 text-lg leading-7">{{ page_text('coaches.help_text') }}</p>
+                <h2 class="font-display text-[26px] leading-[29px] font-bold md:text-[44px] md:leading-[46px] sm:text-[32px] sm:leading-9">{{ page_text('coaches.help_title') }}</h2>
+                <p class="mt-2.5 text-base leading-[25px] sm:text-lg sm:leading-7">{{ page_text('coaches.help_text') }}</p>
             </div>
             <div class="grid justify-items-start gap-3">
-                <a href="{{ route('reports.create', ['kind' => 'new_coach']) }}" class="site-btn-primary min-h-14 text-lg">{{ page_text('coaches.help_button') }}</a>
+                <a href="{{ route('reports.create', ['kind' => 'new_coach']) }}" class="site-btn-primary min-h-14 text-base sm:text-lg">{{ page_text('coaches.help_button') }}</a>
             </div>
         </div>
     </section>

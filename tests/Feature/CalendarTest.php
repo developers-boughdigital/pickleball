@@ -40,7 +40,7 @@ class CalendarTest extends TestCase
     public function test_the_calendar_lists_the_next_seven_days(): void
     {
         $this->get('/calendar')->assertOk()
-            ->assertSee('<h1 class="mt-5 font-display text-[40px] leading-[44px] font-bold sm:text-5xl sm:leading-[52px]">Pickleball calendar</h1>', false)
+            ->assertSee('>Pickleball calendar</h1>', false)
             ->assertSee('<link rel="canonical" href="'.url('/calendar').'">', false)
             ->assertSee('content="index, follow', false)
             ->assertSeeInOrder(['Today', 'Tuesday 8 December', '7pm', 'Social play', 'Tomorrow', 'Wednesday 9 December', 'Advanced ladder', 'Saturday', 'Come and try', 'Free'])

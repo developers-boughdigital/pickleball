@@ -10,7 +10,7 @@
         <div class="grid grid-cols-2 gap-8 lg:grid-cols-[minmax(0,4fr)_repeat(4,minmax(0,2fr))]">
             <div class="col-span-2 lg:col-span-1">
                 <x-site.logo dark />
-                <p class="mt-4 font-display text-[22px] leading-7 font-bold text-white">{{ page_text('footer.tagline') }}</p>
+                <p class="mt-4 font-display text-[19px] leading-[24px] font-bold text-white sm:text-[22px] sm:leading-7">{{ page_text('footer.tagline') }}</p>
                 <p class="mt-1.5 text-sm">{{ page_text('footer.subline') }}</p>
             </div>
             @foreach ($columns as $column)

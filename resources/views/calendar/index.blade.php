@@ -59,8 +59,8 @@
                     @endforeach
                 </nav>
 
-                <h1 class="mt-5 font-display text-[40px] leading-[44px] font-bold sm:text-5xl sm:leading-[52px]">{{ $title }}</h1>
-                <p class="mt-3 max-w-[620px] text-lg leading-7 text-muted">{{ page_text('calendar.intro') }}</p>
+                <h1 class="mt-5 font-display text-[30px] leading-[33px] font-bold sm:text-5xl sm:leading-[52px]">{{ $title }}</h1>
+                <p class="mt-3 max-w-[620px] text-base leading-[25px] text-muted sm:text-lg sm:leading-7">{{ page_text('calendar.intro') }}</p>
 
                 <div class="mt-6 flex flex-wrap gap-2" role="radiogroup" aria-label="State">
                     @foreach (['' => 'All states', ...array_combine(Venue::STATES, Venue::STATES)] as $value => $label)
@@ -118,7 +118,7 @@
             <nav class="flex" aria-label="Calendar view">
                 @foreach (['list' => ['Day by day', $listUrl()], 'month' => ['Month', $monthUrl()]] as $key => [$label, $href])
                     <a href="{{ $href }}" @if ($filters['view'] === $key) aria-current="page" @endif
-                        @class(['-mb-0.5 mr-4 border-b-4 py-2.5 pr-0 font-display text-lg leading-7 font-bold no-underline sm:pr-4 sm:text-[22px]',
+                        @class(['-mb-0.5 mr-4 border-b-4 py-2.5 pr-0 font-display text-base leading-7 font-bold no-underline sm:pr-4 sm:text-[22px]',
                             'border-court text-court' => $filters['view'] === $key, 'border-transparent text-muted hover:text-navy' => $filters['view'] !== $key])>{{ $label }}</a>
                 @endforeach
             </nav>
@@ -130,7 +130,7 @@
         @if ($total === 0)
             <div class="site-card mt-6 px-6 py-12 text-center">
                 <x-icon name="calendar" class="mx-auto size-10 text-line-strong" />
-                <p class="mx-auto mt-3 max-w-[520px] text-lg text-muted">{{ page_text('calendar.empty') }}</p>
+                <p class="mx-auto mt-3 max-w-[520px] text-base text-muted sm:text-lg">{{ page_text('calendar.empty') }}</p>
                 <div class="mt-5 flex flex-wrap justify-center gap-3">
                     @if ($kept) <a href="{{ route('calendar', $slugs($area)) }}" class="site-btn-outline min-h-11">Clear the filters</a> @endif
                     <a href="{{ route('explore.clubs', $area->query()) }}" class="site-btn-primary min-h-11">Find clubs{{ $place ? ' in '.$place : '' }}</a>
@@ -206,8 +206,8 @@
                 @foreach ($days as $day)
                     <section aria-labelledby="day-{{ $day->date->toDateString() }}">
                         <h2 id="day-{{ $day->date->toDateString() }}" class="flex flex-wrap items-baseline gap-x-3 border-b-2 border-line-strong pb-2">
-                            <span class="font-display text-2xl font-bold sm:text-[28px]">{{ $dayName($day->date) }}</span>
-                            <span class="text-lg text-muted">{{ $day->date->isSameDay($today) || $day->date->isSameDay($today->addDay()) ? $day->date->format('l j F') : $day->date->format('j F') }}</span>
+                            <span class="font-display text-xl font-bold sm:text-[28px]">{{ $dayName($day->date) }}</span>
+                            <span class="text-base text-muted sm:text-lg">{{ $day->date->isSameDay($today) || $day->date->isSameDay($today->addDay()) ? $day->date->format('l j F') : $day->date->format('j F') }}</span>
                             <span class="ml-auto text-muted">{{ $day->rows->isEmpty() ? 'Nothing listed' : $day->rows->count().' '.Str::plural('session', $day->rows->count()) }}</span>
                         </h2>
 
@@ -222,11 +222,11 @@
                                     @endphp
                                     <li class="grid grid-cols-[64px_minmax(0,1fr)] gap-x-3 gap-y-3 border-b border-line py-4 sm:grid-cols-[96px_minmax(0,1fr)_auto_auto] sm:items-center sm:gap-x-5">
                                         <div class="leading-tight">
-                                            <b class="block font-display text-xl tabular-nums sm:text-2xl">{{ ClubSession::clock($s->startMinute()) }}</b>
+                                            <b class="block font-display text-lg tabular-nums sm:text-2xl">{{ ClubSession::clock($s->startMinute()) }}</b>
                                             <span class="text-muted tabular-nums">to {{ ClubSession::clock($s->endMinute()) }}</span>
                                         </div>
                                         <div class="min-w-0">
-                                            <h3 class="font-display text-xl leading-7 font-semibold">
+                                            <h3 class="font-display text-lg leading-[25px] font-semibold sm:text-xl sm:leading-7">
                                                 @if ($s->club)
                                                     <a href="{{ route('explore.club', $s->club) }}" class="text-navy hover:text-court">{{ $s->name ?: $s->club->name }}</a>
                                                 @else
@@ -248,7 +248,7 @@
                                         </div>
                                         <div class="col-start-2 sm:col-start-auto sm:text-right">
                                             @if ($price !== null)
-                                                <b class="font-display text-xl tabular-nums sm:text-2xl">{{ $price === 0 ? 'Free' : ClubSession::dollars($price) }}</b>
+                                                <b class="font-display text-lg tabular-nums sm:text-2xl">{{ $price === 0 ? 'Free' : ClubSession::dollars($price) }}</b>
                                                 @if ($s->member_cents !== null) <span class="block text-muted">members {{ ClubSession::dollars($s->member_cents) }}</span> @endif
                                             @else
                                                 <span class="text-muted">Price not listed</span>

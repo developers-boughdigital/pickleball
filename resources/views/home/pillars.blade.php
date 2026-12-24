@@ -37,8 +37,8 @@
                 <div class="flex items-center gap-4">
                     <span class="grid size-14 shrink-0 place-items-center rounded-xl bg-court text-white"><x-icon name="map-pin" class="size-6" /></span>
                     <div>
-                        <h3 class="font-display text-[32px] leading-9 font-bold">Play</h3>
-                        <p class="text-lg">{{ page_text('home.play_text') }}</p>
+                        <h3 class="font-display text-[26px] leading-[29px] font-bold sm:text-[32px] sm:leading-9">Play</h3>
+                        <p class="text-base sm:text-lg">{{ page_text('home.play_text') }}</p>
                     </div>
                 </div>
                 <div class="mt-5 mb-6 flex flex-wrap gap-2">
@@ -60,7 +60,7 @@
                 <li class="group relative flex flex-1 items-center gap-4 p-6 transition hover:bg-surface sm:p-7">
                     <span class="grid size-14 shrink-0 place-items-center self-start rounded-xl bg-court-soft text-court"><x-icon :name="$icon" class="size-6" /></span>
                     <div class="min-w-0 flex-1">
-                        <h3 class="font-display text-[28px] leading-8 font-bold text-court">
+                        <h3 class="font-display text-[24px] leading-[27px] font-bold text-court sm:text-[28px] sm:leading-8">
                             {{-- The heading link covers the row; the small links sit above it. --}}
                             <a href="{{ $href }}" class="text-court no-underline after:absolute after:inset-0">{{ $name }}</a>
                         </h3>

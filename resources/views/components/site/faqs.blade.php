@@ -7,7 +7,7 @@
         <div class="mt-4 border-b border-line">
             @foreach ($faqs as $faq)
                 <details class="group border-t border-line py-3" @if ($loop->first) open @endif>
-                    <summary class="flex min-h-7 cursor-pointer list-none items-start justify-between gap-4 text-lg font-bold [&::-webkit-details-marker]:hidden">
+                    <summary class="flex min-h-7 cursor-pointer list-none items-start justify-between gap-4 text-base font-bold [&::-webkit-details-marker]:hidden sm:text-lg">
                         {{ $faq['question'] }}
                         <x-icon name="chevron-down" class="mt-1 size-5 text-court transition group-open:rotate-180" />
                     </summary>

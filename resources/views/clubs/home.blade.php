@@ -31,19 +31,19 @@
         <div class="site-wrap grid items-center gap-8 py-8 sm:gap-10 sm:py-16 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:gap-14">
             <div class="min-w-0">
                 <p class="font-bold text-ball">For clubs and venues</p>
-                <h1 id="for-clubs-h" class="mt-2 font-display text-[40px] leading-[44px] font-bold sm:text-[56px] sm:leading-[60px]">Run a club or venue? Make your page your own.</h1>
-                <p class="mt-4 max-w-[60ch] text-lg leading-7 text-court-soft">
+                <h1 id="for-clubs-h" class="mt-2 font-display text-[30px] leading-[33px] font-bold sm:text-[56px] sm:leading-[60px]">Run a club or venue? Make your page your own.</h1>
+                <p class="mt-4 max-w-[60ch] text-base leading-[25px] text-court-soft sm:text-lg sm:leading-7">
                     Players use {{ config('app.name') }} to find somewhere to play. Claim your club or venue page so the session times, fees and contact details they see are right.
                 </p>
 
                 <div class="mt-7 flex flex-wrap items-center gap-3">
                     @if ($roles->isNotEmpty())
                         {{-- The account page, not the editor: hosts and treasurers have a role but can't edit. --}}
-                        <a href="{{ route('account') }}" class="site-btn-ball min-h-14 px-7 text-lg">Your listings</a>
+                        <a href="{{ route('account') }}" class="site-btn-ball min-h-14 px-7 text-base sm:text-lg">Your listings</a>
                         <span class="text-court-soft">You look after {{ $roles->pluck('listing.name')->unique()->implode(', ') }}</span>
                     @else
-                        <a href="{{ route('explore.clubs') }}" class="site-btn-ball min-h-14 px-7 text-lg">Claim your club</a>
-                        <a href="{{ route('explore.venues') }}" class="site-btn min-h-14 border-white px-7 text-lg text-white hover:bg-white hover:text-court">Claim your venue</a>
+                        <a href="{{ route('explore.clubs') }}" class="site-btn-ball min-h-14 px-7 text-base sm:text-lg">Claim your club</a>
+                        <a href="{{ route('explore.venues') }}" class="site-btn min-h-14 border-white px-7 text-base text-white hover:bg-white hover:text-court sm:text-lg">Claim your venue</a>
                     @endif
                 </div>
                 @guest
@@ -57,7 +57,7 @@
             <form method="GET" action="{{ route('explore.clubs') }}" x-data="{ kind: 'clubs' }"
                 :action="kind === 'clubs' ? @js(route('explore.clubs')) : @js(route('explore.venues'))"
                 class="rounded-[24px] bg-white p-5 text-navy shadow-[0_20px_48px_rgb(15_27_45/0.30)] sm:p-6" role="search" aria-labelledby="find-h">
-                <h2 id="find-h" class="font-display text-2xl leading-7 font-bold">Find your page</h2>
+                <h2 id="find-h" class="font-display text-xl leading-[23px] font-bold sm:text-2xl sm:leading-7">Find your page</h2>
                 <fieldset class="mt-4">
                     <legend class="sr-only">What are you looking for?</legend>
                     <div class="flex flex-wrap gap-2">
@@ -80,12 +80,12 @@
     </section>
 
     <section class="site-wrap py-8 sm:py-16" aria-labelledby="how-h">
-        <h2 id="how-h" class="font-display text-[32px] leading-9 font-bold">How claiming works</h2>
+        <h2 id="how-h" class="font-display text-[26px] leading-[29px] font-bold sm:text-[32px] sm:leading-9">How claiming works</h2>
         <ol class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             @foreach ($steps as [$step, $what])
                 <li class="site-card flex gap-4 p-5">
-                    <b class="font-display text-[32px] leading-8 text-court">{{ $loop->iteration }}</b>
-                    <span><b class="block text-lg">{{ $step }}</b><span class="text-muted">{{ $what }}</span></span>
+                    <b class="font-display text-[26px] leading-[26px] text-court sm:text-[32px] sm:leading-8">{{ $loop->iteration }}</b>
+                    <span><b class="block text-base sm:text-lg">{{ $step }}</b><span class="text-muted">{{ $what }}</span></span>
                 </li>
             @endforeach
         </ol>
@@ -95,8 +95,8 @@
         <div class="site-wrap py-8 sm:py-16">
             <div class="flex flex-wrap items-end justify-between gap-4">
                 <div>
-                    <h2 id="change-h" class="font-display text-[32px] leading-9 font-bold">What you can change</h2>
-                    <p class="mt-1 text-lg text-muted">Once your claim is approved, it’s all in your account under “Listings you manage”.</p>
+                    <h2 id="change-h" class="font-display text-[26px] leading-[29px] font-bold sm:text-[32px] sm:leading-9">What you can change</h2>
+                    <p class="mt-1 text-base text-muted sm:text-lg">Once your claim is approved, it’s all in your account under “Listings you manage”.</p>
                 </div>
                 @if ($roles->isNotEmpty())
                     <a href="{{ route('account') }}" class="site-btn-primary min-h-12 px-6">Your listings</a>
@@ -123,8 +123,8 @@
     <section class="site-wrap grid items-center gap-8 py-8 sm:gap-10 sm:py-16 lg:grid-cols-2 lg:gap-14" aria-labelledby="club-night-h">
         <div>
             <p class="inline-block rounded-full bg-ball-soft px-3 py-0.5 font-bold text-navy">Coming soon</p>
-            <h2 id="club-night-h" class="mt-3 font-display text-[32px] leading-9 font-bold">Club Night: run the whole night from one iPad</h2>
-            <p class="mt-2 text-lg text-muted">No more whiteboards, paddle stacks and cash tins. Players check in at the door, games are set up by level and rotated fairly, and scores go in with big buttons made for a noisy hall.</p>
+            <h2 id="club-night-h" class="mt-3 font-display text-[26px] leading-[29px] font-bold sm:text-[32px] sm:leading-9">Club Night: run the whole night from one iPad</h2>
+            <p class="mt-2 text-base text-muted sm:text-lg">No more whiteboards, paddle stacks and cash tins. Players check in at the door, games are set up by level and rotated fairly, and scores go in with big buttons made for a noisy hall.</p>
             <p class="mt-3 text-muted">Claim your club page now and you’ll be first in line when it’s ready.</p>
         </div>
 
@@ -143,8 +143,8 @@
                         <p class="mt-2">It’s free, and you can update it whenever things change.</p>
                     </div>
                     <div class="flex flex-wrap gap-3">
-                        <a href="{{ route('explore.clubs') }}" class="site-btn-primary min-h-14 text-lg">Find your club</a>
-                        <a href="{{ route('explore.venues') }}" class="site-btn-outline min-h-14 text-lg">Find your venue</a>
+                        <a href="{{ route('explore.clubs') }}" class="site-btn-primary min-h-14 text-base sm:text-lg">Find your club</a>
+                        <a href="{{ route('explore.venues') }}" class="site-btn-outline min-h-14 text-base sm:text-lg">Find your venue</a>
                     </div>
                 </div>
             @endif

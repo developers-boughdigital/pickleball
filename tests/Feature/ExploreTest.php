@@ -151,7 +151,7 @@ class ExploreTest extends TestCase
                 ->assertSee('<meta name="robots" content="noindex, follow, max-image-preview:large">', false);
         }
 
-        $this->get('/rules')->assertSee('<h1 id="soon-h" class="mt-2 font-display text-4xl leading-[42px] font-bold sm:text-5xl sm:leading-[52px]">Rules</h1>', false);
+        $this->get('/rules')->assertSee('<h1 id="soon-h"', false)->assertSee('>Rules</h1>', false);
         $this->get('/not-a-page')->assertNotFound();
     }
 

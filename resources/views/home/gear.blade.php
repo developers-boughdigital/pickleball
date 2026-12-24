@@ -32,7 +32,7 @@
 
         <div class="rounded-[20px] bg-white p-5 shadow-[0_12px_32px_rgb(15_27_45/0.14)] sm:p-6" aria-live="polite">
             <div class="flex flex-wrap items-center justify-between gap-2">
-                <h3 class="font-display text-[28px] leading-8 font-bold">Your top 3</h3>
+                <h3 class="font-display text-[24px] leading-[27px] font-bold sm:text-[28px] sm:leading-8">Your top 3</h3>
                 <span class="rounded-full bg-court-soft px-3 py-1 font-bold text-court-deep" x-text="summary"></span>
             </div>
             <ol class="mt-4 flex flex-col gap-3">

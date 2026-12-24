@@ -13,7 +13,7 @@
 <figure class="rounded-[28px] bg-navy p-3 shadow-[0_20px_48px_rgb(15_27_45/0.25)] sm:p-4" role="img" aria-label="A club night court board on an iPad, with scores for each court">
     <div class="rounded-[18px] bg-surface p-4 sm:p-5" aria-hidden="true">
         <div class="flex flex-wrap items-center justify-between gap-2">
-            <b class="font-display text-xl leading-6 sm:text-[22px]">Tuesday social · Court board</b>
+            <b class="font-display text-lg leading-[22px] sm:text-[22px] sm:leading-6">Tuesday social · Court board</b>
             <span class="rounded-full bg-gum px-3 py-0.5 font-bold text-navy">32 checked in</span>
         </div>
         <div class="mt-4 grid grid-cols-2 gap-2.5">
@@ -23,7 +23,7 @@
                     @foreach ($pairs as [$pair, $score])
                         <div class="mt-2 flex items-center justify-between gap-2 text-sm font-bold sm:text-base">
                             <span>{{ $pair }}</span>
-                            @if ($score !== null) <span class="font-display text-[26px] leading-7">{{ $score }}</span> @endif
+                            @if ($score !== null) <span class="font-display text-[22px] leading-[24px] sm:text-[26px] sm:leading-7">{{ $score }}</span> @endif
                         </div>
                     @endforeach
                 </div>

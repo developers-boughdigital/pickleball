@@ -63,7 +63,7 @@
         </span>
         <span class="flex items-center gap-2">
             @if ($drafts && $club->status !== 'published') <span class="badge-muted">Draft</span> @endif
-            @if ($fee) <span><span class="font-display text-[22px] font-bold">{{ $fee[0] }}</span> <span class="text-muted">{{ $fee[1] }}</span></span> @endif
+            @if ($fee) <span><span class="font-display text-[19px] font-bold sm:text-[22px]">{{ $fee[0] }}</span> <span class="text-muted">{{ $fee[1] }}</span></span> @endif
         </span>
     </div>
 </article>

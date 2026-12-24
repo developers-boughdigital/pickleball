@@ -20,7 +20,7 @@
 @elseif ($listing->canBeClaimed())
     <div {{ $attributes->class('flex flex-wrap items-center justify-between gap-4 rounded-xl bg-court-soft px-4 py-[18px] sm:px-6 sm:py-[22px]') }}>
         <div>
-            <h3 class="font-display text-[22px] leading-7 font-bold">Do you run {{ $listing->name }}?</h3>
+            <h3 class="font-display text-[19px] leading-[24px] font-bold sm:text-[22px] sm:leading-7">Do you run {{ $listing->name }}?</h3>
             <p class="text-muted">Claim this page free to add your {{ $kind === 'club' ? 'sessions, fees and contacts' : 'courts, hours, hire prices and photos' }}.</p>
         </div>
         <a href="{{ route('claims.create', [$kind, $listing]) }}" class="site-btn-primary w-full sm:w-auto" rel="nofollow">Claim your {{ $noun }} page</a>

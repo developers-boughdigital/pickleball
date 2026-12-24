@@ -7,7 +7,7 @@
 <section class="site-wrap grid items-center gap-8 pt-8 pb-8 sm:gap-10 sm:pt-12 sm:pb-12 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-14 lg:pt-14 lg:pb-16">
     <div class="min-w-0">
         <p class="font-bold text-gum-text">{{ page_text('home.eyebrow') }}</p>
-        <h1 class="mt-3 font-display text-[52px] leading-[52px] font-bold text-court sm:text-[64px] sm:leading-[64px] lg:text-[72px] lg:leading-[72px]">{{ page_text('home.title') }}</h1>
+        <h1 class="mt-3 font-display text-[36px] leading-[36px] font-bold text-court sm:text-[64px] sm:leading-[64px] lg:text-[72px] lg:leading-[72px]">{{ page_text('home.title') }}</h1>
         <p class="mt-5 font-display text-base font-bold tracking-[0.14em] text-court uppercase sm:text-xl sm:tracking-[0.18em]">{{ page_text('home.tagline') }}</p>
 
         <form method="GET" action="{{ route('play.find') }}" x-data="nearMe" class="mt-8 rounded-[20px] bg-white p-5 shadow-[0_12px_32px_rgb(15_27_45/0.12)] sm:p-6">
@@ -42,7 +42,7 @@
                 </div>
             </div>
 
-            <button class="site-btn-ball mt-4 min-h-14 w-full text-lg">
+            <button class="site-btn-ball mt-4 min-h-14 w-full text-base sm:text-lg">
                 <x-icon name="search" class="size-5" /> {{ page_text('home.search_button') }}
             </button>
 
@@ -79,7 +79,7 @@
                 ['top-[30%] left-[5%] sm:top-[8%] sm:left-[44%]', 'top-[42%] left-[4%] hidden sm:block', 'bottom-[9%] right-[3%] hidden sm:block'][$i],
             ])>
                 <span class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-                    <b class="font-display text-[22px] leading-7 whitespace-nowrap">{{ $row->day === 0 ? 'Today' : $row->date->format('D') }} {{ ClubSession::clock($s->startMinute()) }}</b>
+                    <b class="font-display text-[19px] leading-[24px] whitespace-nowrap sm:text-[22px] sm:leading-7">{{ $row->day === 0 ? 'Today' : $row->date->format('D') }} {{ ClubSession::clock($s->startMinute()) }}</b>
                     <x-home.session-level :session="$s" />
                 </span>
                 <span class="mt-1 block truncate font-bold group-hover:text-court">{{ $s->name ?: $s->club?->name }}</span>

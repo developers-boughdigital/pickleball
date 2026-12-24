@@ -52,8 +52,8 @@
 
                 <div class="mt-5 flex flex-wrap items-end gap-8">
                     <div class="min-w-0 flex-[1_1_420px]">
-                        <h1 class="font-display text-[40px] leading-[44px] font-bold sm:text-5xl sm:leading-[52px]">{{ $title }}{{ $place ? ' in '.$place : '' }}</h1>
-                        <p class="mt-3 max-w-[620px] text-lg leading-7 text-muted">
+                        <h1 class="font-display text-[30px] leading-[33px] font-bold sm:text-5xl sm:leading-[52px]">{{ $title }}{{ $place ? ' in '.$place : '' }}</h1>
+                        <p class="mt-3 max-w-[620px] text-base leading-[25px] text-muted sm:text-lg sm:leading-7">
                             {{ page_text($tab === 'clubs' ? 'clubs.intro' : 'venues.intro') }}
                         </p>
                     </div>
@@ -66,7 +66,7 @@
                             <x-icon name="map-pin" class="size-5" />
                             <span x-text="locating ? 'Finding you…' : 'Near me'">Near me</span>
                         </button>
-                        <button class="site-btn-ball min-h-14 px-7 text-lg">Search</button>
+                        <button class="site-btn-ball min-h-14 px-7 text-base sm:text-lg">Search</button>
                     </div>
                 </div>
                 <p x-show="problem" x-text="problem" x-cloak class="mt-2 text-[#b42318]"></p>
@@ -150,8 +150,8 @@
 
     <x-block name="results" label="Results and pages">
     <div class="site-wrap pb-10 sm:pb-16">
-        <p class="text-lg">
-            <span class="font-display text-[28px] font-bold">{{ number_format($results->total()) }} {{ str($noun)->plural($results->total()) }}</span>
+        <p class="text-base sm:text-lg">
+            <span class="font-display text-[24px] font-bold sm:text-[28px]">{{ number_format($results->total()) }} {{ str($noun)->plural($results->total()) }}</span>
             @if ($filters['city'] || $filters['council'] || $filters['suburb']) <span class="text-muted">in {{ $place }}</span> @endif
             @if ($near)
                 <span class="text-muted">· nearest first ·</span> <a href="{{ $url(['lat' => null, 'lng' => null]) }}" class="site-link">Stop using my location</a>

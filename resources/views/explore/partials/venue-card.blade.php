@@ -58,7 +58,7 @@
         </span>
         <span class="flex items-center gap-2">
             @if ($drafts && $venue->status !== 'published') <span class="badge-muted">Draft</span> @endif
-            @if ($price) <span><span class="font-display text-[22px] font-bold">{{ $price[0] }}</span> <span class="text-muted">{{ $price[1] }}</span></span> @endif
+            @if ($price) <span><span class="font-display text-[19px] font-bold sm:text-[22px]">{{ $price[0] }}</span> <span class="text-muted">{{ $price[1] }}</span></span> @endif
         </span>
     </div>
 </article>

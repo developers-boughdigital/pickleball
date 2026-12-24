@@ -21,7 +21,7 @@
                 @endforeach
                 <span>Your top 3</span>
             </nav>
-            <h1 class="mt-4 font-display text-[44px] leading-[48px] font-bold text-white sm:text-[56px] sm:leading-[60px]">{{ $top->isEmpty() ? 'Your paddle matches' : 'Your top '.min(3, $top->count()).' '.str('paddle')->plural(min(3, $top->count())) }}</h1>
+            <h1 class="mt-4 font-display text-[32px] leading-[35px] font-bold text-white sm:text-[56px] sm:leading-[60px]">{{ $top->isEmpty() ? 'Your paddle matches' : 'Your top '.min(3, $top->count()).' '.str('paddle')->plural(min(3, $top->count())) }}</h1>
             <div class="mt-4 flex flex-wrap items-center gap-2 text-white">
                 @if ($finder->heard())
                     <b>What we heard:</b>
@@ -51,9 +51,9 @@
                         <div class="flex items-start justify-between gap-4">
                             <div class="min-w-0">
                                 <p class="font-bold tracking-wide text-muted uppercase">{{ $p->brand->name }}</p>
-                                <h2 id="pick-h" class="font-display text-[36px] leading-10 font-bold sm:text-[44px] sm:leading-[48px]">{{ $p->fullName() }}</h2>
+                                <h2 id="pick-h" class="font-display text-[28px] leading-[31px] font-bold sm:text-[44px] sm:leading-[48px]">{{ $p->fullName() }}</h2>
                             </div>
-                            <p class="shrink-0 rounded-xl bg-navy px-4 py-2 text-center text-white"><b class="block font-display text-[32px] leading-9 text-ball">{{ $pick->match }}%</b>match</p>
+                            <p class="shrink-0 rounded-xl bg-navy px-4 py-2 text-center text-white"><b class="block font-display text-[26px] leading-[29px] text-ball sm:text-[32px] sm:leading-9">{{ $pick->match }}%</b>match</p>
                         </div>
                         <div class="flex flex-wrap items-center gap-2">
                             @foreach ($p->levelKeys() as $key)
@@ -61,7 +61,7 @@
                             @endforeach
                             <span class="text-muted">{{ $p->specLine() }}</span>
                         </div>
-                        <p class="text-lg leading-8">{{ $finder->why($p, $pick->price) }}</p>
+                        <p class="text-base leading-[28px] sm:text-lg sm:leading-8">{{ $finder->why($p, $pick->price) }}</p>
 
                         <ul class="grid grid-cols-2 gap-3 sm:grid-cols-5">
                             @foreach (Paddle::SCORES as $key => [, $short])
@@ -69,7 +69,7 @@
                                 <li @class(['relative flex flex-col items-center rounded-xl px-2 pt-5 pb-3 text-center', 'bg-court text-white' => $on, 'bg-court-soft text-navy' => ! $on])>
                                     @if ($on) <span class="absolute -top-3 rounded-full bg-ball px-2.5 text-sm font-bold whitespace-nowrap text-navy">Top for you</span> @endif
                                     <span @class(['grid size-10 place-items-center rounded-full bg-white', 'text-court'])><x-icon :name="$scoreIcons[$key]" class="size-5" /></span>
-                                    <b class="mt-2 font-display text-[28px] leading-8">{{ Paddle::score($p->scores()[$key]) }}</b>
+                                    <b class="mt-2 font-display text-[24px] leading-[27px] sm:text-[28px] sm:leading-8">{{ Paddle::score($p->scores()[$key]) }}</b>
                                     <span class="font-bold">{{ $short }}</span>
                                 </li>
                             @endforeach
@@ -78,13 +78,13 @@
                         <div class="grid items-center gap-4 border-t border-line pt-5 sm:grid-cols-[auto_minmax(0,1fr)] sm:gap-6">
                             <div>
                                 <p class="text-muted">Best price today</p>
-                                <b class="font-display text-[40px] leading-[44px]">{{ Paddle::dollars($pick->price?->price_cents ?? $p->rrp_cents) ?? 'Not listed' }}</b>
+                                <b class="font-display text-[30px] leading-[33px] sm:text-[40px] sm:leading-[44px]">{{ Paddle::dollars($pick->price?->price_cents ?? $p->rrp_cents) ?? 'Not listed' }}</b>
                                 @if ($p->rrp_cents) <p class="text-muted">RRP {{ Paddle::dollars($p->rrp_cents) }} · inc GST</p> @endif
                             </div>
                             <div class="flex flex-col gap-2.5">
                                 @if ($pick->price)
                                     <a href="{{ $pick->price->url }}" target="_blank" rel="sponsored noopener" class="flex min-h-14 items-center justify-between gap-3 rounded-xl border-2 border-[#e0a800] bg-ball px-6 font-bold text-navy no-underline hover:brightness-95">
-                                        <span class="text-lg">Buy now at {{ $pick->price->shop->name }}</span><span class="whitespace-nowrap">{{ Paddle::dollars($pick->price->price_cents) }} ›</span>
+                                        <span class="text-base sm:text-lg">Buy now at {{ $pick->price->shop->name }}</span><span class="whitespace-nowrap">{{ Paddle::dollars($pick->price->price_cents) }} ›</span>
                                     </a>
                                 @endif
                                 @foreach ($others as $price)
@@ -127,7 +127,7 @@
                 @foreach ($next as $row)
                     <li class="rounded-xl border border-line bg-white p-4">
                         <span class="font-bold text-court">{{ $row->match }}% match</span>
-                        <a href="{{ $row->paddle->url() }}" class="mt-1 block font-display text-xl font-bold text-navy no-underline hover:text-court">{{ $row->paddle->fullName() }}</a>
+                        <a href="{{ $row->paddle->url() }}" class="mt-1 block font-display text-lg font-bold text-navy no-underline hover:text-court sm:text-xl">{{ $row->paddle->fullName() }}</a>
                         <span class="text-muted">{{ Paddle::dollars($row->price?->price_cents ?? $row->paddle->rrp_cents) ?? 'Price not listed' }}</span>
                     </li>
                 @endforeach
@@ -138,7 +138,7 @@
     <x-block name="next-steps" label="Not quite right and try before you buy">
     <section class="site-wrap grid gap-5 pt-4 pb-10 sm:pb-14 md:grid-cols-2">
         <div class="rounded-2xl bg-ball-soft p-7">
-            <h2 class="font-display text-[32px] leading-9 font-bold">Not quite right?</h2>
+            <h2 class="font-display text-[26px] leading-[29px] font-bold sm:text-[32px] sm:leading-9">Not quite right?</h2>
             <p class="mt-2 text-muted">See the next 5 matches, or change one thing and run it again.</p>
             <div class="mt-5 flex flex-wrap gap-2.5">
                 @foreach ($tweaks as $label => $query)
@@ -148,7 +148,7 @@
             </div>
         </div>
         <div class="rounded-2xl bg-gum-soft p-7">
-            <h2 class="font-display text-[32px] leading-9 font-bold">Try before you buy{{ $state ? ' in '.Venue::STATE_NAMES[$state] : '' }}</h2>
+            <h2 class="font-display text-[26px] leading-[29px] font-bold sm:text-[32px] sm:leading-9">Try before you buy{{ $state ? ' in '.Venue::STATE_NAMES[$state] : '' }}</h2>
             <p class="mt-2 text-muted">Most clubs have spare paddles to try. Ask to hit with one at a social session first.</p>
             <a href="{{ route('explore.clubs', array_filter(['state' => $state])) }}" class="site-link mt-4 inline-block underline underline-offset-2">Find a club near you ›</a>
         </div>

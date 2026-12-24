@@ -15,10 +15,10 @@
                     @if ($coach->photoUrl())
                         <img src="{{ $coach->photoUrl() }}" alt="" loading="lazy" class="relative size-28 rounded-full object-cover shadow">
                     @else
-                        <span class="relative grid size-20 place-items-center rounded-full bg-white font-display text-3xl font-bold text-court shadow">{{ $coach->initials() }}</span>
+                        <span class="relative grid size-20 place-items-center rounded-full bg-white font-display text-2xl font-bold text-court shadow sm:text-3xl">{{ $coach->initials() }}</span>
                     @endif
                 </div>
-                <h3 class="mt-4 font-display text-2xl leading-7 font-semibold">
+                <h3 class="mt-4 font-display text-xl leading-[23px] font-semibold sm:text-2xl sm:leading-7">
                     <a href="{{ route('explore.coach', $coach) }}" class="text-court no-underline after:absolute after:inset-0 group-hover:underline">{{ $coach->name() }}</a>
                 </h3>
                 <p class="mt-1 text-muted">{{ $coach->location() ?: 'Australia' }}</p>
@@ -39,8 +39,8 @@
         @endforeach
 
         <li class="flex flex-col rounded-xl bg-court p-6 text-white">
-            <h3 class="font-display text-[32px] leading-9 font-bold">{{ page_text('home.coach_box_title') }}</h3>
-            <p class="mt-3 text-lg leading-7 text-white/90">{{ page_text('home.coach_box_text') }}</p>
+            <h3 class="font-display text-[26px] leading-[29px] font-bold sm:text-[32px] sm:leading-9">{{ page_text('home.coach_box_title') }}</h3>
+            <p class="mt-3 text-base leading-[25px] text-white/90 sm:text-lg sm:leading-7">{{ page_text('home.coach_box_text') }}</p>
             <a href="{{ route('coaches.join') }}" class="site-btn mt-6 border-white bg-white text-court hover:bg-court-soft lg:mt-auto">List yourself as a coach</a>
         </li>
     </ul>

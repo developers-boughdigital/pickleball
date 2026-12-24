@@ -13,7 +13,7 @@
 
     @if ($week->isEmpty())
         <div class="site-card mt-6 flex flex-wrap items-center justify-between gap-4 p-6">
-            <p class="max-w-[620px] text-lg text-muted">{{ page_text('home.week_empty') }}</p>
+            <p class="max-w-[620px] text-base text-muted sm:text-lg">{{ page_text('home.week_empty') }}</p>
             <a href="{{ route('play') }}" class="site-btn-primary">Find clubs near you</a>
         </div>
     @else
@@ -35,8 +35,8 @@
                         <span class="font-bold text-muted">{{ match ($row->day) { 0 => 'Today', 1 => 'Tomorrow', default => $row->date->format('D j M') } }}</span>
                         <x-home.session-level :session="$s" />
                     </div>
-                    <b class="mt-1 font-display text-[32px] leading-9 text-court">{{ ClubSession::clock($s->startMinute()) }}</b>
-                    <h3 class="mt-1 font-display text-2xl leading-7 font-semibold text-court">
+                    <b class="mt-1 font-display text-[26px] leading-[29px] text-court sm:text-[32px] sm:leading-9">{{ ClubSession::clock($s->startMinute()) }}</b>
+                    <h3 class="mt-1 font-display text-xl leading-[23px] font-semibold text-court sm:text-2xl sm:leading-7">
                         {{-- The whole card opens the session's booking page. --}}
                         <a href="{{ $s->bookingUrl($row->date) }}" class="text-court no-underline after:absolute after:inset-0 group-hover:underline">{{ $s->name ?: 'Club session' }}</a>
                     </h3>
@@ -53,7 +53,7 @@
                 </li>
             @endforeach
         </ul>
-        <p x-show="count === 0" x-cloak class="site-card mt-6 p-6 text-lg text-muted">Nothing at this level this week. Try another level, or see every club near you.</p>
+        <p x-show="count === 0" x-cloak class="site-card mt-6 p-6 text-base text-muted sm:text-lg">Nothing at this level this week. Try another level, or see every club near you.</p>
 
         <div class="mt-8 flex justify-center">
             <a href="{{ route('calendar') }}" class="site-btn-outline min-h-12 px-6">See the full calendar</a>

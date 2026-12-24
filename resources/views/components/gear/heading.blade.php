@@ -7,7 +7,7 @@
         <circle cx="56" cy="13" r="5" fill="#FFC93C" />
     </svg>
     <h2 @if ($id) id="{{ $id }}" @endif @class([
-        'font-display text-[32px] leading-9 font-bold sm:text-[40px] sm:leading-[44px]',
+        'font-display text-[26px] leading-[29px] font-bold sm:text-[40px] sm:leading-[44px]',
         'text-court' => ! $dark,
         'text-white' => $dark,
     ])>{{ $title }}</h2>

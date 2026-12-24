@@ -36,8 +36,8 @@
                 @endif
                 <div>
                     <p class="font-bold text-gum-text">Pickleball club</p>
-                    <h1 class="mt-1 font-display text-[40px] leading-[44px] font-bold sm:text-5xl sm:leading-[52px]">{{ $club->name }}</h1>
-                    <p class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-lg text-muted">
+                    <h1 class="mt-1 font-display text-[30px] leading-[33px] font-bold sm:text-5xl sm:leading-[52px]">{{ $club->name }}</h1>
+                    <p class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-base text-muted sm:text-lg">
                         @if ($club->location()) <span class="inline-flex items-center gap-1"><x-icon name="map-pin" class="size-4" />{{ $club->location() }}</span> @endif
                         @if ($club->year_established) <span>Since {{ $club->year_established }}</span> @endif
                         @if ($club->member_count) <span>{{ number_format($club->member_count) }} members</span> @endif

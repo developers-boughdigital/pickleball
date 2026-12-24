@@ -19,8 +19,8 @@
                     @else <a href="{{ $href }}" class="text-court underline underline-offset-2 hover:text-court-deep">{{ $label }}</a><span aria-hidden="true">›</span> @endif
                 @endforeach
             </nav>
-            <h1 class="mt-6 font-display text-[44px] leading-[48px] font-bold">{{ $heading }}</h1>
-            <p class="mt-2 max-w-2xl text-lg text-muted">
+            <h1 class="mt-6 font-display text-[32px] leading-[35px] font-bold sm:text-[44px] sm:leading-[48px]">{{ $heading }}</h1>
+            <p class="mt-2 max-w-2xl text-base text-muted sm:text-lg">
                 {{ $paddles->count() }} {{ str('paddle')->plural($paddles->count()) }}, each scored the same way and priced at Australian shops.
                 Not sure where to start? <a href="{{ route('gear') }}" class="site-link">Use the Paddle Finder</a>.
             </p>
@@ -37,12 +37,12 @@
                             <x-gear.image :paddle="$paddle" class="h-44 w-full" />
                             <div>
                                 <p class="font-bold text-muted">{{ $paddle->brand->name }}</p>
-                                <a href="{{ $paddle->url() }}" class="font-display text-2xl font-bold text-navy no-underline hover:text-court">{{ $paddle->fullName() }}</a>
+                                <a href="{{ $paddle->url() }}" class="font-display text-xl font-bold text-navy no-underline hover:text-court sm:text-2xl">{{ $paddle->fullName() }}</a>
                             </div>
                             <p class="text-muted">{{ collect($paddle->levelKeys())->map(fn ($key) => Club::LEVELS[$key])->implode(', ') }}</p>
                             <p class="text-muted">{{ $paddle->specLine(false) }}</p>
                             <p class="mt-auto flex items-baseline justify-between gap-3">
-                                <b class="font-display text-2xl">{{ Paddle::dollars($paddle->fromCents()) ?? 'Price not listed' }}</b>
+                                <b class="font-display text-xl sm:text-2xl">{{ Paddle::dollars($paddle->fromCents()) ?? 'Price not listed' }}</b>
                                 <a href="{{ $paddle->url() }}" class="site-link">Read the review</a>
                             </p>
                         </li>
@@ -56,7 +56,7 @@
                     <ul class="mt-5 grid gap-4 sm:grid-cols-2">
                         @foreach ($guides as $guide)
                             <li class="site-card p-5">
-                                <a href="{{ $guide->url() }}" class="font-display text-2xl font-bold text-navy no-underline hover:text-court">{{ $guide->title }}</a>
+                                <a href="{{ $guide->url() }}" class="font-display text-xl font-bold text-navy no-underline hover:text-court sm:text-2xl">{{ $guide->title }}</a>
                                 @if ($guide->standfirst) <p class="mt-1 text-muted">{{ $guide->standfirst }}</p> @endif
                             </li>
                         @endforeach

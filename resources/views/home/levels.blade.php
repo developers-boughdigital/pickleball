@@ -23,7 +23,7 @@
                         'lg:rounded-r-xl' => $loop->last,
                         "bg-level-{$key}",
                     ])>
-                        <b class="block font-display text-2xl leading-7">{{ \App\Models\Club::LEVELS[$key] }}</b>
+                        <b class="block font-display text-xl leading-[23px] sm:text-2xl sm:leading-7">{{ \App\Models\Club::LEVELS[$key] }}</b>
                         <span>{{ $range }}</span>
                     </div>
                     <p class="leading-6 text-muted lg:pr-3"><b class="text-navy">{{ \App\Models\Club::LEVELS[$key] }}.</b> {{ $about }}</p>
@@ -33,8 +33,8 @@
         <p class="mt-6 text-muted">Ranges are DUPR ratings, the rating most Australian clubs use. No DUPR? Your club or the level quiz sets your band.</p>
 
         <div id="start-here" class="mt-8 scroll-mt-24 sm:mt-10 rounded-[20px] bg-gum-soft p-6 sm:p-8">
-            <h3 class="font-display text-[28px] leading-8 font-bold">{{ page_text('home.start_title') }}</h3>
-            <p class="mt-2 max-w-[640px] text-lg leading-7">{{ page_text('home.start_text') }}</p>
+            <h3 class="font-display text-[24px] leading-[27px] font-bold sm:text-[28px] sm:leading-8">{{ page_text('home.start_title') }}</h3>
+            <p class="mt-2 max-w-[640px] text-base leading-[25px] sm:text-lg sm:leading-7">{{ page_text('home.start_text') }}</p>
             <div class="mt-5 flex flex-wrap gap-3">
                 <a href="{{ $beginnerGuide }}" class="site-btn-primary min-h-12 px-6">Start the beginner guide</a>
                 <a href="{{ route('soon', 'find-my-level') }}" class="site-btn-outline min-h-12 px-6">Level quiz: join the waitlist</a>

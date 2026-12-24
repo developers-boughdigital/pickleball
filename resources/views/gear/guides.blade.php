@@ -9,8 +9,8 @@
             <nav aria-label="Breadcrumb" class="flex flex-wrap gap-1.5 text-muted">
                 <a href="{{ route('gear') }}" class="text-court underline underline-offset-2 hover:text-court-deep">Gear</a><span aria-hidden="true">›</span><span>Best paddles</span>
             </nav>
-            <h1 class="mt-6 font-display text-[44px] leading-[48px] font-bold">Best paddles</h1>
-            <p class="mt-2 text-lg text-muted">Short lists for one kind of player, each scored the same way and priced at Australian shops.</p>
+            <h1 class="mt-6 font-display text-[32px] leading-[35px] font-bold sm:text-[44px] sm:leading-[48px]">Best paddles</h1>
+            <p class="mt-2 text-base text-muted sm:text-lg">Short lists for one kind of player, each scored the same way and priced at Australian shops.</p>
 
             @if ($guides->isEmpty())
                 <p class="site-card mt-8 p-6 text-muted">Our first lists are on the way. Until then, the <a href="{{ route('gear') }}" class="site-link">Paddle Finder</a> picks a top 3 for you.</p>
@@ -18,8 +18,8 @@
                 <ul class="mt-8 flex flex-col gap-4">
                     @foreach ($guides as $guide)
                         <li class="site-card p-6">
-                            <a href="{{ $guide->url() }}" class="font-display text-[28px] leading-8 font-bold text-navy no-underline hover:text-court">{{ $guide->title }}</a>
-                            @if ($guide->standfirst) <p class="mt-2 text-lg text-muted">{{ $guide->standfirst }}</p> @endif
+                            <a href="{{ $guide->url() }}" class="font-display text-[24px] leading-[27px] font-bold text-navy no-underline hover:text-court sm:text-[28px] sm:leading-8">{{ $guide->title }}</a>
+                            @if ($guide->standfirst) <p class="mt-2 text-base text-muted sm:text-lg">{{ $guide->standfirst }}</p> @endif
                             <p class="mt-2 text-muted">{{ $guide->items_count }} {{ str('paddle')->plural($guide->items_count) }} · Updated {{ $guide->updated_at->format('j M Y') }}</p>
                         </li>
                     @endforeach

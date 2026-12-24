@@ -4,7 +4,7 @@
     <dl class="mt-3 flex flex-wrap gap-8">
         @foreach (['venues' => 'Venues', 'clubs' => 'Clubs'] as $key => $label)
             <div>
-                <dd class="font-display text-[44px] leading-none font-bold text-court-deep">{{ number_format($counts[$key]) }}</dd>
+                <dd class="font-display text-[32px] leading-none font-bold text-court-deep sm:text-[44px]">{{ number_format($counts[$key]) }}</dd>
                 <dt class="mt-1 text-court-deep">{{ $counts[$key] === 1 ? rtrim($label, 's') : $label }}</dt>
             </div>
         @endforeach

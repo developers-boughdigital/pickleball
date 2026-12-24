@@ -6,12 +6,12 @@
         <div class="site-wrap grid items-center gap-8 py-8 sm:gap-12 sm:py-16 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
             <div>
                 <p class="font-display text-[15px] font-semibold tracking-[.09em] text-[#c9d8f4] uppercase">Coming soon</p>
-                <h1 id="soon-h" class="mt-2 font-display text-4xl leading-[42px] font-bold sm:text-5xl sm:leading-[52px]">{{ $title }}</h1>
-                <p class="mt-4 max-w-[36em] text-lg leading-7 text-court-soft">{{ $summary }}</p>
-                <p class="mt-2 max-w-[36em] text-lg leading-7 text-court-soft">We’re building this page now. In the meantime, these will help you get on court.</p>
+                <h1 id="soon-h" class="mt-2 font-display text-3xl leading-[35px] font-bold sm:text-5xl sm:leading-[52px]">{{ $title }}</h1>
+                <p class="mt-4 max-w-[36em] text-base leading-[25px] text-court-soft sm:text-lg sm:leading-7">{{ $summary }}</p>
+                <p class="mt-2 max-w-[36em] text-base leading-[25px] text-court-soft sm:text-lg sm:leading-7">We’re building this page now. In the meantime, these will help you get on court.</p>
                 <div class="mt-6 flex flex-wrap gap-3">
-                    <a href="{{ route('play') }}" class="site-btn-ball min-h-14 px-6 text-lg">Find play near you</a>
-                    <a href="{{ route('home') }}" class="site-btn min-h-14 border-2 border-white/75 px-6 text-lg text-white hover:bg-white/10">Back to home</a>
+                    <a href="{{ route('play') }}" class="site-btn-ball min-h-14 px-6 text-base sm:text-lg">Find play near you</a>
+                    <a href="{{ route('home') }}" class="site-btn min-h-14 border-2 border-white/75 px-6 text-base text-white hover:bg-white/10 sm:text-lg">Back to home</a>
                 </div>
             </div>
             <div class="hidden lg:block" aria-hidden="true">
@@ -32,7 +32,7 @@
             ] as [$href, $label, $text])
                 <li>
                     <a href="{{ $href }}" class="block h-full rounded-xl border border-line bg-white p-5 text-navy no-underline hover:border-court">
-                        <span class="font-display text-[22px] leading-7 font-bold text-court">{{ $label }}</span>
+                        <span class="font-display text-[19px] leading-[24px] font-bold text-court sm:text-[22px] sm:leading-7">{{ $label }}</span>
                         <span class="mt-1 block text-muted">{{ $text }}</span>
                     </a>
                 </li>

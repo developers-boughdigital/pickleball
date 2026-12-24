@@ -16,15 +16,15 @@
                     <a href="{{ route('home') }}" class="site-link font-normal">Home</a><span aria-hidden="true">›</span><span>{{ page_text('report.title') }}</span>
                 </nav>
                 <header class="flex flex-col gap-3">
-                    <h1 class="font-display text-[36px] leading-[42px] font-bold sm:text-5xl sm:leading-[52px]">{{ page_text('report.title') }}</h1>
-                    <p class="text-lg leading-7 text-muted">{{ page_text('report.intro') }}</p>
+                    <h1 class="font-display text-[28px] leading-[33px] font-bold sm:text-5xl sm:leading-[52px]">{{ page_text('report.title') }}</h1>
+                    <p class="text-base leading-[25px] text-muted sm:text-lg sm:leading-7">{{ page_text('report.intro') }}</p>
                 </header>
 
                 <section id="tell-us" class="site-card scroll-mt-24 p-5 sm:p-8" aria-labelledby="report-form-h">
                     @if (session('report_sent'))
                         <div role="status">
-                            <h2 id="report-form-h" class="font-display text-[28px] leading-[34px] font-bold">{{ page_text('report.sent_title') }}</h2>
-                            <p class="mt-2 text-lg">{{ page_text('report.sent_text') }}</p>
+                            <h2 id="report-form-h" class="font-display text-[24px] leading-[29px] font-bold sm:text-[28px] sm:leading-[34px]">{{ page_text('report.sent_title') }}</h2>
+                            <p class="mt-2 text-base sm:text-lg">{{ page_text('report.sent_text') }}</p>
                             <p class="mt-5 flex flex-wrap gap-3">
                                 <a href="{{ route('reports.create') }}" class="site-btn-outline">Tell us something else</a>
                                 <a href="{{ route('play') }}" class="site-btn-primary">Back to Find play</a>
@@ -41,7 +41,7 @@
                             <div class="hidden" aria-hidden="true"><label>Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
 
                             <fieldset class="grid gap-3">
-                                <legend id="report-form-h" class="mb-3 font-display text-[22px] leading-7 font-bold">{{ page_text('report.choose') }}</legend>
+                                <legend id="report-form-h" class="mb-3 font-display text-[19px] leading-[24px] font-bold sm:text-[22px] sm:leading-7">{{ page_text('report.choose') }}</legend>
                                 <div class="grid gap-3 sm:grid-cols-2">
                                     @foreach (['incorrect_details' => ['wrong', 'pencil'], 'new_court' => ['missing', 'map-pin'], 'new_coach' => ['coach', 'user-plus']] as $value => [$text, $icon])
                                         <label @class(['flex cursor-pointer gap-3 rounded-xl border-2 border-line bg-white p-4 transition hover:border-court has-checked:border-court has-checked:bg-court-soft', 'sm:col-span-2' => $value === 'new_coach'])>
@@ -105,7 +105,7 @@
                                     </div>
                                 </div>
                                 <div>
-                                    <button class="site-btn-primary min-h-14 text-lg">Send to the team</button>
+                                    <button class="site-btn-primary min-h-14 text-base sm:text-lg">Send to the team</button>
                                 </div>
                             </div>
                         </form>
@@ -115,7 +115,7 @@
 
             <aside class="flex flex-col gap-6 lg:pt-12" aria-labelledby="next-h">
                 <div class="site-card flex flex-col gap-4 p-6">
-                    <h2 id="next-h" class="font-display text-[28px] leading-[34px] font-bold">{{ page_text('report.next_title') }}</h2>
+                    <h2 id="next-h" class="font-display text-[24px] leading-[29px] font-bold sm:text-[28px] sm:leading-[34px]">{{ page_text('report.next_title') }}</h2>
                     <ol class="flex flex-col gap-3">
                         @foreach ([1, 2, 3] as $step)
                             <li class="flex gap-3">
@@ -126,7 +126,7 @@
                     </ol>
                 </div>
                 <a href="{{ route('clubs.home') }}" class="site-card group flex flex-col gap-1 p-6 text-navy no-underline transition hover:shadow-[0_12px_32px_rgb(15_27_45/0.15)]">
-                    <span class="flex items-center justify-between gap-3 font-display text-[22px] leading-7 font-semibold group-hover:text-court">
+                    <span class="flex items-center justify-between gap-3 font-display text-[19px] leading-[24px] font-semibold group-hover:text-court sm:text-[22px] sm:leading-7">
                         {{ page_text('report.club_title') }} <x-icon name="chevron-right" class="size-5 shrink-0 text-court" />
                     </span>
                     <span class="text-muted">{{ page_text('report.club_text') }}</span>
