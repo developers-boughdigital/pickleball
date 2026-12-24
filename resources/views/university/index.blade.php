@@ -26,7 +26,7 @@
     :canonical="($category ? $category->url() : route('university')).($articles->currentPage() > 1 ? '?page='.$articles->currentPage() : '')"
     :noindex="(bool) ($tag || $search || $level)" :breadcrumbs="$crumbs" layout="articles">
     <x-block name="intro" label="Heading, topics and search">
-    <section class="site-wrap pt-8 pb-10 sm:pt-10 sm:pb-12">
+    <section class="site-wrap pt-8 pb-8 sm:pt-10 sm:pb-12">
         <nav aria-label="Breadcrumb" class="flex flex-wrap gap-2 text-sm text-muted">
             @foreach (array_slice($crumbs, 0, -1) as [$label, $url])
                 <a href="{{ $url }}" class="site-link font-normal">{{ $label }}</a><span aria-hidden="true">/</span>
@@ -77,7 +77,7 @@
 
     <x-block name="featured" label="Featured article">
     @if ($featured)
-        <section class="site-wrap pb-14 sm:pb-20" aria-labelledby="featured-title">
+        <section class="site-wrap pb-10 sm:pb-20" aria-labelledby="featured-title">
             <article class="group relative grid gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-14">
                 {{-- The image links too, but the title is the link screen readers get. --}}
                 <a href="{{ $featured->url() }}" tabindex="-1" aria-hidden="true" class="relative block self-start overflow-hidden rounded-xl bg-court-soft">
@@ -127,7 +127,7 @@
 
     <x-block name="latest" label="Latest articles">
     @if ($articles->isNotEmpty() || ! $featured)
-        <section class="site-wrap pb-16 sm:pb-20" aria-labelledby="latest-title">
+        <section class="site-wrap pb-10 sm:pb-20" aria-labelledby="latest-title">
             <div class="flex flex-wrap items-end justify-between gap-4">
                 <h2 id="latest-title" class="font-display text-[30px] leading-9 font-bold sm:text-[40px] sm:leading-[46px]">{{ $search ? 'Results' : ($featured ? 'Latest articles' : 'Articles') }}</h2>
 
@@ -151,7 +151,7 @@
                 @endif
             </div>
 
-            <div id="article-grid" class="mt-8 grid gap-x-6 gap-y-10 sm:grid-cols-2 sm:gap-y-12 lg:grid-cols-3">
+            <div id="article-grid" class="mt-8 grid gap-x-6 gap-y-8 sm:grid-cols-2 sm:gap-y-12 lg:grid-cols-3">
                 @forelse ($articles as $article)
                     @include('university.partials.card')
                 @empty
@@ -162,7 +162,7 @@
             </div>
 
             @if ($articles->hasPages())
-                <div id="article-more" class="mt-12 flex flex-col items-center gap-4 text-center" x-data="loadMore">
+                <div id="article-more" class="mt-8 sm:mt-12 flex flex-col items-center gap-4 text-center" x-data="loadMore">
                     <p class="text-sm text-muted" x-ref="count">Showing {{ $shown }} of {{ $total }} articles</p>
                     <div class="flex flex-wrap justify-center gap-3">
                         @unless ($articles->onFirstPage())
@@ -183,7 +183,7 @@
 
     <x-block name="more" label="More to read">
     @if ($more['articles']->isNotEmpty())
-        <section class="border-t border-line bg-white py-14 sm:py-20" aria-labelledby="more-title">
+        <section class="border-t border-line bg-white py-8 sm:py-20" aria-labelledby="more-title">
             <div class="site-wrap">
                 <div class="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
                     <div class="max-w-[640px]">
@@ -200,7 +200,7 @@
                     </a>
                 </div>
 
-                <div class="mt-8 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+                <div class="mt-8 grid gap-x-6 gap-y-8 sm:grid-cols-2 sm:gap-y-10 lg:grid-cols-3">
                     @foreach ($more['articles'] as $article)
                         @include('university.partials.card')
                     @endforeach

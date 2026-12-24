@@ -10,7 +10,7 @@
 
 <x-site :title="page_text('report.title')" :description="page_text('report.intro')" :canonical="route('reports.create')" :breadcrumbs="$crumbs">
     <div class="bg-surface">
-        <div class="site-wrap grid gap-10 pt-8 pb-16 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:gap-12">
+        <div class="site-wrap grid gap-8 pt-8 pb-10 sm:gap-10 sm:pb-16 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:gap-12">
             <div class="flex min-w-0 flex-col gap-6">
                 <nav aria-label="Breadcrumb" class="flex flex-wrap gap-1.5 text-muted">
                     <a href="{{ route('home') }}" class="site-link font-normal">Home</a><span aria-hidden="true">›</span><span>{{ page_text('report.title') }}</span>

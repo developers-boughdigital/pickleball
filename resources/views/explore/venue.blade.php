@@ -142,7 +142,7 @@
                     @endif
                 @endforeach
             </nav>
-            <div class="mt-3 grid items-center gap-12 sm:mt-5 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+            <div class="mt-3 grid items-center gap-8 sm:mt-5 sm:gap-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
                 <div>
                     <h1 id="venue-name" class="font-display text-4xl leading-[42px] font-bold text-balance sm:text-5xl sm:leading-[52px]">{{ $venue->name }}</h1>
                     <p class="mt-2 font-display text-lg leading-6 font-semibold text-court-soft sm:text-[22px] sm:leading-7">
@@ -665,7 +665,7 @@
                     </p>
                 </div>
             </div>
-            <x-site.claim-box :listing="$venue" kind="venue" class="mt-10" />
+            <x-site.claim-box :listing="$venue" kind="venue" class="mt-8 sm:mt-10" />
         </div>
     </section>
     </x-block>

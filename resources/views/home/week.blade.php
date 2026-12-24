@@ -4,7 +4,7 @@
     use App\Models\ClubSession;
 @endphp
 
-<section id="this-week" class="site-wrap scroll-mt-24 pb-14 sm:pb-20" aria-labelledby="this-week-h"
+<section id="this-week" class="site-wrap scroll-mt-24 pb-8 sm:pb-20" aria-labelledby="this-week-h"
     x-data="{ level: 'all', levels: @js($week->map(fn ($row) => $row->session->levelKeys())->all()),
         shows(i) { return this.level === 'all' || this.levels[i].includes(this.level) },
         get count() { return this.levels.filter((_, i) => this.shows(i)).length } }">

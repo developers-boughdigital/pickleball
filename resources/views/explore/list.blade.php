@@ -149,7 +149,7 @@
     </x-block>
 
     <x-block name="results" label="Results and pages">
-    <div class="site-wrap pb-16">
+    <div class="site-wrap pb-10 sm:pb-16">
         <p class="text-lg">
             <span class="font-display text-[28px] font-bold">{{ number_format($results->total()) }} {{ str($noun)->plural($results->total()) }}</span>
             @if ($filters['city'] || $filters['council'] || $filters['suburb']) <span class="text-muted">in {{ $place }}</span> @endif

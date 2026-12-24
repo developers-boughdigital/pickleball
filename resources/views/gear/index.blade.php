@@ -39,7 +39,7 @@
     <form method="GET" action="{{ route('gear.results') }}" x-data="gearFinder(@js(route('gear.count')), @js($matching), @js($finder->heard()))" @change="refresh()" @input.debounce.600ms="$event.target.name === 'q' && refresh()">
         <x-block name="hero" label="Heading and describe your game" live="the Paddle Finder form">
         <section class="bg-court text-white">
-            <div class="site-wrap grid items-start gap-8 pt-8 pb-14 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)] lg:gap-12">
+            <div class="site-wrap grid items-start gap-8 pt-8 pb-10 sm:pb-14 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)] lg:gap-12">
                 <div class="min-w-0">
                     <nav aria-label="Breadcrumb" class="flex flex-wrap gap-1.5 font-bold">
                         <a href="{{ route('home') }}" class="text-white underline underline-offset-2 hover:text-ball">Home</a><span aria-hidden="true">›</span>
@@ -77,7 +77,7 @@
         </x-block>
 
         <x-block name="steps" label="Paddle Finder steps" live="the Paddle Finder form">
-        <section id="finder-steps" class="site-wrap scroll-mt-24 py-12 sm:py-16" aria-labelledby="finder-steps-h">
+        <section id="finder-steps" class="site-wrap scroll-mt-24 py-8 sm:py-16" aria-labelledby="finder-steps-h">
             <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
                 <x-gear.heading id="finder-steps-h" title="Or choose what matters to you" />
                 <p class="max-w-[420px] text-muted">Pick as many as you like. Leave a step blank if you don’t mind. The count at the bottom updates as you go.</p>
@@ -267,7 +267,7 @@
 
     <x-block name="how" label="How the Paddle Finder works">
     <section class="bg-surface">
-        <div class="site-wrap flex flex-col gap-7 py-14 sm:py-16">
+        <div class="site-wrap flex flex-col gap-7 py-8 sm:py-16">
             <x-gear.heading title="How the Paddle Finder works" />
             <div class="grid gap-5 md:grid-cols-3">
                 @foreach ([
@@ -292,7 +292,7 @@
 
     <x-block name="trust" label="Why trust the Paddle Finder">
     <section class="bg-navy text-white">
-        <div class="site-wrap grid items-center gap-8 py-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+        <div class="site-wrap grid items-center gap-8 py-8 sm:py-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
             <div>
                 <h2 class="font-display text-[36px] leading-10 font-bold sm:text-[40px] sm:leading-[44px]">{{ page_text('gear.trust_title') }}</h2>
                 <p class="mt-3 text-lg text-[#c9d3e3]">{{ page_text('gear.trust_text') }}</p>
@@ -316,7 +316,7 @@
 
     @if ($brands->isNotEmpty())
         <x-block name="brands" label="Brands and shops">
-        <section class="site-wrap flex flex-col gap-12 py-14 sm:py-16">
+        <section class="site-wrap flex flex-col gap-8 py-8 sm:gap-12 sm:py-16">
             <div class="flex flex-col gap-6">
                 <div class="flex flex-wrap items-end justify-between gap-3">
                     <x-gear.heading title="Brands in the Paddle Finder" />
@@ -358,7 +358,7 @@
     @if ($faqs)
         <x-block name="faqs" label="Paddle Finder questions" live="questions from Content > FAQs">
         <section class="bg-court-soft">
-            <div class="mx-auto flex max-w-[860px] flex-col gap-3 px-4 py-14 sm:px-6 sm:py-16">
+            <div class="mx-auto flex max-w-[860px] flex-col gap-3 px-4 py-8 sm:px-6 sm:py-16">
                 <div class="mb-3 flex flex-col items-center text-center">
                     <x-gear.heading title="Paddle Finder questions" intro="What players ask us most." class="items-center" />
                 </div>

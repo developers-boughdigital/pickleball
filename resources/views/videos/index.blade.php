@@ -23,7 +23,7 @@
     :noindex="(bool) $search" :breadcrumbs="$crumbs">
 
     <x-block name="intro" label="Heading, topics and search">
-    <section class="site-wrap pt-8 pb-10 sm:pt-10 sm:pb-12">
+    <section class="site-wrap pt-8 pb-8 sm:pt-10 sm:pb-12">
         <nav aria-label="Breadcrumb" class="flex flex-wrap gap-2 text-sm text-muted">
             @foreach (array_slice($crumbs, 0, -1) as [$label, $url])
                 <a href="{{ $url }}" class="site-link font-normal">{{ $label }}</a><span aria-hidden="true">/</span>
@@ -54,8 +54,8 @@
     </x-block>
 
     @if ($filtered)
-        <section class="site-wrap pb-16 sm:pb-20" aria-label="Videos">
-            <div class="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+        <section class="site-wrap pb-10 sm:pb-20" aria-label="Videos">
+            <div class="grid gap-x-6 gap-y-8 sm:grid-cols-2 sm:gap-y-10 lg:grid-cols-3">
                 @forelse ($videos as $video)
                     @include('videos.partials.card')
                 @empty
@@ -64,7 +64,7 @@
             </div>
 
             @if ($videos->hasPages())
-                <div class="mt-12 flex flex-col items-center gap-4 text-center">
+                <div class="mt-8 sm:mt-12 flex flex-col items-center gap-4 text-center">
                     <p class="text-sm text-muted">Showing {{ $videos->firstItem() }} to {{ $videos->lastItem() }} of {{ $videos->total() }} videos</p>
                     <div class="flex flex-wrap justify-center gap-3">
                         @unless ($videos->onFirstPage())
@@ -80,7 +80,7 @@
     @else
         <x-block name="featured" label="Featured video">
         @if ($featured)
-            <section class="site-wrap pb-14 sm:pb-20" aria-labelledby="featured-video">
+            <section class="site-wrap pb-10 sm:pb-20" aria-labelledby="featured-video">
                 <article class="group relative grid items-center gap-6 lg:grid-cols-[minmax(0,8fr)_minmax(0,5fr)] lg:gap-12">
                     <a href="{{ $featured->url() }}" tabindex="-1" aria-hidden="true" class="relative block overflow-hidden rounded-xl bg-navy">
                         @if ($still = $featured->videoThumbnailUrl())
@@ -116,7 +116,7 @@
         </x-block>
 
         <x-block name="rows" label="Videos by topic">
-        <div class="site-wrap space-y-14 pb-16 sm:space-y-16 sm:pb-20">
+        <div class="site-wrap space-y-10 pb-10 sm:space-y-16 sm:pb-20">
             @forelse ($sections as $section)
                 <section aria-labelledby="row-{{ $loop->index }}">
                     <div class="flex flex-wrap items-end justify-between gap-4">
@@ -125,7 +125,7 @@
                             <a href="{{ $section['url'] }}" class="site-link inline-flex items-center gap-1">See all <span class="sr-only">{{ $section['title'] }}</span> <span aria-hidden="true">›</span></a>
                         @endif
                     </div>
-                    <div class="mt-8 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+                    <div class="mt-8 grid gap-x-6 gap-y-8 sm:grid-cols-2 sm:gap-y-10 lg:grid-cols-3">
                         @foreach ($section['videos'] as $video)
                             @include('videos.partials.card')
                         @endforeach

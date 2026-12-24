@@ -11,7 +11,7 @@
 @endphp
 
 <section id="paddle-finder" class="scroll-mt-24 bg-white" aria-labelledby="paddle-finder-h" x-data="paddleFinder">
-    <div class="site-wrap grid items-start gap-10 py-14 sm:py-20 lg:grid-cols-2 lg:gap-14">
+    <div class="site-wrap grid items-start gap-8 py-8 sm:gap-10 sm:py-20 lg:grid-cols-2 lg:gap-14">
         <div>
             <x-home.heading id="paddle-finder-h" eyebrow="Paddle Finder" :title="page_text('home.gear_title')" :intro="page_text('home.gear_intro')" />
 

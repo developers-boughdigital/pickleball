@@ -93,7 +93,7 @@
             </div>
         </section>
 
-        <section class="site-wrap pt-2 pb-[72px] lg:grid lg:grid-cols-[300px_minmax(0,1fr)] lg:items-start lg:gap-10 lg:pt-8">
+        <section class="site-wrap pt-2 pb-10 sm:pb-[72px] lg:grid lg:grid-cols-[300px_minmax(0,1fr)] lg:items-start lg:gap-10 lg:pt-8">
             {{-- Filters (TDC038): a rail on computers, a full-screen sheet on phones. --}}
             <aside id="filters" aria-label="Filters"
                 class="border-t-2 border-navy max-lg:fixed max-lg:inset-0 max-lg:z-40 max-lg:hidden max-lg:overflow-auto max-lg:border-t-0 max-lg:bg-surface max-lg:px-4 max-lg:pt-4 max-lg:pb-24 lg:sticky lg:top-24"

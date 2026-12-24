@@ -1,7 +1,7 @@
 {{-- Questions from Content > FAQs for this page. Blank lines in an answer start a new paragraph. --}}
 @props(['faqs', 'title' => 'Common questions'])
 
-<section class="site-wrap py-12 sm:py-16" aria-labelledby="site-faqs-title">
+<section class="site-wrap py-8 sm:py-16" aria-labelledby="site-faqs-title">
     <div class="max-w-[860px]">
         <h2 id="site-faqs-title" class="site-h2">{{ $title }}</h2>
         <div class="mt-4 border-b border-line">

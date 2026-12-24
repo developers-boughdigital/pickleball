@@ -4,7 +4,7 @@
     use App\Models\ClubSession;
 @endphp
 
-<section class="site-wrap grid items-center gap-10 pt-8 pb-12 sm:pt-12 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-14 lg:pt-14 lg:pb-16">
+<section class="site-wrap grid items-center gap-8 pt-8 pb-8 sm:gap-10 sm:pt-12 sm:pb-12 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-14 lg:pt-14 lg:pb-16">
     <div class="min-w-0">
         <p class="font-bold text-gum-text">{{ page_text('home.eyebrow') }}</p>
         <h1 class="mt-3 font-display text-[52px] leading-[52px] font-bold text-court sm:text-[64px] sm:leading-[64px] lg:text-[72px] lg:leading-[72px]">{{ page_text('home.title') }}</h1>

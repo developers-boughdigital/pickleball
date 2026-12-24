@@ -17,7 +17,7 @@
     ];
 @endphp
 
-<section class="site-wrap py-14 sm:py-20" aria-labelledby="pillars-h">
+<section class="site-wrap py-8 sm:py-20" aria-labelledby="pillars-h">
     <x-home.heading id="pillars-h" :eyebrow="page_text('home.pillars_eyebrow')" :title="page_text('home.pillars_title')" :intro="page_text('home.pillars_intro')" />
 
     <div class="mt-8 grid gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-6">

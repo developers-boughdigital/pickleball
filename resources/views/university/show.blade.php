@@ -59,7 +59,7 @@
             </div>
         </header>
 
-        <div class="site-wrap max-w-[1100px] py-8 pb-12 lg:grid lg:grid-cols-[minmax(0,1fr)_260px] lg:gap-12">
+        <div class="site-wrap max-w-[1100px] py-8 pb-8 sm:pb-12 lg:grid lg:grid-cols-[minmax(0,1fr)_260px] lg:gap-12">
             <div class="min-w-0 max-w-[760px]">
                 @if ($article->imageUrl())
                     <figure class="mb-8">
@@ -92,7 +92,7 @@
                 <div class="article-body site-prose">{!! $body !!}</div>
 
                 @if ($faq->isNotEmpty())
-                    <section class="mt-12" aria-labelledby="faq-heading">
+                    <section class="mt-8 sm:mt-12" aria-labelledby="faq-heading">
                         <h2 id="faq-heading" class="site-h2">Frequently asked questions</h2>
                         <div class="mt-4 space-y-3">
                             @foreach ($faq as $item)
@@ -109,7 +109,7 @@
                 @endif
 
                 @if ($sources->isNotEmpty())
-                    <section class="mt-12 border-t border-line pt-6" aria-labelledby="sources-heading">
+                    <section class="mt-8 sm:mt-12 border-t border-line pt-6" aria-labelledby="sources-heading">
                         <h2 id="sources-heading" class="site-h3">Sources</h2>
                         <ol class="mt-3 list-decimal space-y-1 pl-6 text-muted">
                             @foreach ($sources as $source)
@@ -144,7 +144,7 @@
 
     <x-block name="related" label="Keep reading">
     @if ($related->isNotEmpty())
-        <section class="site-wrap max-w-[1100px] pb-12">
+        <section class="site-wrap max-w-[1100px] pb-8 sm:pb-12">
             <h2 class="site-h2">Keep reading</h2>
             <div class="mt-4 grid grid-cols-[repeat(auto-fill,minmax(min(280px,100%),1fr))] gap-6">
                 @foreach ($related as $other)
@@ -159,7 +159,7 @@
     </x-block>
 
     <x-block name="find" label="Find a game band">
-    <section class="site-wrap max-w-[1100px] pb-16">
+    <section class="site-wrap max-w-[1100px] pb-10 sm:pb-16">
         <div class="flex flex-wrap items-center justify-between gap-6 rounded-[20px] bg-navy p-8 text-white">
             <p class="font-display text-3xl leading-9 font-bold">Find a game near you</p>
             <a href="{{ route('play') }}" class="site-btn-ball min-h-14 px-6 text-lg">Search by suburb or postcode</a>

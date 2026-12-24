@@ -11,7 +11,7 @@
 @endphp
 
 <section id="levels" class="scroll-mt-24 bg-white" aria-labelledby="levels-h">
-    <div class="site-wrap py-14 sm:py-20">
+    <div class="site-wrap py-8 sm:py-20">
         <x-home.heading id="levels-h" :eyebrow="page_text('home.levels_eyebrow')" :title="page_text('home.levels_title')" :intro="page_text('home.levels_intro')" />
 
         <ol class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-5 lg:gap-x-1">
@@ -32,7 +32,7 @@
         </ol>
         <p class="mt-6 text-muted">Ranges are DUPR ratings, the rating most Australian clubs use. No DUPR? Your club or the level quiz sets your band.</p>
 
-        <div id="start-here" class="mt-10 scroll-mt-24 rounded-[20px] bg-gum-soft p-6 sm:p-8">
+        <div id="start-here" class="mt-8 scroll-mt-24 sm:mt-10 rounded-[20px] bg-gum-soft p-6 sm:p-8">
             <h3 class="font-display text-[28px] leading-8 font-bold">{{ page_text('home.start_title') }}</h3>
             <p class="mt-2 max-w-[640px] text-lg leading-7">{{ page_text('home.start_text') }}</p>
             <div class="mt-5 flex flex-wrap gap-3">

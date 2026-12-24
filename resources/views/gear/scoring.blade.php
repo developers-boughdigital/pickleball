@@ -14,7 +14,7 @@
 <x-site title="How we score paddles" description="How The Dink Circle scores every pickleball paddle out of 10 for power, control, spin, hand speed and forgiveness."
     :canonical="route('gear.scoring')" :breadcrumbs="$crumbs" layout="paddle-guide">
     <div class="bg-surface">
-        <article class="mx-auto flex max-w-[860px] flex-col gap-8 px-4 pt-8 pb-14 sm:px-6">
+        <article class="mx-auto flex max-w-[860px] flex-col gap-8 px-4 pt-8 pb-10 sm:pb-14 sm:px-6">
             <header>
                 <nav aria-label="Breadcrumb" class="flex flex-wrap gap-1.5 text-muted">
                     <a href="{{ route('gear') }}" class="text-court underline underline-offset-2 hover:text-court-deep">Gear</a><span aria-hidden="true">›</span><span>How we score paddles</span>

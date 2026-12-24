@@ -21,7 +21,7 @@
     :canonical="route('coaches.home')" :faqs-in-page="true">
 
     <section class="bg-court text-white" aria-labelledby="for-coaches-h">
-        <div class="site-wrap grid items-center gap-10 py-12 sm:py-16 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:gap-14">
+        <div class="site-wrap grid items-center gap-8 py-8 sm:gap-10 sm:py-16 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:gap-14">
             <div class="min-w-0">
                 <p class="font-bold text-ball">For coaches</p>
                 <h1 id="for-coaches-h" class="mt-2 font-display text-[40px] leading-[44px] font-bold sm:text-[56px] sm:leading-[60px]">Coach pickleball? Get found by players near you.</h1>
@@ -65,7 +65,7 @@
         </div>
     </section>
 
-    <section class="site-wrap py-12 sm:py-16" aria-labelledby="how-h">
+    <section class="site-wrap py-8 sm:py-16" aria-labelledby="how-h">
         <h2 id="how-h" class="font-display text-[32px] leading-9 font-bold">How it works</h2>
         <ol class="mt-6 grid gap-3 md:grid-cols-3">
             @foreach ($steps as [$step, $what])
@@ -78,7 +78,7 @@
     </section>
 
     <section class="bg-court-soft" aria-labelledby="dashboard-h">
-        <div class="site-wrap py-12 sm:py-16">
+        <div class="site-wrap py-8 sm:py-16">
             <div class="flex flex-wrap items-end justify-between gap-4">
                 <div>
                     <h2 id="dashboard-h" class="font-display text-[32px] leading-9 font-bold">Your coach dashboard</h2>
@@ -102,12 +102,12 @@
         </div>
     </section>
 
-    <section class="site-wrap py-12 sm:py-16">
+    <section class="site-wrap py-8 sm:py-16">
         {{-- Edited in Content > FAQs, on the page "for-coaches". --}}
-        <x-site.faq-cards title="Questions coaches ask" class="mb-10" />
+        <x-site.faq-cards title="Questions coaches ask" class="mb-8 sm:mb-10" />
 
         @unless ($coach)
-            <div class="mt-10 flex flex-wrap items-center justify-between gap-6 rounded-[20px] bg-gum-soft p-8">
+            <div class="mt-8 sm:mt-10 flex flex-wrap items-center justify-between gap-6 rounded-[20px] bg-gum-soft p-6 sm:p-8">
                 <div class="min-w-0 flex-[1_1_360px]">
                     <h2 class="site-h2">Ready to be found?</h2>
                     <p class="mt-2">It’s free, and you stay in charge of your profile.</p>

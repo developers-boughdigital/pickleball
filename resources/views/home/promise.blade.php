@@ -1,6 +1,6 @@
 {{-- The sign-off above the footer. --}}
-<section class="site-wrap pb-14 sm:pb-20" aria-labelledby="promise-h">
-    <div class="relative overflow-hidden rounded-[24px] bg-navy px-6 py-10 sm:px-12 sm:py-14">
+<section class="site-wrap pb-10 sm:pb-20" aria-labelledby="promise-h">
+    <div class="relative overflow-hidden rounded-[24px] bg-navy px-6 py-8 sm:px-12 sm:py-14">
         {{-- Part of a dashed circle, the brand's "circle", off the top right. --}}
         <div class="pointer-events-none absolute -top-40 -right-40 size-[520px] rounded-full border-2 border-dashed border-white/15 max-sm:hidden" aria-hidden="true"></div>
 

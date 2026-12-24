@@ -5,7 +5,7 @@
 {{-- Any mix of paddles can be compared, so these pages stay out of search. --}}
 <x-site title="Compare paddles" description="Pickleball paddles side by side: scores, specs and Australian prices." :noindex="true" :breadcrumbs="$crumbs" layout="paddle-guide">
     <div class="bg-surface" x-data="compareList()">
-        <div class="site-wrap pt-8 pb-14">
+        <div class="site-wrap pt-8 pb-10 sm:pb-14">
             <nav aria-label="Breadcrumb" class="flex flex-wrap gap-1.5 text-muted">
                 <a href="{{ route('gear') }}" class="text-court underline underline-offset-2 hover:text-court-deep">Gear</a><span aria-hidden="true">›</span><span>Compare paddles</span>
             </nav>

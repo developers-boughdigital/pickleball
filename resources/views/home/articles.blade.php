@@ -5,7 +5,7 @@
     $topics = $articles->pluck('category')->filter()->unique('id');
 @endphp
 
-<section class="site-wrap py-14 sm:py-20" aria-labelledby="articles-h">
+<section class="site-wrap py-8 sm:py-20" aria-labelledby="articles-h">
     <div class="flex flex-wrap items-end justify-between gap-4">
         <x-home.heading id="articles-h" eyebrow="Learn" :title="page_text('home.articles_title')" />
         <a href="{{ route('university') }}" class="site-link inline-flex items-center gap-1.5">All guides <x-icon name="arrow-right" class="size-4" /></a>

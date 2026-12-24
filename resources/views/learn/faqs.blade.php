@@ -18,7 +18,7 @@
 
 <x-site :title="$search ? 'Search the FAQs: '.$search : page_text('faqs.title')" :description="page_text('faqs.intro')" :canonical="$url"
     :noindex="(bool) $search" page-type="FAQPage" :breadcrumbs="$crumbs" :schema="$schema" :faqs-in-page="true">
-    <div class="site-wrap grid gap-8 pt-8 pb-16 lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-12">
+    <div class="site-wrap grid gap-8 pt-8 pb-10 sm:pb-16 lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-12">
         <aside class="min-w-0">
             <div class="lg:sticky lg:top-24">
                 <nav aria-label="Breadcrumb" class="flex flex-wrap gap-1.5 text-muted">
@@ -62,7 +62,7 @@
             @endif
 
             @forelse ($groups as $key => $faqs)
-                <section id="topic-{{ $key }}" class="mt-10 scroll-mt-24" aria-labelledby="topic-{{ $key }}-h">
+                <section id="topic-{{ $key }}" class="mt-8 scroll-mt-24 sm:mt-10" aria-labelledby="topic-{{ $key }}-h">
                     <h2 id="topic-{{ $key }}-h" class="site-h2">{{ Faq::topicName($key) }}</h2>
                     <div class="mt-4 space-y-3">
                         @foreach ($faqs as $faq)
@@ -90,7 +90,7 @@
                 <p class="site-card mt-10 px-6 py-10 text-center text-lg text-muted">{{ page_text('faqs.empty') }}</p>
             @endforelse
 
-            <section class="mt-12 flex flex-wrap items-center justify-between gap-6 rounded-[20px] bg-court-soft p-8" aria-labelledby="help-h">
+            <section class="mt-8 sm:mt-12 flex flex-wrap items-center justify-between gap-6 rounded-[20px] bg-court-soft p-6 sm:p-8" aria-labelledby="help-h">
                 <div class="min-w-0 flex-[1_1_320px]">
                     <h2 id="help-h" class="site-h2">{{ page_text('faqs.help_title') }}</h2>
                     <p class="mt-1 text-lg">{{ page_text('faqs.help_text') }}</p>

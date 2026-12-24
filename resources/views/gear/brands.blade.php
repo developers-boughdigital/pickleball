@@ -5,7 +5,7 @@
 <x-site title="Paddle brands and Australian shops" description="Every pickleball paddle brand in the Paddle Finder, and the Australian shops and brand stores where we check prices."
     :canonical="route('gear.brands')" :breadcrumbs="$crumbs" page-type="CollectionPage" layout="paddle-guide">
     <div class="bg-surface">
-        <div class="site-wrap flex flex-col gap-12 pt-8 pb-14">
+        <div class="site-wrap flex flex-col gap-8 pt-8 pb-10 sm:gap-12 sm:pb-14">
             <div>
                 <nav aria-label="Breadcrumb" class="flex flex-wrap gap-1.5 text-muted">
                     <a href="{{ route('gear') }}" class="text-court underline underline-offset-2 hover:text-court-deep">Gear</a><span aria-hidden="true">›</span><span>Brands and shops</span>

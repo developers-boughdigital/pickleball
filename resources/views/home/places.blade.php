@@ -20,7 +20,7 @@
 @endphp
 
 <section id="locations" class="scroll-mt-24 bg-white" aria-labelledby="locations-h" x-data="{ state: @js($first) }">
-    <div class="site-wrap grid gap-10 py-14 sm:py-20 lg:grid-cols-2 lg:gap-14">
+    <div class="site-wrap grid gap-8 py-8 sm:gap-10 sm:py-20 lg:grid-cols-2 lg:gap-14">
         <div>
             <x-home.heading id="locations-h" :title="page_text('home.places_title')" :intro="page_text('home.places_intro')"
                 :eyebrow="number_format($counts['venues']).' '.str('venue')->plural($counts['venues']).' and '.number_format($counts['clubs']).' '.str('club')->plural($counts['clubs']).' listed'" />

@@ -65,7 +65,7 @@
     </x-block>
 
     <x-block name="main" label="Sessions, fees and contact">
-    <div class="site-wrap grid gap-6 py-8 pb-16 lg:grid-cols-3">
+    <div class="site-wrap grid gap-6 py-8 pb-10 sm:pb-16 lg:grid-cols-3">
         <div class="space-y-4 lg:col-span-2">
             @if ($club->short_description || $club->description)
                 <section class="site-card p-6">

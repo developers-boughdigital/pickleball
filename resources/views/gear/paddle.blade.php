@@ -134,7 +134,7 @@
         </x-block>
 
         <x-block name="details" label="Scores, review, specs, prices and questions" live="this paddle’s details and prices">
-        <div class="mx-auto flex max-w-[920px] flex-col gap-8 px-4 pb-14 sm:px-6">
+        <div class="mx-auto flex max-w-[920px] flex-col gap-8 px-4 pb-10 sm:pb-14 sm:px-6">
             <section class="site-card p-6" aria-labelledby="scores-h">
                 <h2 id="scores-h" class="font-display text-[32px] leading-9 font-bold">Scores</h2>
                 <dl class="mt-4 flex flex-col gap-3">

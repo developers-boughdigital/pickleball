@@ -3,7 +3,7 @@
     :breadcrumbs="[['Home', route('home')], [$title, route('soon', $page)]]" layout="soon">
     <x-block name="hero" label="Coming soon heading">
     <section class="bg-court text-white" aria-labelledby="soon-h">
-        <div class="site-wrap grid items-center gap-12 py-10 sm:py-16 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+        <div class="site-wrap grid items-center gap-8 py-8 sm:gap-12 sm:py-16 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
             <div>
                 <p class="font-display text-[15px] font-semibold tracking-[.09em] text-[#c9d8f4] uppercase">Coming soon</p>
                 <h1 id="soon-h" class="mt-2 font-display text-4xl leading-[42px] font-bold sm:text-5xl sm:leading-[52px]">{{ $title }}</h1>
@@ -22,7 +22,7 @@
     </x-block>
 
     <x-block name="ready" label="Ready now links">
-    <section class="site-wrap py-10 sm:py-14" aria-labelledby="meantime-h">
+    <section class="site-wrap py-8 sm:py-14" aria-labelledby="meantime-h">
         <h2 id="meantime-h" class="venue-h2">Ready now</h2>
         <ul class="mt-5 grid gap-4 sm:grid-cols-3">
             @foreach ([

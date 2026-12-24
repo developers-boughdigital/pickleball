@@ -9,7 +9,7 @@
 @endphp
 
 <section id="for-clubs" class="scroll-mt-24 bg-court-soft" aria-labelledby="for-clubs-h">
-    <div class="site-wrap grid items-center gap-10 py-14 sm:py-20 lg:grid-cols-2 lg:gap-14">
+    <div class="site-wrap grid items-center gap-8 py-8 sm:gap-10 sm:py-20 lg:grid-cols-2 lg:gap-14">
         <div>
             <x-home.heading id="for-clubs-h" :eyebrow="page_text('home.owners_eyebrow')" :title="page_text('home.owners_title')" :intro="page_text('home.owners_text')" />
 

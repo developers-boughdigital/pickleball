@@ -37,7 +37,7 @@
 
     <div class="bg-surface">
         <x-block name="article" label="Guide" live="this guide’s paddles, prices and write-ups">
-        <article class="mx-auto flex max-w-[860px] flex-col gap-8 px-4 pt-8 pb-14 sm:px-6">
+        <article class="mx-auto flex max-w-[860px] flex-col gap-8 px-4 pt-8 pb-10 sm:pb-14 sm:px-6">
             <header>
                 <nav aria-label="Breadcrumb" class="flex flex-wrap gap-1.5 text-muted">
                     @foreach (array_slice($crumbs, 1) as [$label, $href])

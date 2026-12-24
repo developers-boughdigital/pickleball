@@ -12,7 +12,7 @@
 
 <x-site :title="page_text('contact.title')" :description="page_text('contact.intro')" :canonical="route('contact')" :breadcrumbs="$crumbs" page-type="ContactPage" layout="contact">
     <div class="bg-surface">
-        <div class="site-wrap grid gap-10 pt-8 pb-16 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:gap-12">
+        <div class="site-wrap grid gap-8 pt-8 pb-10 sm:gap-10 sm:pb-16 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:gap-12">
             <div class="flex min-w-0 flex-col gap-6">
                 <x-block name="hero" label="Contact heading">
                 <nav aria-label="Breadcrumb" class="flex flex-wrap gap-1.5 text-muted">

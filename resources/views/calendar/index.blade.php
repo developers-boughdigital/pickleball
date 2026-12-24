@@ -275,7 +275,7 @@
     </x-block>
 
     <x-block name="clubs" label="Box for clubs">
-    <div class="site-wrap pb-16">
+    <div class="site-wrap pb-10 sm:pb-16">
         <div class="site-card flex flex-wrap items-center justify-between gap-5 p-6 sm:p-8">
             <div class="max-w-[620px]">
                 <h2 class="site-h3">{{ page_text('calendar.clubs_title') }}</h2>

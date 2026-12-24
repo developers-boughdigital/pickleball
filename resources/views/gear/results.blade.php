@@ -110,7 +110,7 @@
 
     @if ($top->count() > 1)
         <x-block name="compare" label="Our pick against the next two" live="the paddles that match each search">
-        <section class="site-wrap flex flex-col gap-5 py-10">
+        <section class="site-wrap flex flex-col gap-5 py-8 sm:py-10">
             <div>
                 <x-gear.heading title="Our pick against the next {{ $top->count() === 2 ? 'one' : 'two' }}" />
                 <p class="mt-2 text-muted">Scores are out of 10 and come from each paddle’s specs. <a href="{{ route('gear.scoring') }}" class="site-link underline underline-offset-2">How we score</a></p>
@@ -136,7 +136,7 @@
     @endif
 
     <x-block name="next-steps" label="Not quite right and try before you buy">
-    <section class="site-wrap grid gap-5 pt-4 pb-14 md:grid-cols-2">
+    <section class="site-wrap grid gap-5 pt-4 pb-10 sm:pb-14 md:grid-cols-2">
         <div class="rounded-2xl bg-ball-soft p-7">
             <h2 class="font-display text-[32px] leading-9 font-bold">Not quite right?</h2>
             <p class="mt-2 text-muted">See the next 5 matches, or change one thing and run it again.</p>

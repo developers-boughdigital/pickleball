@@ -68,7 +68,7 @@
         </div>
     </section>
 
-    <div class="site-wrap flex flex-wrap items-start gap-8 pt-8 pb-16">
+    <div class="site-wrap flex flex-wrap items-start gap-8 pt-8 pb-10 sm:pb-16">
         {{-- About --}}
         <div class="flex min-w-0 flex-[999_1_480px] flex-col gap-5">
             @if ($coach->bio)

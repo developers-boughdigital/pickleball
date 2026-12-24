@@ -28,7 +28,7 @@
     :canonical="route('clubs.home')" :faqs-in-page="true">
 
     <section class="bg-court text-white" aria-labelledby="for-clubs-h">
-        <div class="site-wrap grid items-center gap-10 py-12 sm:py-16 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:gap-14">
+        <div class="site-wrap grid items-center gap-8 py-8 sm:gap-10 sm:py-16 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:gap-14">
             <div class="min-w-0">
                 <p class="font-bold text-ball">For clubs and venues</p>
                 <h1 id="for-clubs-h" class="mt-2 font-display text-[40px] leading-[44px] font-bold sm:text-[56px] sm:leading-[60px]">Run a club or venue? Make your page your own.</h1>
@@ -79,7 +79,7 @@
         </div>
     </section>
 
-    <section class="site-wrap py-12 sm:py-16" aria-labelledby="how-h">
+    <section class="site-wrap py-8 sm:py-16" aria-labelledby="how-h">
         <h2 id="how-h" class="font-display text-[32px] leading-9 font-bold">How claiming works</h2>
         <ol class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             @foreach ($steps as [$step, $what])
@@ -92,7 +92,7 @@
     </section>
 
     <section class="bg-court-soft" aria-labelledby="change-h">
-        <div class="site-wrap py-12 sm:py-16">
+        <div class="site-wrap py-8 sm:py-16">
             <div class="flex flex-wrap items-end justify-between gap-4">
                 <div>
                     <h2 id="change-h" class="font-display text-[32px] leading-9 font-bold">What you can change</h2>
@@ -120,7 +120,7 @@
         </div>
     </section>
 
-    <section class="site-wrap grid items-center gap-10 py-12 sm:py-16 lg:grid-cols-2 lg:gap-14" aria-labelledby="club-night-h">
+    <section class="site-wrap grid items-center gap-8 py-8 sm:gap-10 sm:py-16 lg:grid-cols-2 lg:gap-14" aria-labelledby="club-night-h">
         <div>
             <p class="inline-block rounded-full bg-ball-soft px-3 py-0.5 font-bold text-navy">Coming soon</p>
             <h2 id="club-night-h" class="mt-3 font-display text-[32px] leading-9 font-bold">Club Night: run the whole night from one iPad</h2>
@@ -132,12 +132,12 @@
     </section>
 
     <section class="bg-court-soft">
-        <div class="site-wrap py-12 sm:py-16">
+        <div class="site-wrap py-8 sm:py-16">
             {{-- Edited in Content > FAQs, on the page "for-clubs". --}}
-            <x-site.faq-cards title="Questions clubs ask" class="mb-10" />
+            <x-site.faq-cards title="Questions clubs ask" class="mb-8 sm:mb-10" />
 
             @if ($roles->isEmpty())
-                <div class="mt-10 flex flex-wrap items-center justify-between gap-6 rounded-[20px] bg-gum-soft p-8">
+                <div class="mt-8 sm:mt-10 flex flex-wrap items-center justify-between gap-6 rounded-[20px] bg-gum-soft p-6 sm:p-8">
                     <div class="min-w-0 flex-[1_1_360px]">
                         <h2 class="site-h2">Ready to look after your page?</h2>
                         <p class="mt-2">It’s free, and you can update it whenever things change.</p>

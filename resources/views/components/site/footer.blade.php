@@ -5,7 +5,7 @@
     $columns = MenuItem::tree('footer');
 @endphp
 
-<footer class="bg-navy pt-14 pb-8 text-[#d5dde8]">
+<footer class="bg-navy pt-10 pb-8 sm:pt-14 text-[#d5dde8]">
     <div class="site-wrap">
         <div class="grid grid-cols-2 gap-8 lg:grid-cols-[minmax(0,4fr)_repeat(4,minmax(0,2fr))]">
             <div class="col-span-2 lg:col-span-1">
@@ -24,7 +24,7 @@
                 </nav>
             @endforeach
         </div>
-        <div class="mt-10 flex flex-wrap justify-between gap-3 border-t border-[#2a3a55] pt-5 text-sm text-[#9fb3d1]">
+        <div class="mt-8 sm:mt-10 flex flex-wrap justify-between gap-3 border-t border-[#2a3a55] pt-5 text-sm text-[#9fb3d1]">
             <span>&copy; {{ date('Y') }} {{ config('app.name') }}</span>
             <span>{{ page_text('footer.note') }}</span>
         </div>

@@ -12,7 +12,7 @@
 <x-site :title="$heading" :description="'Pickleball paddle reviews with scores, specs and Australian prices'.($brand ? ' for '.$brand->name : '').'.'"
     :canonical="$brand ? route('gear.paddles', ['brand' => $brand->slug]) : route('gear.paddles')" :breadcrumbs="$crumbs" page-type="CollectionPage" layout="paddle-guide">
     <div class="bg-surface">
-        <div class="site-wrap pt-8 pb-14">
+        <div class="site-wrap pt-8 pb-10 sm:pb-14">
             <nav aria-label="Breadcrumb" class="flex flex-wrap gap-1.5 text-muted">
                 @foreach (array_slice($crumbs, 1) as [$label, $href])
                     @if ($loop->last) <span>{{ $label }}</span>
@@ -51,7 +51,7 @@
             @endif
 
             @if ($guides->isNotEmpty())
-                <section class="mt-12" aria-labelledby="guides-h">
+                <section class="mt-8 sm:mt-12" aria-labelledby="guides-h">
                     <x-gear.heading id="guides-h" title="Best paddles for…" />
                     <ul class="mt-5 grid gap-4 sm:grid-cols-2">
                         @foreach ($guides as $guide)

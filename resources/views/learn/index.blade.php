@@ -13,7 +13,7 @@
 
     <x-block name="hero" label="Heading and search">
     <section class="border-b border-line bg-white" aria-labelledby="learn-h">
-        <div class="site-wrap grid items-center gap-10 py-10 sm:py-14 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:gap-12">
+        <div class="site-wrap grid items-center gap-8 py-8 sm:gap-10 sm:py-14 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:gap-12">
             <div class="min-w-0">
                 <nav aria-label="Breadcrumb" class="flex flex-wrap gap-2 text-sm text-muted">
                     <a href="{{ route('home') }}" class="site-link font-normal">Home</a><span aria-hidden="true">/</span>
@@ -50,7 +50,7 @@
 
     @if ($search)
         {{-- Search: guides and videos together, each with a way through to the full list. --}}
-        <div class="site-wrap space-y-14 py-12 sm:py-16">
+        <div class="site-wrap space-y-10 py-8 sm:space-y-14 sm:py-16">
             @if ($results['guideCount'] === 0 && $results['videoCount'] === 0)
                 <p class="site-card p-8 text-center text-lg text-muted">Nothing matches “{{ $search }}”. Try a shorter word, or browse the topics.</p>
             @endif
@@ -61,7 +61,7 @@
                         <h2 id="guide-results" class="font-display text-[30px] leading-9 font-bold">Guides <span class="text-muted">({{ $results['guideCount'] }})</span></h2>
                         @if ($results['guideCount'] > $results['guides']->count()) {!! $more('See all '.$results['guideCount'].' guides', route('university', ['q' => $search])) !!} @endif
                     </div>
-                    <div class="mt-8 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+                    <div class="mt-8 grid gap-x-6 gap-y-8 sm:grid-cols-2 sm:gap-y-10 lg:grid-cols-3">
                         @foreach ($results['guides'] as $article)
                             @include('university.partials.card')
                         @endforeach
@@ -75,7 +75,7 @@
                         <h2 id="video-results" class="font-display text-[30px] leading-9 font-bold">Videos <span class="text-muted">({{ $results['videoCount'] }})</span></h2>
                         @if ($results['videoCount'] > $results['videos']->count()) {!! $more('See all '.$results['videoCount'].' videos', route('videos', ['q' => $search])) !!} @endif
                     </div>
-                    <div class="mt-8 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+                    <div class="mt-8 grid gap-x-6 gap-y-8 sm:grid-cols-2 sm:gap-y-10 lg:grid-cols-3">
                         @foreach ($results['videos'] as $video)
                             @include('videos.partials.card')
                         @endforeach
@@ -84,7 +84,7 @@
             @endif
         </div>
     @else
-        <div class="site-wrap space-y-14 py-12 sm:space-y-16 sm:py-16">
+        <div class="site-wrap space-y-10 py-8 sm:space-y-16 sm:py-16">
             <x-block name="start" label="Never played? panel">
             @if (page_text('learn.start_link'))
                 <section class="flex flex-wrap items-center justify-between gap-6 rounded-2xl bg-court-soft p-6 sm:p-8" aria-labelledby="start-h">
@@ -140,7 +140,7 @@
                         <h2 id="guides-h" class="font-display text-[30px] leading-9 font-bold sm:text-[40px] sm:leading-[46px]">{{ page_text('learn.guides_title') }}</h2>
                         {!! $more('See all guides', route('university')) !!}
                     </div>
-                    <div class="mt-8 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+                    <div class="mt-8 grid gap-x-6 gap-y-8 sm:grid-cols-2 sm:gap-y-10 lg:grid-cols-3">
                         @foreach ($guides as $article)
                             @include('university.partials.card')
                         @endforeach
@@ -156,7 +156,7 @@
                         <h2 id="videos-h" class="font-display text-[30px] leading-9 font-bold sm:text-[40px] sm:leading-[46px]">{{ page_text('learn.videos_title') }}</h2>
                         {!! $more('See all videos', route('videos')) !!}
                     </div>
-                    <div class="mt-8 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+                    <div class="mt-8 grid gap-x-6 gap-y-8 sm:grid-cols-2 sm:gap-y-10 lg:grid-cols-3">
                         @foreach ($videos as $video)
                             @include('videos.partials.card')
                         @endforeach

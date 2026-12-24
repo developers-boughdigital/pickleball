@@ -2,7 +2,7 @@
 @props(['title', 'text', 'button', 'href', 'link' => null, 'linkHref' => null])
 
 <section {{ $attributes->class('bg-gum') }}>
-    <div class="site-wrap flex flex-wrap items-center justify-between gap-6 py-10">
+    <div class="site-wrap flex flex-wrap items-center justify-between gap-6 py-8 sm:py-10">
         <div class="min-w-0">
             <h2 class="font-display text-[32px] leading-9 font-bold text-navy sm:text-[36px] sm:leading-10">{{ $title }}</h2>
             <p class="mt-1 text-navy">{{ $text }}</p>

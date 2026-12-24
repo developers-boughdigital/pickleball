@@ -1,5 +1,5 @@
 {{-- Up to three listed coaches and a call for coaches to list themselves. --}}
-<section class="site-wrap py-14 sm:py-20" aria-labelledby="coaches-h">
+<section class="site-wrap py-8 sm:py-20" aria-labelledby="coaches-h">
     <div class="flex flex-wrap items-end justify-between gap-4">
         <x-home.heading id="coaches-h" eyebrow="Learn" :title="page_text('home.coaches_title')" />
         <a href="{{ route('explore.coaches') }}" class="site-link inline-flex items-center gap-1.5">See coaches near you <x-icon name="arrow-right" class="size-4" /></a>

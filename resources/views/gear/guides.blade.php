@@ -5,7 +5,7 @@
 <x-site title="Best pickleball paddles" description="Our lists of the best pickleball paddles sold in Australia, by level, budget and playing style."
     :canonical="route('gear.guides')" :breadcrumbs="$crumbs" page-type="CollectionPage" layout="paddle-guide">
     <div class="bg-surface">
-        <div class="mx-auto max-w-[860px] px-4 pt-8 pb-14 sm:px-6">
+        <div class="mx-auto max-w-[860px] px-4 pt-8 pb-10 sm:pb-14 sm:px-6">
             <nav aria-label="Breadcrumb" class="flex flex-wrap gap-1.5 text-muted">
                 <a href="{{ route('gear') }}" class="text-court underline underline-offset-2 hover:text-court-deep">Gear</a><span aria-hidden="true">›</span><span>Best paddles</span>
             </nav>
